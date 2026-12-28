@@ -1,0 +1,13 @@
+﻿flowchart LR
+  A["Cadastrar materia (seed, IA ou upload)"] --> B["Plano de ensino registrado"]
+  B --> C["Sugestao de conceitos"]
+  C --> D{"Aluno valida?"}
+  D -- "mescla/renomeia" --> C
+  D -- "confirma" --> E["Conceito N: Aula/Revisao"]
+  E --> F["Anotacoes no canvas + video no minuto"]
+  F --> G["Exercicios do conceito"]
+  G --> H["Submeter resolucao"]
+  H --> I["Diagnostico: passo errado destacado"]
+  I --> J{"Mais conceitos?"}
+  J -- "sim" --> E
+  J -- "nao" --> K["Mapa mental + Modo revisao de prova"]

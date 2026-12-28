@@ -1,0 +1,98 @@
+﻿flowchart TD
+  %% =========================================================================
+  %% Mapa de Telas (Sitemap) — Publica+ (22 telas definitivas + Overlay)
+  %% =========================================================================
+
+  subgraph AUTH["1. Autenticacao e Onboarding"]
+    S01["01. Login OIDC<br/>(Google / Apple / Entra ID)"]
+    S02["02. Onboarding<br/>(BI + Curso Especifico + Quadrimestre + PDF SIGAA / Manual)"]
+  end
+
+  subgraph NAV["2. Navegacao Global (Todas as telas autenticadas)"]
+    HDR["Header Limpo<br/>([≡] + Logo Publica+ + › Breadcrumb)"]
+    OVL["Overlay / Menu Lateral<br/>(close-overlay + rotas globais)"]
+  end
+
+  subgraph HOME_GRP["3. Home e Cadastro de Materia"]
+    S03["03. Home<br/>(Disciplinas do quadrimestre atual/imediato)"]
+    S03B["03b. Home — Estado Vazio<br/>(Onboarding manual sem materias)"]
+    S03C["03c. Nova Materia<br/>(Seed + IA/PDF + adicionar/excluir conceitos)"]
+  end
+
+  subgraph LEMB_GRP["4. Mural de Lembretes"]
+    S04["04. Mural de Lembretes<br/>(Provas, revisoes, entregas e listas)"]
+    S04B["04b. Novo Lembrete<br/>(Titulo, data, tipo, disciplina, descricao)"]
+  end
+
+  subgraph FORM_GRP["5. Formacao e Realocacao"]
+    S05["05. Formacao<br/>(Matriz por quad., BC&T 108 / Aero 202 / 310 cr, CR/CA/CP)"]
+    S05B["05b. Historico de Ajustes<br/>(Log de realocacoes + Desfazer LIFO)"]
+    S11["11. Lancar Nota<br/>(Dropdown Disciplina + status/conceito + preview cadeia)"]
+  end
+
+  subgraph CAD_GRP["6. Workspace Integrado do Caderno (Shell fixo: Abas de Materias + Indice)"]
+    S06["06. 1. Anotacoes & Video<br/>(Caneta [=borracha S Pen], Marca-texto, LaTeX + gaveta video)"]
+    S06B["06b. Editor LaTeX<br/>(Edicao de formulas)"]
+    S07A["07a. 2. Lista Guiada (Antes de Corrigir)<br/>(Enunciado + resolucao manuscrita)"]
+    S07["07. Diagnostico OCR<br/>(Correcao passo a passo + atalho Feynman)"]
+    S08A["08a. 3. Validacao Feynman (Antes de Avaliar)<br/>(Entrada Texto + Canvas de Apoio)"]
+    S08B["08b. Audio<br/>(Entrada Audio + Canvas de Apoio)"]
+    S10["10. Com Consulta / Revisao<br/>(Switch Com consulta + camada de anotacoes)"]
+    S08["08. Avaliado<br/>(Feedback estruturado: dominados, lacunas, analogia)"]
+    S09["09. 4. Mapa Mental<br/>(1 mapa por disciplina colorido por dominio)"]
+    S09B["09b. Revisao de Prova<br/>(Fora do conteudo individual)"]
+  end
+
+  subgraph CFG_GRP["7. Configuracoes"]
+    S12["12. Configuracoes e Metas<br/>(Perfil OIDC + Vinculo UFABC e Metas)"]
+  end
+
+  %% --- Fluxo 1: Login & Onboarding ---
+  S01 -->|"OIDC autenticado"| S02
+  S02 -->|"Upload PDF SIGAA (IA)"| S03
+  S02 -->|"Selecionar manualmente"| S03B
+  S03B -->|"Adicionar materia"| S03C
+  S03 -->|"Nova materia"| S03C
+  S03C -->|"Salvar e abrir caderno"| S06
+
+  %% --- Fluxo 2: Navegacao Global ---
+  HDR -->|"[≡]"| OVL
+  HDR -->|"Logo Publica+"| S03
+  OVL -.->|"close-overlay"| HDR
+  OVL --> S03
+  OVL --> S04
+  OVL --> S05
+  OVL --> S05B
+  OVL --> S03C
+  OVL --> S12
+  OVL -->|"Sair"| S01
+
+  %% --- Fluxo 3: Mural de Lembretes ---
+  S04 -->|"+ Novo Lembrete"| S04B
+  S04B -->|"Salvar"| S04
+
+  %% --- Fluxo 4: Formacao & Realocacao ---
+  S05 -->|"Lancar nota"| S11
+  S11 -->|"Confirmar + realocar"| S05
+  S05 <-->|"Historico / Desfazer LIFO"| S05B
+
+  %% --- Fluxo 5: Workspace Integrado do Caderno ---
+  S03 -->|"Abrir disciplina"| S06
+  S06 <-->|"LaTeX"| S06B
+  S06 -->|"Aba 2"| S07A
+  S07A -->|"Corrigir com OCR"| S07
+  S07 -->|"Atalho 1-clique Feynman"| S08A
+  S07A -->|"Aba 3"| S08A
+  S08A <-->|"Texto / Audio"| S08B
+  S08A <-->|"Switch Sem / Com consulta"| S10
+  S08B -->|"Avaliar Explicacao"| S08
+  S08A -->|"Avaliar Explicacao"| S08
+  S10 -->|"Avaliar Explicacao"| S08
+  S08 -->|"Refazer"| S08A
+  S08 -->|"Atualizar para Dominado"| S09
+  S09 -->|"Modo Revisao de Prova"| S09B
+  S09 -.->|"Clique no no"| S06
+
+  %% --- Fluxo 6: Configuracoes ---
+  S12 -->|"Atualizar SIGAA"| S02
+  S12 -->|"Sair"| S01

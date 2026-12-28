@@ -1,0 +1,151 @@
+sequenceDiagram
+    autonumber
+    actor Aluno as Aluno (UFABC)
+    participant UI as Interface Publica+ (Tablet)
+    participant OIDC as Provedor OIDC (Google/Apple/Entra ID)
+    participant IA as Agente IA / OCR / Feynman
+    participant Sys as Nucleo Academico (Formacao/Caderno)
+
+    rect rgb(235, 244, 255)
+        Note over Aluno,Sys: Fluxo 1 - Login OIDC e Onboarding
+        Aluno->>UI: Abre 01. Login OIDC e escolhe provedor (Google, Apple ou Entra ID)
+        UI->>OIDC: Redireciona para autenticacao OIDC (sem e-mail/senha)
+        OIDC-->>UI: Retorna token com nome e foto do aluno
+        UI->>Aluno: Exibe 02. Onboarding (BI + dropdown Curso Especifico + dropdown Quadrimestre)
+        Aluno->>UI: Seleciona BI (BC&T/BC&H), Curso Especifico e Quadrimestre atual/imediato
+
+        alt Upload PDF do Historico SIGAA
+            Aluno->>UI: Envia PDF do Historico Escolar SIGAA
+            UI->>IA: Extrai disciplinas concluidas, reprovadas, pendentes e convalidacoes
+            Note right of IA: LGPD: descarta RG, CPF, nascimento e matricula
+            IA-->>Sys: Monta grade dos proximos quadrimestres (PPC + ofertas) e carrega apenas quad. atual/imediato
+            Sys-->>UI: Grade pronta com materias do quadrimestre
+            UI->>Aluno: Navega para 03. Home
+        else Selecionar manualmente (pular sem materias)
+            Aluno->>UI: Escolhe selecao manual sem cadastrar materias iniciais
+            UI->>Aluno: Exibe 03b. Home - Estado Vazio
+            Aluno->>UI: Clica em adicionar materia -> 03c. Nova Materia
+            Aluno->>UI: Seleciona no seed, busca por IA ou envia PDF do plano de ensino
+            UI->>IA: Sugere divisao de conceitos da ementa
+            IA-->>UI: Lista de conceitos sugeridos
+            Aluno->>UI: Adiciona, renomeia, mescla ou exclui conceitos e confirma
+            UI->>Sys: Cria caderno da disciplina no quadrimestre
+            Sys-->>UI: Caderno inicializado
+            UI->>Aluno: Abre 06. 1. Anotacoes & Video (Caderno)
+        end
+    end
+
+    rect rgb(245, 245, 245)
+        Note over Aluno,UI: Fluxo 2 - Navegacao Global (Header Limpo + Menu Lateral Retratil)
+        opt Abrir Menu Lateral
+            Aluno->>UI: Toca em [≡] no Header Limpo
+            UI->>Aluno: Abre Overlay / Menu Lateral
+            alt Fechar sem navegar
+                Aluno->>UI: Toca em fechar ou fora do drawer (close-overlay)
+                UI->>Aluno: Fecha Overlay / Menu Lateral
+            else Navegar para destino global
+                Aluno->>UI: Seleciona item (03. Home, 04. Lembretes, 05. Formacao, 05b. Historico, 03c. Nova Materia, 12. Configuracoes ou 01. Sair)
+                UI->>Aluno: Fecha overlay e abre tela de destino
+            end
+        end
+        opt Atalhos do Header Limpo
+            Aluno->>UI: Toca no logo Publica+ -> volta para 03. Home
+            Aluno->>UI: Toca no › Breadcrumb -> volta para a tela pai
+        end
+    end
+
+    rect rgb(255, 248, 232)
+        Note over Aluno,Sys: Fluxo 3 - Mural de Lembretes
+        Aluno->>UI: Acessa 04. Mural de Lembretes
+        Aluno->>UI: Toca em + Novo Lembrete
+        UI->>Aluno: Exibe 04b. Novo Lembrete
+        Aluno->>UI: Preenche titulo, data, tipo (Prova/Revisao/Entrega/Lista), disciplina e descricao
+        Aluno->>UI: Toca em Salvar
+        UI->>Sys: Persiste lembrete na agenda da disciplina
+        Sys-->>UI: Confirmacao de salvamento
+        UI->>Aluno: Retorna para 04. Mural de Lembretes atualizado
+    end
+
+    rect rgb(236, 250, 240)
+        Note over Aluno,Sys: Fluxo 4 - Formacao e Realocacao em Cadeia
+        Aluno->>UI: Acessa 05. Formacao (Matriz por quadrimestre, Progresso BC&T 108 / Aero 202 / 310 cr, CR/CA/CP)
+        opt Lancar Nota e Realocar
+            Aluno->>UI: Toca em Lancar Nota -> abre 11. Lancar Nota
+            Aluno->>UI: Seleciona disciplina no dropdown e informa status/conceito (A-F, O, Cancelada)
+            UI->>Sys: Simula realocacao em cadeia (oferta por quadrimestre e prioridades)
+            Sys-->>UI: Retorna preview da cadeia de realocacao
+            UI->>Aluno: Exibe preview de impacto na matriz
+            Aluno->>UI: Confirma lancamento
+            UI->>Sys: Aplica nota, executa realocacao e empilha transacao LIFO
+            Sys-->>UI: Matriz e coeficientes atualizados
+            UI->>Aluno: Retorna para 05. Formacao
+        end
+        opt Consultar e Desfazer Ajustes
+            Aluno->>UI: Abre 05b. Historico de Ajustes a partir de 05. Formacao
+            Aluno->>UI: Toca em Desfazer (LIFO) na ultima realocacao
+            UI->>Sys: Reverte transacao LIFO e reaplica reprovacoes pendentes
+            Sys-->>UI: Historico e matriz restaurados
+            UI->>Aluno: Retorna para 05. Formacao (05 <-> 05b)
+        end
+    end
+
+    rect rgb(248, 240, 255)
+        Note over Aluno,Sys: Fluxo 5 - Workspace Integrado do Caderno (Abas de Materias + Indice fixos no mesmo shell)
+        Aluno->>UI: Seleciona disciplina na 03. Home -> abre shell do Caderno
+
+        Note over Aluno,UI: Aba 1 - Anotacoes & Video
+        Aluno->>UI: Estuda em 06. 1. Anotacoes & Video (Caneta [botao S Pen = borracha], Marca-texto, LaTeX + gaveta retratil de video)
+        opt Inserir equacao LaTeX
+            Aluno->>UI: Toca em LaTeX na toolbar -> abre 06b. Editor LaTeX
+            Aluno->>UI: Edita e confirma formula -> retorna para 06. 1. Anotacoes & Video (06 <-> 06b)
+        end
+
+        Note over Aluno,IA: Aba 2 - Lista Guiada & OCR
+        Aluno->>UI: Alterna para 07a. 2. Lista Guiada (Antes de Corrigir) e resolve exercicio no canvas
+        Aluno->>UI: Toca em Corrigir com OCR
+        UI->>IA: Envia resolucao manuscrita + gabarito para OCR matematico
+        IA-->>UI: Diagnostico passo a passo com etapa exata do erro
+        UI->>Aluno: Exibe 07. Diagnostico OCR
+        opt Erro conceitual -> atalho 1-clique
+            Aluno->>UI: Clica no atalho 1-clique para Validacao Feynman -> vai para 08a
+        end
+
+        Note over Aluno,Sys: Aba 3 - Validacao Ativa (Metodo Feynman)
+        Aluno->>UI: Acessa 08a. 3. Validacao Feynman (Antes de Avaliar) com Canvas de Apoio sempre visivel
+        alt Entrada por Texto (padrao)
+            Aluno->>UI: Escreve explicacao em 08a. 3. Validacao Feynman (Antes de Avaliar)
+        else Entrada por Audio
+            Aluno->>UI: Alterna entrada Texto <-> Audio -> 08b. Audio (transcricao + Canvas de Apoio)
+        end
+        opt Alternar Modo de Consulta
+            Aluno->>UI: Alterna switch Sem consulta <-> 10. Com Consulta / Revisao (limita avanco ate Em revisao)
+        end
+        Aluno->>UI: Toca em Avaliar Explicacao
+        UI->>IA: Avalia explicacao (texto/audio + canvas) frente a ementa
+        IA-->>UI: Pontos dominados, lacunas e analogia sugerida
+        UI->>Aluno: Exibe 08. Avaliado
+        alt Refazer explicacao
+            Aluno->>UI: Toca em Refazer -> retorna para 08a. 3. Validacao Feynman (Antes de Avaliar)
+        else Confirmar dominio
+            Aluno->>UI: Toca em Atualizar para Dominado
+            UI->>Sys: Atualiza status do conceito no Indice e no Mapa Mental
+            UI->>Aluno: Avanca para 09. 4. Mapa Mental
+        end
+
+        Note over Aluno,UI: Aba 4 - Mapa Mental & Revisao de Prova
+        Aluno->>UI: Visualiza 09. 4. Mapa Mental (colorido pelo dominio Feynman&#59; clique no no volta ao conceito)
+        opt Revisao Pre-Prova (fora das abas de conteudo individual)
+            Aluno->>UI: Toca em Modo Revisao de Prova
+            UI->>Aluno: Abre 09b. Revisao de Prova (revisao geral da disciplina)
+        end
+    end
+
+    rect rgb(255, 240, 242)
+        Note over Aluno,UI: Fluxo 6 - Configuracoes e Metas
+        Aluno->>UI: Acessa 12. Configuracoes e Metas (Perfil OIDC + Vinculo UFABC e Metas de Creditos)
+        alt Atualizar Historico SIGAA
+            Aluno->>UI: Toca em Atualizar Historico SIGAA -> redireciona para 02. Onboarding
+        else Encerrar sessao
+            Aluno->>UI: Toca em Sair -> encerra sessao e volta para 01. Login OIDC
+        end
+    end
