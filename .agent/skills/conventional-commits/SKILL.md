@@ -49,6 +49,18 @@ Use quando a mudança for focada em um contexto específico:
 2. Classifique o `<tipo>` e o `<escopo>`.
 3. Escreva a mensagem seguindo este padrão e execute `git commit -m "..."`.
 
+## 7. Branches (Conventional Commits)
+Os nomes de branches também devem seguir Conventional Commits em pt-BR (kebab-case, sem acentos):
+```text
+<tipo>/<escopo-opcional>-<descricao-curta>
+```
+Exemplos:
+- `feat/feynman-avaliacao-ativa`
+- `fix/formacao-realocacao-cadeia`
+- `docs/arquitetura-c4`
+- `chore/catalogo-seed-ufabc`
+- `refactor/caderno-formatter-entrada`
+
 ## 6. Exemplos válidos
 - `docs(arquitetura): recriar context map e adicionar linguagem ubíqua`
 - `feat(feynman): adicionar avaliação ativa com áudio e canvas de apoio`

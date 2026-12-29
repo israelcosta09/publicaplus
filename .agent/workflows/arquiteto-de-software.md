@@ -34,6 +34,16 @@ Desenhar o **Context Mapping (DDD)**: identificar subdomínios (core, supporting
 - **Configurações (MVP):** apenas `Perfil Conectado (OIDC)` e `Vínculo UFABC e Metas de Integralização` (Preferências de tema/pauta adiadas).
 - Seed do catálogo/PPC e ofertas por quadrimestre é global e somente leitura; o aluno só instancia progresso. Créditos `T-P-E-I` (canônico), progresso por `T+P+E` (1 crédito = 12h no SIGAA).
 
+## Stack Técnica Aprovada (Decisão do Usuário)
+- **Arquitetura & Repo:** Microsserviços em **monorepo**, com nomes de Bounded Contexts e microsserviços **orientados à solução/capacidade** (não apenas substantivos), incluindo **subdomínios de suporte/plataforma** (ex.: Document Management, AI Orchestration).
+- **Frontend:** **React + Vite + TypeScript**, **Excalidraw** (canvas manuscrito), **Web Speech API** (transcrição de áudio no navegador para Feynman), **Online-first no MVP**.
+- **Backend:** **.NET (C#)** seguindo **REST à risca**, **OpenAPI + Scalar**, **Wolverine** usando **PostgreSQL como fila/outbox transacional**, **sem DTOs** (Input/Output Formatters baseados em Data Annotations à la Mark Seemann), camadas **`Domain` / `Application` / `Semantic` / `Syntactic`**, **sem interfaces** e **sem métodos privados** (pedir permissão antes), **Strongly Typed IDs**, `record struct`/`struct` para VOs e `class` para entidades/agregados (ver `.agent/rules/padroes-backend.md`).
+- **Banco & Storage:** **PostgreSQL** (isolamento por serviço) e **Storage compatível com S3** (PDFs, planos, listas, snapshots).
+- **Identidade (IAM):** **Identity Broker** (OIDC: Google, Apple, Entra ID) emitindo o token já com **todas as claims importantes** para trafegar entre os microsserviços (sem Token Exchange por microsserviço).
+- **IA & OCR:** **Google Gemini** via **camada agnóstica em .NET** (`Microsoft.Extensions.AI` na camada `Semantic`), usando **LLM Multimodal** para OCR matemático e diagnóstico.
+- **Cloud:** **Microsoft Azure**.
+- **Dúvidas/Ambiguidades:** sempre perguntar ao usuário antes de assumir.
+
 ## Local deste agente
 Agentes ficam em `.agent/workflows/` (arquivo `.md`) (ver `.agent/rules/agentes.md`).
 
