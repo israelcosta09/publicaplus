@@ -20,7 +20,7 @@
       "@/*": ["src/*"],
       "@shared/*": ["src/shared-kernel/*"],
       "@shell/*": ["src/shell/*"],
-      "@modulos/*": ["src/modulos/*"]
+      "@modules/*": ["src/modules/*"]
     }
   },
   "include": ["src"],

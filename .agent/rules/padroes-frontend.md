@@ -4,14 +4,14 @@ Regras obrigatórias para todo código frontend em `apps/web`:
 
 ## 1. Stack e Arquitetura Modular (1 Módulo por Microsserviço) + 3 Camadas + Atomic Design
 - **React + Vite + TypeScript** (strict mode), **TanStack Router**, **TanStack React Query**, **Tailwind CSS**, **Yarn**, **Online-first no MVP**.
-- Nomes de domínio e código em **português (pt-BR)** alinhados à `docs/arquitetura/linguagem-ubiqua.md`.
+- **Todo código, pastas, módulos, classes, hooks, rotas internas e tipos devem ser em inglês (`en-US`). Apenas os textos visíveis nas telas para o usuário final permanecem em português (pt-BR).**
 - **Estrutura Modular (preparada para futuros Microfrontends):**
   - `src/shell/`: rotas globais (TanStack Router), composição dos módulos e layout principal.
-  - `src/shared-kernel/`: HTTP client, auth OIDC, tokens do caderno e átomos compartilhados.
-  - `src/modulos/<nome-do-microsservico>/`: **1 módulo desacoplado para cada microsserviço**, cada um contendo suas **3 camadas obrigatórias**:
-    1. **`entidades/`**: classes/modelos que representam os objetos vindos do backend, **com comportamentos ricos** que podem inclusive envolver a UI e retornar `TSX` (ex.: `lembrete.renderizarBadge()`, `disciplina.renderizarStatus()`).
-    2. **`gateways/`**: responsáveis exclusivamente pelas chamadas HTTP REST à API (via `shared-kernel`) e pela conversão das respostas em **instâncias de `entidades/`**.
-    3. **`ui/`**: hooks de **React Query** (`queries/` e `mutations/` que chamam os `gateways/`) e componentes organizados estritamente em **Atomic Design** (`atomos/`, `moleculas/`, `organismos/`, `templates/`, `paginas/`).
+  - `src/shared-kernel/`: HTTP client (`api/httpClient.ts`), auth OIDC, tokens do caderno e átomos compartilhados (`ui/atoms/`).
+  - `src/modules/<service-name>/`: **1 módulo desacoplado para cada microsserviço**, cada um contendo suas **3 camadas obrigatórias**:
+    1. **`entities/`**: classes/modelos que representam os objetos vindos do backend, **com comportamentos ricos** que podem inclusive envolver a UI e retornar `TSX` (com textos em pt-BR para o usuário).
+    2. **`gateways/`**: responsáveis exclusivamente pelas chamadas HTTP REST à API (via `shared-kernel`) e pela conversão das respostas em **instâncias de `entities/`**.
+    3. **`ui/`**: hooks de **React Query** (`queries/` e `mutations/` que chamam os `gateways/`) e componentes organizados estritamente em **Atomic Design** (`atoms/`, `molecules/`, `organisms/`, `templates/`, `pages/`).
 
 ## 2. Estética de Caderno e Navegação Global
 - Folha pautada (`#FDF8EC`, pautas `#C8DCF0`, margem vermelha `#E57373`, espiral lateral), tipografia `Inter` (corpo/títulos) + `Kalam` (logo `Publica+` e anotações manuscritas).

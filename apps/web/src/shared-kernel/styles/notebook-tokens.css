@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --notebook-paper: #fdf8ec;
+  --notebook-rule: #c8dcf0;
+  --notebook-margin: #e57373;
+  --notebook-ink: #1e293b;
+  --notebook-graphite: #475569;
+  --notebook-spiral: #94a3b8;
+  --notebook-rule-height: 32px;
+}
+
+@layer base {
+  body {
+    background-color: var(--notebook-paper);
+    color: var(--notebook-ink);
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+.notebook-sheet {
+  background-color: var(--notebook-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent calc(var(--notebook-rule-height) - 1px),
+    var(--notebook-rule) calc(var(--notebook-rule-height) - 1px),
+    var(--notebook-rule) var(--notebook-rule-height)
+  );
+  background-size: 100% var(--notebook-rule-height);
+}
+
+.notebook-red-margin {
+  border-left: 2px solid var(--notebook-margin);
+}
+
+.notebook-spiral {
+  background-image: radial-gradient(
+    circle at 12px 16px,
+    #cbd5e1 4px,
+    #64748b 5px,
+    transparent 6px
+  );
+  background-size: 24px 32px;
+  background-repeat: repeat-y;
+}
+
+.font-handwritten {
+  font-family: 'Kalam', cursive;
+}

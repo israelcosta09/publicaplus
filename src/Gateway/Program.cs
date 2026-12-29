@@ -3,7 +3,7 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AdicionarPadroesServico();
+builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.Services
     .AddReverseProxy()
@@ -13,18 +13,18 @@ builder.Services
 var app = builder.Build();
 
 app.MapOpenApi();
-app.MapScalarApiReference("/scalar", opcoes =>
+app.MapScalarApiReference("/scalar", options =>
 {
-    opcoes.Title = "Publica+ API Gateway";
+    options.Title = "Publica+ API Gateway";
 });
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Servico = "Publica+ API Gateway",
-    Status = "Operacional"
+    Service = "Publica+ API Gateway",
+    Status = "Operational"
 }));
 
-app.MapearEndpointsPadrao();
+app.MapDefaultEndpoints();
 app.MapReverseProxy();
 
 app.Run();

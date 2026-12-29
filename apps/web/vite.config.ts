@@ -12,7 +12,7 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
       '@shared': path.resolve(__dirname, './src/shared-kernel'),
       '@shell': path.resolve(__dirname, './src/shell'),
-      '@modulos': path.resolve(__dirname, './src/modulos'),
+      '@modules': path.resolve(__dirname, './src/modules'),
     },
   },
   server: {
