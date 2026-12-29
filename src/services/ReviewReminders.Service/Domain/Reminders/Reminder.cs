@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using PublicaPlus.ReviewReminders.Service.Domain.Events;
+using PublicaPlus.SharedKernel.Domain.Attributes;
 using PublicaPlus.SharedKernel.Domain.Identity;
 
 namespace PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
+[AggregateRoot]
 public sealed class Reminder
 {
     public ReminderId Id { get; set; }

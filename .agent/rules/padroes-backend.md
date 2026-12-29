@@ -8,7 +8,7 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 ## 2. REST, OpenAPI e Input/Output Formatters (Mark Seemann)
 - Todos os endpoints devem seguir **REST à risca**.
 - Documentação automática com **OpenAPI + Scalar**.
-- **Sem DTOs:** não criar DTOs (há apenas uma interface de contato por endpoint). Os objetos de domínio entram e saem diretamente via **Input/Output Formatters** customizados baseados em **Data Annotations** e nos métodos HTTP padrão:
+- **Sem DTOs:** não criar DTOs (há apenas uma interface de contato por endpoint). Os objetos de domínio devem ser marcados com **`[AggregateRoot]`**, **`[Entity]`** ou **`[ValueObject]`** (`SharedKernel/Domain/Attributes/`), e entram/saem automaticamente via **`EntityInputFormatter` + `.WithDomainInput<T>()`** (sem código repetido de leitura/validação/atribuição de `Id` nos endpoints):
   - `POST`: não recebe `id` no payload.
   - `PUT`: recebe o `id` via **route param** (`PUT /recurso/{id}`), nunca no body; o formatter entrega a entidade já construída/validada.
   - Identidade/claims do usuário já chegam formatadas.

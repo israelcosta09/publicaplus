@@ -1,5 +1,8 @@
+using PublicaPlus.SharedKernel.Domain.Attributes;
+
 namespace PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
+[ValueObject]
 public readonly record struct ReminderId(Guid Value)
 {
     public static ReminderId New() => new(Guid.NewGuid());

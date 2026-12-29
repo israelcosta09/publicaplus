@@ -1,5 +1,8 @@
+using PublicaPlus.SharedKernel.Domain.Attributes;
+
 namespace PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
+[ValueObject]
 public readonly record struct ReminderType(string Code)
 {
     public static readonly ReminderType SpacedRepetition = new("SPACED_REPETITION");

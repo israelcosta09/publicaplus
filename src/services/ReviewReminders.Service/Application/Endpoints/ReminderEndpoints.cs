@@ -12,12 +12,14 @@ public static class ReminderEndpoints
             .WithTags("Reminders");
 
         group.MapPost("/", CreateReminderAsync)
+            .WithDomainInput<Reminder>()
             .WithName("CreateReminder")
             .WithSummary("Creates a new review or study reminder")
             .Produces<Reminder>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
 
         group.MapPut("/{id:guid}", UpdateReminderAsync)
+            .WithDomainInput<Reminder>()
             .WithName("UpdateReminder")
             .WithSummary("Updates an existing reminder by route identifier")
             .Produces<Reminder>(StatusCodes.Status200OK)
@@ -34,19 +36,13 @@ public static class ReminderEndpoints
     }
 
     public static async Task<IResult> CreateReminderAsync(
-        HttpRequest request,
+        HttpContext httpContext,
         ReminderRepository repository,
         CancellationToken cancellationToken)
     {
-        var (input, errors) = await EntityInputFormatter.ReadAndValidateAsync<Reminder>(request, cancellationToken);
-        if (input is null)
-        {
-            return Results.ValidationProblem(errors);
-        }
-
-        var studentId = input.StudentId.Value == Guid.Empty ? StudentId.New() : input.StudentId;
+        var input = httpContext.GetFormattedEntity<Reminder>();
         var reminder = Reminder.Create(
-            studentId,
+            input.StudentId,
             input.Title,
             input.Description,
             input.Type,
@@ -58,18 +54,11 @@ public static class ReminderEndpoints
     }
 
     public static async Task<IResult> UpdateReminderAsync(
-        Guid id,
-        HttpRequest request,
+        HttpContext httpContext,
         ReminderRepository repository,
         CancellationToken cancellationToken)
     {
-        var (input, errors) = await EntityInputFormatter.ReadAndValidateAsync<Reminder>(request, cancellationToken);
-        if (input is null)
-        {
-            return Results.ValidationProblem(errors);
-        }
-
-        input.Id = ReminderId.From(id);
+        var input = httpContext.GetFormattedEntity<Reminder>();
         var updated = await repository.UpdateAsync(input, cancellationToken);
         if (!updated)
         {

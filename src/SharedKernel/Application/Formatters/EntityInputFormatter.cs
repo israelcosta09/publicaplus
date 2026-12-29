@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.Net.Http.Headers;
+using PublicaPlus.SharedKernel.Domain.Attributes;
+using PublicaPlus.SharedKernel.Domain.Identity;
 
 namespace PublicaPlus.SharedKernel.Application.Formatters;
 
@@ -22,45 +25,34 @@ public sealed class EntityInputFormatter : TextInputFormatter
         SupportedEncodings.Add(Encoding.Unicode);
     }
 
-    protected override bool CanReadType(Type type) => type.IsClass && type != typeof(string);
+    public static bool IsDomainObject(Type type) =>
+        type.IsDefined(typeof(AggregateRootAttribute), false) ||
+        type.IsDefined(typeof(EntityAttribute), false) ||
+        type.IsDefined(typeof(ValueObjectAttribute), false);
+
+    public static bool IsIdentifiableDomainObject(Type type) =>
+        type.IsDefined(typeof(AggregateRootAttribute), false) ||
+        type.IsDefined(typeof(EntityAttribute), false);
+
+    protected override bool CanReadType(Type type) => IsDomainObject(type);
 
     public override async Task<InputFormatterResult> ReadRequestBodyAsync(
         InputFormatterContext context,
         Encoding encoding)
     {
-        var httpContext = context.HttpContext;
-        var method = httpContext.Request.Method;
+        var (entity, errors) = await ReadAndConstructAsync(
+            context.ModelType,
+            context.HttpContext,
+            context.HttpContext.RequestAborted);
 
-        using var document = await JsonDocument.ParseAsync(
-            httpContext.Request.Body,
-            cancellationToken: httpContext.RequestAborted);
-
-        if (HttpMethods.IsPost(method) && ContainsIdProperty(document.RootElement))
+        if (entity is null || errors.Count > 0)
         {
-            context.ModelState.AddModelError("id", "POST requests must not include 'id' in the body.");
-            return await InputFormatterResult.FailureAsync();
-        }
-
-        if (HttpMethods.IsPut(method) && ContainsIdProperty(document.RootElement))
-        {
-            context.ModelState.AddModelError("id", "PUT requests must provide 'id' only in the route, never in the body.");
-            return await InputFormatterResult.FailureAsync();
-        }
-
-        var entity = document.RootElement.Deserialize(context.ModelType, JsonOptions);
-        if (entity is null)
-        {
-            context.ModelState.AddModelError(string.Empty, "Invalid or empty request body.");
-            return await InputFormatterResult.FailureAsync();
-        }
-
-        var errors = ValidateEntity(entity);
-        if (errors.Count > 0)
-        {
-            foreach (var error in errors)
+            foreach (var (key, messages) in errors)
             {
-                var member = error.MemberNames.FirstOrDefault() ?? string.Empty;
-                context.ModelState.AddModelError(member, error.ErrorMessage ?? "Validation error.");
+                foreach (var message in messages)
+                {
+                    context.ModelState.AddModelError(key, message);
+                }
             }
 
             return await InputFormatterResult.FailureAsync();
@@ -69,38 +61,48 @@ public sealed class EntityInputFormatter : TextInputFormatter
         return await InputFormatterResult.SuccessAsync(entity);
     }
 
-    public static async Task<(TEntity? Entity, Dictionary<string, string[]> Errors)> ReadAndValidateAsync<TEntity>(
-        HttpRequest request,
+    public static async Task<(object? Entity, Dictionary<string, string[]> Errors)> ReadAndConstructAsync(
+        Type targetType,
+        HttpContext httpContext,
         CancellationToken cancellationToken = default)
-        where TEntity : class
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
+        if (!IsDomainObject(targetType))
+        {
+            errors["type"] = [$"Type '{targetType.Name}' must be annotated with [AggregateRoot], [Entity], or [ValueObject]."];
+            return (null, errors);
+        }
+
         using var document = await JsonDocument.ParseAsync(
-            request.Body,
+            httpContext.Request.Body,
             cancellationToken: cancellationToken);
 
-        if (HttpMethods.IsPost(request.Method) && ContainsIdProperty(document.RootElement))
+        var method = httpContext.Request.Method;
+        if (IsIdentifiableDomainObject(targetType) && ContainsIdProperty(document.RootElement))
         {
-            errors["id"] = ["POST requests must not include 'id' in the body."];
+            var message = HttpMethods.IsPut(method)
+                ? "PUT requests must provide 'id' only in the route, never in the body."
+                : "POST requests must not include 'id' in the body.";
+            errors["id"] = [message];
             return (null, errors);
         }
 
-        if (HttpMethods.IsPut(request.Method) && ContainsIdProperty(document.RootElement))
-        {
-            errors["id"] = ["PUT requests must provide 'id' only in the route, never in the body."];
-            return (null, errors);
-        }
-
-        var entity = document.RootElement.Deserialize<TEntity>(JsonOptions);
+        var entity = document.RootElement.Deserialize(targetType, JsonOptions);
         if (entity is null)
         {
             errors["body"] = ["Invalid or empty request body."];
             return (null, errors);
         }
 
-        var results = ValidateEntity(entity);
-        foreach (var group in results.GroupBy(r => r.MemberNames.FirstOrDefault() ?? "entity"))
+        if (IsIdentifiableDomainObject(targetType))
+        {
+            PopulateIdentifier(entity, targetType, httpContext, errors);
+            PopulateStudentIdentity(entity, targetType, httpContext);
+        }
+
+        var validationResults = ValidateEntity(entity);
+        foreach (var group in validationResults.GroupBy(r => r.MemberNames.FirstOrDefault() ?? "entity"))
         {
             errors[group.Key] = group
                 .Select(r => r.ErrorMessage ?? "Invalid value.")
@@ -108,6 +110,67 @@ public sealed class EntityInputFormatter : TextInputFormatter
         }
 
         return errors.Count > 0 ? (null, errors) : (entity, errors);
+    }
+
+    public static void PopulateIdentifier(
+        object entity,
+        Type targetType,
+        HttpContext httpContext,
+        Dictionary<string, string[]> errors)
+    {
+        var idProp = targetType.GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
+        if (idProp is null || !idProp.CanWrite)
+        {
+            return;
+        }
+
+        if (HttpMethods.IsPut(httpContext.Request.Method))
+        {
+            var rawRouteId = httpContext.Request.RouteValues["id"]?.ToString();
+            if (!Guid.TryParse(rawRouteId, out var parsedGuid))
+            {
+                errors["id"] = ["PUT requests require a valid 'id' route parameter."];
+                return;
+            }
+
+            var fromMethod = idProp.PropertyType.GetMethod("From", BindingFlags.Public | BindingFlags.Static, [typeof(Guid)]);
+            if (fromMethod is not null)
+            {
+                idProp.SetValue(entity, fromMethod.Invoke(null, [parsedGuid]));
+            }
+            return;
+        }
+
+        if (HttpMethods.IsPost(httpContext.Request.Method))
+        {
+            var newMethod = idProp.PropertyType.GetMethod("New", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
+            if (newMethod is not null)
+            {
+                idProp.SetValue(entity, newMethod.Invoke(null, null));
+            }
+        }
+    }
+
+    public static void PopulateStudentIdentity(object entity, Type targetType, HttpContext httpContext)
+    {
+        var studentIdProp = targetType.GetProperty("StudentId", BindingFlags.Public | BindingFlags.Instance);
+        if (studentIdProp is null || !studentIdProp.CanWrite || studentIdProp.PropertyType != typeof(StudentId))
+        {
+            return;
+        }
+
+        var subClaim = httpContext.User.FindFirst("sub")?.Value;
+        if (Guid.TryParse(subClaim, out var claimGuid))
+        {
+            studentIdProp.SetValue(entity, StudentId.From(claimGuid));
+            return;
+        }
+
+        var current = (StudentId)(studentIdProp.GetValue(entity) ?? default(StudentId));
+        if (current.Value == Guid.Empty)
+        {
+            studentIdProp.SetValue(entity, StudentId.New());
+        }
     }
 
     public static bool ContainsIdProperty(JsonElement element)

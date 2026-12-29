@@ -1,5 +1,8 @@
+using PublicaPlus.SharedKernel.Domain.Attributes;
+
 namespace PublicaPlus.SharedKernel.Domain.Identity;
 
+[ValueObject]
 public readonly record struct StudentId(Guid Value)
 {
     public static StudentId New() => new(Guid.NewGuid());
