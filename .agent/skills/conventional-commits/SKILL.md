@@ -1,69 +1,62 @@
 ---
 name: conventional-commits
-description: Padrão obrigatório para criação de commits Git no projeto Publica+. Use esta skill sempre que for preparar ou executar um commit: mensagens em português (pt-BR) seguindo Conventional Commits, com escopos alinhados aos Bounded Contexts do DDD.
+description: Mandatory standard for Git commits and branch names in Publica+. Always use this skill when creating commits or branches: English (en-US) messages following Conventional Commits with scopes aligned to the DDD Bounded Contexts.
 ---
 
-# Skill: Conventional Commits (pt-BR) — Publica+
+# Skill: Conventional Commits & Branches (en-US) — Publica+
 
-Use esta skill **toda vez** que for criar um commit no repositório do Publica+.
+Use this skill **every time** you create a commit or branch in the Publica+ repository.
 
-## 1. Formato obrigatório
+## 1. Commit Message Format
 
 ```text
-<tipo>(<escopo opcional>): <descrição curta no imperativo em pt-BR>
+<type>(<optional-scope>): <short imperative description in English>
 
-[corpo opcional — explica o "porquê" da mudança, não o "como"]
+[optional body — explains "why", not "how"]
 
-[rodapé opcional — ex.: BREAKING CHANGE: ... ou Closes #123]
+[optional footer — e.g., BREAKING CHANGE: ... or Closes #123]
 ```
 
-## 2. Tipos permitidos
+## 2. Allowed Types
 
-| Tipo | Quando usar |
+| Type | When to use |
 |---|---|
-| `feat` | Nova funcionalidade visível ou de domínio |
-| `fix` | Correção de bug |
-| `docs` | Documentação, diagramas Mermaid, ADRs, agentes, linguagem ubíqua |
-| `refactor` | Refatoração de código sem alterar comportamento |
-| `style` | Formatação, lint, espaçamento (sem mudança de lógica) |
-| `test` | Adição ou ajuste de testes automatizados |
-| `chore` | Tarefas de build, dependências, configs, scripts de seed |
-| `perf` | Melhoria de desempenho |
-| `ci` | Pipelines de CI/CD |
-| `build` | Alterações no sistema de build ou empacotamento |
+| `feat` | New domain or user-facing feature |
+| `fix` | Bug fix |
+| `docs` | Documentation, Mermaid diagrams, ADRs, agents, ubiquitous language |
+| `refactor` | Code refactoring without changing behavior |
+| `style` | Formatting, linting, whitespace |
+| `test` | Adding or updating automated tests |
+| `chore` | Build, dependencies, config, seed scripts, tooling |
+| `perf` | Performance improvement |
+| `ci` | CI/CD pipelines |
+| `build` | Build system or packaging changes |
 
-## 3. Escopos recomendados (Bounded Contexts do Publica+)
-Use quando a mudança for focada em um contexto específico:
-`identidade`, `onboarding`, `catalogo`, `formacao`, `desempenho`, `disciplina`, `listas`, `caderno`, `feynman`, `videoaulas`, `mapa-mental`, `lembretes`, `design`, `arquitetura`, `agentes`.
+## 3. Recommended Scopes
+`identity`, `onboarding`, `catalog`, `planning`, `curation`, `notebook`, `feynman`, `videos`, `mindmap`, `reminders`, `documents`, `ai`, `shared-kernel`, `gateway`, `infra`, `frontend`, `backend`, `agents`, `architecture`, `design`.
 
-## 4. Regras de escrita (pt-BR)
-1. **Idioma:** sempre em **português do Brasil (pt-BR)**, mantendo termos técnicos/siglas oficiais (OIDC, SIGAA, TPEI, OCR, LaTeX, DDD).
-2. **Modo imperativo:** use verbos no imperativo na descrição (`adicionar`, `corrigir`, `remover`, `atualizar`, `recriar`), nunca no passado (`adicionado`, `corrigiu`).
-3. **Letra minúscula** após os dois pontos e **sem ponto final** no título.
-4. **Limite:** título com no máximo **72 caracteres**.
-5. **Breaking changes:** adicione `!` após o tipo/escopo (ex.: `feat(formacao)!: alterar schema de créditos para T-P-E-I`) e detalhe no rodapé `BREAKING CHANGE:`.
-6. **Commits atômicos:** se houver mudanças de naturezas diferentes (ex.: docs de arquitetura + código de uma feature), separe em commits distintos.
+## 4. Writing Rules
+1. **Language:** strictly **English (`en-US`)** for both commits and branch names.
+2. **Imperative mood:** `add`, `fix`, `remove`, `update`, `refactor` (never `added`, `fixed`).
+3. **Lowercase** after the colon and **no trailing period** in the subject.
+4. **Max length:** 72 characters for the subject line.
+5. **Breaking changes:** add `!` after type/scope (e.g., `feat(planning)!: switch credits schema to T-P-E-I`) and detail in `BREAKING CHANGE:`.
+6. **Atomic commits:** separate unrelated changes into distinct commits.
 
-## 5. Fluxo antes de commitar
-1. Rode `git status` e `git diff --staged` (ou `git diff`) para revisar o que entra no commit.
-2. Classifique o `<tipo>` e o `<escopo>`.
-3. Escreva a mensagem seguindo este padrão e execute `git commit -m "..."`.
-
-## 7. Branches (Conventional Commits)
-Os nomes de branches também devem seguir Conventional Commits em pt-BR (kebab-case, sem acentos):
+## 5. Branch Naming (Conventional Commits in English)
 ```text
-<tipo>/<escopo-opcional>-<descricao-curta>
+<type>/<scope>-<short-kebab-description>
 ```
-Exemplos:
-- `feat/feynman-avaliacao-ativa`
-- `fix/formacao-realocacao-cadeia`
-- `docs/arquitetura-c4`
-- `chore/catalogo-seed-ufabc`
-- `refactor/caderno-formatter-entrada`
+Examples:
+- `feat/reminders-crud-endpoints`
+- `feat/notebook-excalidraw-toolbar`
+- `fix/planning-chain-reallocation`
+- `refactor/persistence-postgres-ddd`
+- `docs/architecture-c4-diagrams`
+- `chore/infra-grafana-alloy-stack`
 
-## 6. Exemplos válidos
-- `docs(arquitetura): recriar context map e adicionar linguagem ubíqua`
-- `feat(feynman): adicionar avaliação ativa com áudio e canvas de apoio`
-- `fix(formacao): corrigir realocação em cadeia após reprovação por falta`
-- `chore(catalogo): adicionar seed inicial do PPC de Engenharia Aeroespacial`
-- `docs(design): atualizar diagramas de sequência da UI definitiva`
+## 6. Valid Commit Examples
+- `feat(reminders): add reminder creation and update endpoints`
+- `refactor(persistence): apply snake_case and flattened value objects`
+- `chore(infra): configure grafana alloy with loki mimir and tempo`
+- `docs(architecture): add postgres ddd persistence specification`

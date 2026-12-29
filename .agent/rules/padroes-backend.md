@@ -32,7 +32,7 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 
 ## 6. Restrições Rígidas de Design Orientado a Objetos
 - **Não utilizar `interface`:** sempre que considerar criar uma interface, **perguntar ao usuário antes**.
-- **Não utilizar métodos `private`:** sempre que considerar criar um método privado, **pedir permissão ao usuário antes** — o padrão é segregar responsabilidades em outras classes.
+- **Não utilizar métodos `private`:** sempre que considerar criar um método privado, **pedir permissão ao usuário antes** — o padrão é segregar responsabilidades em outras classes. *(Exceção aprovada: construtor `private` sem parâmetros é liberado **exclusivamente** para o EF Core nas entidades/agregados.)*
 - **IDs de entidades:** sempre objetos tipados (Strongly Typed IDs), nunca `Guid`/`int`/`string` crus.
 - **Value Objects:** sempre `record struct` ou `struct`.
 - **Entidades / Agregados:** sempre `class`.
