@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: PublicaPlus
+    orgId: 1
+    folder: Publica+
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

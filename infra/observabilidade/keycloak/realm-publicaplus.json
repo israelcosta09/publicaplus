@@ -1,0 +1,41 @@
+{
+  "realm": "publicaplus",
+  "enabled": true,
+  "displayName": "Publica+",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "publicaplus-web",
+      "name": "Publica+ Web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "aluno",
+        "description": "Aluno padrão da plataforma Publica+"
+      },
+      {
+        "name": "administrador",
+        "description": "Administrador da plataforma Publica+"
+      }
+    ]
+  }
+}
