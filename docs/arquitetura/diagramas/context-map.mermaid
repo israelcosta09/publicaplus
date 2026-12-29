@@ -1,72 +1,69 @@
----
-id: 554be369-1727-45b9-ac3a-36989c38317c
----
 flowchart LR
   subgraph EXT["Sistemas Externos"]
     EXT_OIDC["Provedores OIDC (Google / Apple / Entra ID)"]
     EXT_SIGAA["PDF Histórico Escolar SIGAA"]
-    EXT_AI["Serviços de IA / LLM e OCR"]
-    EXT_YT["YouTube"]
+    EXT_AI["Google Gemini (Texto e Multimodal)"]
+    EXT_S3["Object Storage (S3-Compatible)"]
+    EXT_YT["YouTube (Data API / Embed)"]
   end
 
-  subgraph GEN["Generic"]
-    IAM["1. Identidade e Acesso (IAM)"]
+  subgraph GEN["Generic (Identidade)"]
+    IAM["Identity Broker (OIDC - JWT com Claims)"]
   end
 
-  subgraph SUP["Supporting"]
-    ONB["2. Onboarding e Ingestão SIGAA"]
-    CAT["3. Catálogo Acadêmico (seed)"]
-    DES["5. Desempenho Acadêmico"]
-    DIS["6. Disciplina e Plano de Ensino"]
-    VID["10. Videoaulas"]
-    MAP["11. Mapa Mental e Revisão de Prova"]
-    LEM["12. Mural de Lembretes"]
+  subgraph PLAT["Supporting / Plataforma (Microsserviços Dedicados)"]
+    DOC["GestaoDocumentos.Service (S3 / BlobStorage)"]
+    OIA["OrquestracaoIA.Service (Microsoft.Extensions.AI)"]
+    VID["IndexacaoVideoaulas.Service (YouTube / Timestamps)"]
   end
 
-  subgraph CORE["Core"]
-    FOR["4. Formação do Aluno"]
-    LST["7. Listas e Conceitos"]
-    CAD["8. Caderno e Diagnóstico"]
-    FEY["9. Validação Ativa (Método Feynman)"]
+  subgraph SUP["Supporting (Domínio)"]
+    CAT["CatalogoCurricular.Service (Seed UFABC)"]
+    CON["ConsolidacaoRevisaoLembretes.Service (Mapa, Revisão, Lembretes)"]
+  end
+
+  subgraph CORE["Core (Domínio)"]
+    PLN["PlanejamentoIntegralizacao.Service (Onboarding SIGAA, Formação, CR/CA/CP)"]
+    CUR["CuradoriaPlanosListas.Service (Disciplinas, Planos, Listas, Conceitos)"]
+    EST["EstudoCadernoDiagnostico.Service (Caderno Excalidraw + OCR)"]
+    FEY["ValidacaoAtivaFeynman.Service (Método Feynman)"]
   end
 
   EXT_OIDC -- "ACL / OIDC" --> IAM
-  EXT_SIGAA -- "ACL (Parser IA + Filtro LGPD)" --> ONB
-  EXT_AI -- "ACL" --> ONB
-  EXT_AI -- "ACL" --> DIS
-  EXT_AI -- "ACL" --> LST
-  EXT_AI -- "ACL (OCR)" --> CAD
-  EXT_AI -- "ACL (Avaliação / Transcrição)" --> FEY
+  EXT_SIGAA -- "Upload PDF" --> DOC
+  EXT_S3 -- "Semantic: BlobStorage" --> DOC
+  EXT_AI -- "Semantic: Microsoft.Extensions.AI" --> OIA
   EXT_YT -- "ACL / Conformist" --> VID
 
-  IAM -- "OHS / Published Language" --> ONB
-  IAM -- "OHS / Published Language" --> FOR
-  IAM -- "OHS / Published Language" --> CAD
-  IAM -- "OHS / Published Language" --> LEM
+  IAM -- "OHS (JWT com Claims)" --> PLN
+  IAM -- "OHS (JWT com Claims)" --> CUR
+  IAM -- "OHS (JWT com Claims)" --> EST
+  IAM -- "OHS (JWT com Claims)" --> FEY
+  IAM -- "OHS (JWT com Claims)" --> CON
 
-  CAT -- "OHS / Published Language" --> ONB
-  CAT -- "OHS / Published Language" --> FOR
-  CAT -- "OHS / Published Language" --> DIS
-  FOR -. "Shared Kernel: TPEI e Categoria" .- CAT
+  CAT -- "OHS / Published Language" --> PLN
+  CAT -- "OHS / Published Language" --> CUR
+  PLN -. "Shared Kernel: TPEI e CategoriaCurricular" .- CAT
 
-  ONB -- "Customer/Supplier" --> FOR
-  ONB -- "Customer/Supplier" --> DES
-  ONB -- "Customer/Supplier" --> DIS
+  DOC -- "OHS (PDFs / Snapshots)" --> PLN
+  DOC -- "OHS (Planos / Listas)" --> CUR
+  DOC -- "OHS (Snapshots Excalidraw)" --> EST
+  DOC -- "OHS (Canvas de Apoio)" --> FEY
 
-  FOR -- "Customer/Supplier" --> DES
-  DIS -- "Customer/Supplier" --> FOR
-  DIS -- "Customer/Supplier" --> LST
-  DIS -- "Customer/Supplier" --> LEM
+  OIA -- "OHS (Parser SIGAA + LGPD)" --> PLN
+  OIA -- "OHS (Curadoria de Conceitos)" --> CUR
+  OIA -- "OHS (OCR Diagnóstico)" --> EST
+  OIA -- "OHS (Avaliação Feynman)" --> FEY
 
-  LST -- "Partnership" --> CAD
-  LST -- "Customer/Supplier" --> VID
-  LST -- "Customer/Supplier" --> FEY
+  PLN -- "Customer/Supplier" --> CUR
+  CUR -- "Partnership" --> EST
+  CUR -- "Customer/Supplier" --> VID
+  CUR -- "Customer/Supplier" --> FEY
+  CUR -- "Published Language (eventos)" --> CON
 
-  CAD -- "Partnership (Atalho Erro Conceitual)" --> FEY
-  VID -- "Customer/Supplier (Painel Lateral)" --> CAD
+  EST -- "Partnership (Atalho Erro Conceitual)" --> FEY
+  VID -- "Customer/Supplier (Painel Lateral)" --> EST
 
-  CAD -- "Published Language (eventos)" --> MAP
-  LST -- "Published Language (eventos)" --> MAP
-  DIS -- "Published Language (eventos)" --> MAP
-  FEY -- "Published Language (status domínio)" --> MAP
-  VID -- "Customer/Supplier" --> MAP
+  EST -- "Published Language (eventos)" --> CON
+  FEY -- "Published Language (status domínio)" --> CON
+  VID -- "Customer/Supplier" --> CON

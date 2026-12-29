@@ -1,0 +1,63 @@
+flowchart TB
+    Gateway["API Gateway (.NET + YARP)\nPropaga JWT com todas as claims\n(Sem Token Exchange)"]
+
+    subgraph PlanejamentoSvc["PlanejamentoIntegralizacao.Service (.NET + Wolverine)"]
+        subgraph AppPln["Camada Application"]
+            PlnAPI["Endpoints REST + OpenAPI/Scalar\nInput/Output Formatters (Data Annotations, sem DTOs)\nPOST sem id | PUT /planos/{id}"]
+            PlnWolverine["Wolverine Handlers & Outbox\nHistoricoSIGAAImportado, DisciplinaRealocada,\nCoeficientesRecalculados"]
+        end
+
+        subgraph DomPln["Camada Domain (sem interfaces, sem private)"]
+            PlanoFormacao["Agregado: class PlanoDeFormacao\n(PlanoDeFormacaoId, Quadrimestre, SlotDisciplina)"]
+            MotorRealoc["Serviço de Domínio: MotorRealocacaoEmCadeia\nProfundidade máx. 25 + criação de quadrimestre"]
+            HistAjustes["Agregado: class HistoricoDeAjustes\nPilha LIFO (até 20 transações)"]
+            Boletim["Agregado: class BoletimDeCoeficientes\nCR, CA, CP (T+P+E) + transbordamento OL->LIV"]
+            RepoPln["Repositórios no Domain\nEF Core / Npgsql direto no PostgreSQL"]
+        end
+    end
+
+    subgraph CatalogoSvc["CatalogoCurricular.Service (.NET)"]
+        CatAPI["Application: Endpoints REST + Scalar\nGET /ppc, /disciplinas, /ofertas"]
+        CatDom["Domain: class CursoPPC, DisciplinaCatalogo\nShared Kernel: readonly record struct TPEI\nRepositórios EF Core / Npgsql"]
+    end
+
+    subgraph DocSvc["GestaoDocumentos.Service (.NET)"]
+        DocApp["Application: Endpoints Upload/Download"]
+        DocSem["Semantic: class BlobStorage\nAgnóstico de provedor (encapsula S3)"]
+    end
+
+    subgraph OrqIASvc["OrquestracaoIA.Service (.NET)"]
+        IaApp["Application: Endpoint Parser SIGAA + Filtro LGPD\nDescarta RG, CPF, nascimento e matrícula"]
+        IaSem["Semantic: class ProvedorMultimodalIA\nMicrosoft.Extensions.AI -> Gemini"]
+    end
+
+    PG[("PostgreSQL\nplanejamento_integralizacao_db, catalogo_curricular_db\n+ Tabelas Outbox/Filas Wolverine")]
+    S3[("Object Storage (S3)\nPDF SIGAA temporário")]
+    Gemini["Google Gemini API"]
+
+    Gateway --> PlnAPI
+    Gateway --> CatAPI
+
+    PlnAPI --> PlanoFormacao
+    PlnAPI --> MotorRealoc
+    PlnAPI --> HistAjustes
+    PlnAPI --> Boletim
+    PlnAPI --> PlnWolverine
+
+    PlanoFormacao --> RepoPln
+    HistAjustes --> RepoPln
+    Boletim --> RepoPln
+    RepoPln -->|"EF Core / Npgsql"| PG
+    PlnWolverine -->|"Outbox Transacional"| PG
+
+    PlnAPI -->|"Consulta PPC / Ofertas"| CatAPI
+    CatAPI --> CatDom
+    CatDom -->|"EF Core / Npgsql"| PG
+
+    PlnAPI -->|"Upload / Descarte PDF"| DocApp
+    DocApp --> DocSem
+    DocSem --> S3
+
+    PlnAPI -->|"Extrair Histórico SIGAA"| IaApp
+    IaApp --> IaSem
+    IaSem --> Gemini

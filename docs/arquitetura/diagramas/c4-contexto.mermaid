@@ -1,0 +1,21 @@
+flowchart TB
+    Estudante["Estudante UFABC\n(Samsung Galaxy Tab S6 / Navegador Web)\nGerencia integralização, estuda com anotações,\nlistas OCR, Método Feynman e mapa mental"]
+
+    subgraph Sistema["Sistema Publica+ (Microsoft Azure)"]
+        PublicaPlus["Publica+\n(SPA React + Microsserviços .NET em Monorepo)\nPlataforma web online-first de planejamento\nacadêmico e estudo guiado para UFABC"]
+    end
+
+    subgraph Externos["Sistemas Externos"]
+        OIDC["Provedores OIDC\n(Google, Apple, Microsoft Entra ID)\nAutenticação federada (nome, e-mail e foto)"]
+        Gemini["Google Gemini API\n(LLM Texto e Multimodal)\nParser SIGAA, curadoria de conceitos,\nOCR matemático e avaliação Feynman"]
+        YouTube["YouTube\n(Data API / Player Embed)\nVideoaulas públicas indexadas\npor conceito e minuto"]
+        SIGAA["Histórico Escolar SIGAA\n(Upload de PDF pelo estudante)\nFonte de vínculo, coeficientes,\nmatérias cursadas e convalidações"]
+    end
+
+    Estudante -->|"Usa via HTTPS\n(Caneta S Pen, áudio e teclado)"| PublicaPlus
+    Estudante -->|"Faz upload do PDF"| SIGAA
+    SIGAA -->|"PDF enviado para ingestão\n(RG/CPF descartados por LGPD)"| PublicaPlus
+
+    PublicaPlus -->|"Federação OIDC\n(Auth Code + PKCE)"| OIDC
+    PublicaPlus -->|"OrquestracaoIA.Service\n(Microsoft.Extensions.AI)"| Gemini
+    PublicaPlus -->|"IndexacaoVideoaulas.Service\n(busca e embed por minuto)"| YouTube

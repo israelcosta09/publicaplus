@@ -1,0 +1,61 @@
+flowchart TB
+    subgraph SPA["SPA Web (React + Vite + TypeScript — Galaxy Tab S6)"]
+        Excalidraw["Canvas Excalidraw\nFolha pautada, 3 ferramentas\n(Caneta/S Pen, Marca-texto, LaTeX)"]
+        WebSpeech["Web Speech API (Browser)\nTranscrição de áudio local para\nValidação Ativa (Método Feynman)"]
+    end
+
+    Gateway["API Gateway (.NET + YARP)\nPropaga JWT com todas as claims\n(Sem Token Exchange)"]
+
+    subgraph EstudoSvc["EstudoCadernoDiagnostico.Service (.NET + Wolverine)"]
+        EstApp["Application: Endpoints REST + Scalar\nInput/Output Formatters (sem DTOs)\nPOST /resolucoes | PUT /cadernos/{id}"]
+        EstDom["Domain: class Caderno, ResolucaoDeExercicio\n(CadernoId, DiagnosticoOCR)\nRepositórios EF Core / Npgsql"]
+        EstOutbox["Application: Wolverine Outbox\nAnotacaoSalva, DiagnosticoOCRGerado,\nErroConceitualDetectado"]
+    end
+
+    subgraph FeynmanSvc["ValidacaoAtivaFeynman.Service (.NET + Wolverine)"]
+        FeyApp["Application: Endpoints REST + Scalar\nInput/Output Formatters (sem DTOs)\nPOST /tentativas-feynman"]
+        FeyDom["Domain: class TentativaFeynman\nSemConsulta (teto Dominado) vs ComConsulta (teto EmRevisao)\nRepositórios EF Core / Npgsql"]
+        FeyOutbox["Application: Wolverine Outbox\nAvaliacaoFeynmanConcluida,\nStatusDominioAtualizado"]
+    end
+
+    subgraph ConsolidacaoSvc["ConsolidacaoRevisaoLembretes.Service (.NET + Wolverine)"]
+        ConWolv["Application: Wolverine Event Consumers\nConsome eventos de Estudo e Feynman"]
+        ConDom["Domain: class MapaMental, PainelRevisaoDeProva, Lembrete\nRepositórios EF Core / Npgsql"]
+    end
+
+    subgraph Plataforma["Serviços Dedicados de Plataforma (.NET)"]
+        DocSvc["GestaoDocumentos.Service\nSemantic: BlobStorage (S3)\nSnapshots Excalidraw e Canvas"]
+        OrqIASvc["OrquestracaoIA.Service\nSemantic: Microsoft.Extensions.AI\nOCR Diagnóstico e Avaliação Feynman"]
+    end
+
+    PG[("PostgreSQL\nestudo_caderno_db, validacao_feynman_db,\nconsolidacao_revisao_db + Filas Wolverine")]
+    S3[("Object Storage (S3)")]
+    Gemini["Google Gemini API\n(LLM Multimodal)"]
+
+    Excalidraw -->|"JSON cena + PNG snapshot"| Gateway
+    WebSpeech -->|"Texto transcrito + Canvas"| Gateway
+
+    Gateway --> EstApp
+    Gateway --> FeyApp
+
+    EstApp --> EstDom
+    EstApp -->|"Salva snapshot"| DocSvc
+    EstApp -->|"Solicita OCR diagnóstico"| OrqIASvc
+    EstApp --> EstOutbox
+
+    FeyApp --> FeyDom
+    FeyApp -->|"Salva canvas apoio"| DocSvc
+    FeyApp -->|"Solicita avaliação Feynman"| OrqIASvc
+    FeyApp --> FeyOutbox
+
+    DocSvc --> S3
+    OrqIASvc --> Gemini
+
+    EstDom -->|"EF Core / Npgsql"| PG
+    FeyDom -->|"EF Core / Npgsql"| PG
+    EstOutbox -->|"PostgreSQL Queue"| PG
+    FeyOutbox -->|"PostgreSQL Queue"| PG
+
+    PG -->|"Entrega assíncrona"| ConWolv
+    ConWolv --> ConDom
+    ConDom -->|"EF Core / Npgsql"| PG

@@ -1,0 +1,79 @@
+flowchart TB
+    Estudante["Estudante UFABC\n(Galaxy Tab S6 / Browser)"]
+
+    subgraph Azure["Microsoft Azure — Publica+ (Monorepo)"]
+        SPA["SPA Web (Azure Static Web Apps)\nReact + Vite + TypeScript\nExcalidraw + Web Speech API\n(Online-first no MVP)"]
+
+        Gateway["API Gateway (Azure Container Apps)\n.NET + YARP\nRoteamento, validação JWT, CORS e Rate Limit"]
+
+        IAM["Identity Broker (OIDC)\nFederação (Google, Apple, Entra ID)\nEmite JWT com todas as claims\n(Sem Token Exchange)"]
+
+        subgraph Dominio["Microsserviços de Domínio (.NET — REST + Scalar + Input/Output Formatters sem DTOs)"]
+            Catalogo["CatalogoCurricular.Service\nSeed UFABC (PPCs, T-P-E-I, Ofertas)"]
+            Planejamento["PlanejamentoIntegralizacao.Service\nOnboarding SIGAA, Formação, Realocação,\nHistórico LIFO e CR/CA/CP"]
+            Curadoria["CuradoriaPlanosListas.Service\nDisciplinas, Planos de Ensino,\nListas de Exercícios e Conceitos"]
+            Estudo["EstudoCadernoDiagnostico.Service\nCaderno Excalidraw e OCR Diagnóstico"]
+            Feynman["ValidacaoAtivaFeynman.Service\nMétodo Feynman (Texto/Áudio + Canvas)\ne Evolução de Domínio"]
+            Consolidacao["ConsolidacaoRevisaoLembretes.Service\nMapa Mental, Revisão de Prova\ne Mural de Lembretes"]
+        end
+
+        subgraph Plataforma["Microsserviços de Plataforma / Suporte (.NET)"]
+            Documentos["GestaoDocumentos.Service\nSemantic: BlobStorage (S3)\nPDFs SIGAA, Planos, Listas e Snapshots"]
+            OrqIA["OrquestracaoIA.Service\nSemantic: Microsoft.Extensions.AI\nParser SIGAA, Conceitos, OCR e Feynman"]
+            Videoaulas["IndexacaoVideoaulas.Service\nIndexação YouTube e MarcadorDeMinuto"]
+        end
+
+        subgraph Dados["Persistência e Mensageria"]
+            PG[("Azure Database for PostgreSQL\nBancos isolados por serviço (EF Core / Npgsql no Domain)\n+ Filas e Outbox Transacional (Wolverine)")]
+            S3[("Object Storage (S3-Compatible)\nPDFs SIGAA (temp), Planos, Listas\ne Snapshots de Canvas")]
+        end
+    end
+
+    subgraph Externos["Provedores Externos"]
+        IdPs["Google / Apple / Microsoft Entra ID\n(Provedores OIDC)"]
+        Gemini["Google Gemini\n(Texto + Multimodal)"]
+        YouTube["YouTube\n(Data API / Embed)"]
+    end
+
+    Estudante -->|"HTTPS"| SPA
+    SPA -->|"Login OIDC (PKCE)"| IAM
+    IAM -->|"Federação OIDC"| IdPs
+    SPA -->|"REST/JSON + Bearer JWT (com claims)"| Gateway
+
+    Gateway --> Catalogo
+    Gateway --> Planejamento
+    Gateway --> Curadoria
+    Gateway --> Estudo
+    Gateway --> Feynman
+    Gateway --> Consolidacao
+    Gateway --> Documentos
+    Gateway --> Videoaulas
+
+    Planejamento -->|"REST (JWT propagado)"| Catalogo
+    Planejamento -->|"PDF SIGAA"| Documentos
+    Planejamento -->|"Parser SIGAA + LGPD"| OrqIA
+
+    Curadoria -->|"REST (JWT propagado)"| Catalogo
+    Curadoria -->|"Planos / Listas"| Documentos
+    Curadoria -->|"Divisão de Conceitos"| OrqIA
+
+    Estudo -->|"Snapshots Excalidraw"| Documentos
+    Estudo -->|"OCR Diagnóstico"| OrqIA
+    Estudo -->|"Painel Lateral"| Videoaulas
+
+    Feynman -->|"Canvas de Apoio"| Documentos
+    Feynman -->|"Avaliação Feynman"| OrqIA
+
+    Catalogo --> PG
+    Planejamento --> PG
+    Curadoria --> PG
+    Estudo --> PG
+    Feynman --> PG
+    Consolidacao --> PG
+    Documentos --> PG
+    OrqIA --> PG
+    Videoaulas --> PG
+
+    Documentos -->|"Semantic: BlobStorage"| S3
+    OrqIA -->|"Semantic: Microsoft.Extensions.AI"| Gemini
+    Videoaulas -->|"ACL / Syntactic"| YouTube
