@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using PublicaPlus.ReviewReminders.Service.Domain.Events;
 using PublicaPlus.SharedKernel.Domain.Attributes;
 using PublicaPlus.SharedKernel.Domain.Identity;
@@ -31,8 +32,31 @@ public sealed class Reminder
 
     public List<ReminderCreated> EmittedEvents { get; } = [];
 
-    public Reminder()
+    private Reminder()
     {
+    }
+
+    [JsonConstructor]
+    public Reminder(
+        ReminderId id,
+        StudentId studentId,
+        string title,
+        string description,
+        ReminderType type,
+        DateTimeOffset scheduledFor,
+        bool completed,
+        DateTimeOffset createdAt,
+        DateTimeOffset? updatedAt)
+    {
+        Id = id;
+        StudentId = studentId;
+        Title = title ?? string.Empty;
+        Description = description ?? string.Empty;
+        Type = string.IsNullOrWhiteSpace(type.Code) ? ReminderType.SpacedRepetition : type;
+        ScheduledFor = scheduledFor;
+        Completed = completed;
+        CreatedAt = createdAt;
+        UpdatedAt = updatedAt;
     }
 
     public static Reminder Create(

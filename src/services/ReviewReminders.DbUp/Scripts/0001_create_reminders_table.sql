@@ -1,14 +1,18 @@
 CREATE TABLE IF NOT EXISTS reminders (
-    id UUID PRIMARY KEY,
+    id UUID NOT NULL,
     student_id UUID NOT NULL,
     title VARCHAR(200) NOT NULL,
     description VARCHAR(1000) NOT NULL DEFAULT '',
-    type VARCHAR(50) NOT NULL,
+    type__value VARCHAR(50) NOT NULL,
     scheduled_for TIMESTAMPTZ NOT NULL,
     completed BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL,
-    updated_at TIMESTAMPTZ NULL
+    updated_at TIMESTAMPTZ NULL,
+    CONSTRAINT pk_reminders PRIMARY KEY (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_reminders_student_scheduled
-    ON reminders (student_id, scheduled_for);
+CREATE INDEX IF NOT EXISTS ix_reminders_student_id
+    ON reminders (student_id);
+
+CREATE INDEX IF NOT EXISTS ix_reminders_scheduled_for
+    ON reminders (scheduled_for);

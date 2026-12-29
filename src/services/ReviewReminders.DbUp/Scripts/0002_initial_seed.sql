@@ -3,7 +3,7 @@ INSERT INTO reminders (
     student_id,
     title,
     description,
-    type,
+    type__value,
     scheduled_for,
     completed,
     created_at
