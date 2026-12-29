@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --caderno-papel: #fdf8ec;
+  --caderno-pauta: #c8dcf0;
+  --caderno-margem: #e57373;
+  --caderno-tinta: #1e293b;
+  --caderno-grafite: #475569;
+  --caderno-espiral: #94a3b8;
+  --caderno-pauta-altura: 32px;
+}
+
+@layer base {
+  body {
+    background-color: var(--caderno-papel);
+    color: var(--caderno-tinta);
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+.folha-pautada {
+  background-color: var(--caderno-papel);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent calc(var(--caderno-pauta-altura) - 1px),
+    var(--caderno-pauta) calc(var(--caderno-pauta-altura) - 1px),
+    var(--caderno-pauta) var(--caderno-pauta-altura)
+  );
+  background-size: 100% var(--caderno-pauta-altura);
+}
+
+.margem-vermelha {
+  border-left: 2px solid var(--caderno-margem);
+}
+
+.espiral-caderno {
+  background-image: radial-gradient(
+    circle at 12px 16px,
+    #cbd5e1 4px,
+    #64748b 5px,
+    transparent 6px
+  );
+  background-size: 24px 32px;
+  background-repeat: repeat-y;
+}
+
+.fonte-manuscrita {
+  font-family: 'Kalam', cursive;
+}
