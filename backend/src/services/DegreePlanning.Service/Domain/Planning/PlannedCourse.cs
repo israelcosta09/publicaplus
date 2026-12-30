@@ -69,4 +69,15 @@ public sealed class PlannedCourse
             Id = PlannedCourseId.New();
         }
     }
+
+    public void UpdateStatus(CourseStatus status, CourseGrade? grade)
+    {
+        Status = CourseStatus.From(status.Value);
+        Grade = grade is { Value: { Length: > 0 } rawGrade } ? CourseGrade.From(rawGrade) : null;
+    }
+
+    public void MoveToQuarter(AcademicQuarter targetQuarter)
+    {
+        Quarter = AcademicQuarter.From(targetQuarter.Value);
+    }
 }

@@ -10,9 +10,12 @@ public sealed class DegreePlanningDbContext(DbContextOptions<DegreePlanningDbCon
 
     public DbSet<PlannedCourse> PlannedCourses => Set<PlannedCourse>();
 
+    public DbSet<AdjustmentHistoryEntry> AdjustmentHistoryEntries => Set<AdjustmentHistoryEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new DegreePlanConfiguration());
         modelBuilder.ApplyConfiguration(new PlannedCourseConfiguration());
+        modelBuilder.ApplyConfiguration(new AdjustmentHistoryEntryConfiguration());
     }
 }

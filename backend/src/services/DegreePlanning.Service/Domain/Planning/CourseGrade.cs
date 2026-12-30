@@ -29,5 +29,16 @@ public readonly record struct CourseGrade(string Value)
         };
     }
 
+    public decimal ToNumericPoints() => Value switch
+    {
+        "A" => 4.0m,
+        "B" => 3.0m,
+        "C" => 2.0m,
+        "D" => 1.0m,
+        "F" => 0.0m,
+        "O" => 0.0m,
+        _ => 0.0m
+    };
+
     public override string ToString() => Value;
 }

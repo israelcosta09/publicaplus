@@ -90,6 +90,18 @@ public sealed class DegreePlan
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public void ReplaceCourses(List<PlannedCourse> courses)
+    {
+        Courses.Clear();
+        foreach (var course in courses)
+        {
+            course.BindToPlan(Id, StudentId);
+            Courses.Add(course);
+        }
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void CompleteOnboarding()
     {
         if (Id.Value == Guid.Empty)

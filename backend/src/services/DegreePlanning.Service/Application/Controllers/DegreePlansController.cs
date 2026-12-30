@@ -14,6 +14,8 @@ public sealed class DegreePlansController(
     DegreePlanRepository repository,
     PdfTextExtractor pdfTextExtractor,
     SigaaTranscriptParser transcriptParser,
+    AcademicCoefficientsCalculator coefficientsCalculator,
+    ChainReallocationService chainReallocationService,
     StudentContext studentContext) : ControllerBase
 {
     [HttpGet]
@@ -24,6 +26,116 @@ public sealed class DegreePlansController(
     {
         var plan = await repository.GetCurrentAsync(cancellationToken);
         return plan is null ? NotFound() : Ok(plan);
+    }
+
+    [HttpGet("summary")]
+    [ProducesResponseType<DegreePlanSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DegreePlanSummary>> GetSummaryAsync(CancellationToken cancellationToken)
+    {
+        var plan = await repository.GetCurrentAsync(cancellationToken);
+        if (plan is null)
+        {
+            return NotFound();
+        }
+
+        var coefficients = coefficientsCalculator.Calculate(plan);
+        return Ok(new DegreePlanSummary(plan, coefficients));
+    }
+
+    [HttpGet("coefficients")]
+    [ProducesResponseType<AcademicCoefficients>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AcademicCoefficients>> GetCoefficientsAsync(CancellationToken cancellationToken)
+    {
+        var plan = await repository.GetCurrentAsync(cancellationToken);
+        if (plan is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(coefficientsCalculator.Calculate(plan));
+    }
+
+    [HttpPut("courses/{courseId:guid}/status")]
+    [ProducesResponseType<DegreePlanSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DegreePlanSummary>> UpdateCourseStatusAsync(
+        [FromRoute] Guid courseId,
+        [FromBody] CourseStatusUpdate statusUpdate,
+        CancellationToken cancellationToken)
+    {
+        var plan = await repository.GetCurrentForUpdateAsync(cancellationToken);
+        if (plan is null)
+        {
+            return NotFound();
+        }
+
+        var targetCourseId = PlannedCourseId.From(courseId);
+        var course = plan.Courses.FirstOrDefault(c => c.Id == targetCourseId);
+        if (course is null)
+        {
+            return NotFound();
+        }
+
+        var previousStatus = course.Status;
+        var previousGrade = course.Grade;
+
+        course.UpdateStatus(statusUpdate.Status, statusUpdate.Grade);
+
+        var historyEntry = chainReallocationService.ApplyIfNeeded(
+            plan,
+            course,
+            previousStatus,
+            previousGrade);
+
+        await repository.UpdateAsync(plan, historyEntry, cancellationToken);
+
+        var coefficients = coefficientsCalculator.Calculate(plan);
+        return Ok(new DegreePlanSummary(plan, coefficients));
+    }
+
+    [HttpGet("history")]
+    [ProducesResponseType<List<AdjustmentHistoryEntry>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<List<AdjustmentHistoryEntry>>> ListHistoryAsync(CancellationToken cancellationToken)
+    {
+        var history = await repository.ListHistoryAsync(cancellationToken);
+        return Ok(history);
+    }
+
+    [HttpPost("history/{historyId:guid}/revert")]
+    [ProducesResponseType<DegreePlanSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DegreePlanSummary>> RevertHistoryAsync(
+        [FromRoute] Guid historyId,
+        CancellationToken cancellationToken)
+    {
+        var plan = await repository.GetCurrentForUpdateAsync(cancellationToken);
+        if (plan is null)
+        {
+            return NotFound();
+        }
+
+        var entry = await repository.GetHistoryEntryByIdAsync(
+            AdjustmentHistoryId.From(historyId),
+            cancellationToken);
+
+        if (entry is null)
+        {
+            return NotFound();
+        }
+
+        var reversionEntry = chainReallocationService.Revert(plan, entry);
+        await repository.UpdateAsync(plan, reversionEntry, cancellationToken);
+
+        var coefficients = coefficientsCalculator.Calculate(plan);
+        return Ok(new DegreePlanSummary(plan, coefficients));
     }
 
     [HttpPost]

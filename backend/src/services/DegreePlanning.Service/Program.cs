@@ -49,6 +49,8 @@ builder.Services.AddDbContext<DegreePlanningDbContext>((serviceProvider, options
 builder.Services.AddScoped<DegreePlanRepository>();
 builder.Services.AddSingleton<PdfTextExtractor>();
 builder.Services.AddSingleton<SigaaTranscriptParser>();
+builder.Services.AddSingleton<AcademicCoefficientsCalculator>();
+builder.Services.AddSingleton<ChainReallocationService>();
 
 var app = builder.Build();
 
