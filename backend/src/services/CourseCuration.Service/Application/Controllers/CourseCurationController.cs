@@ -84,7 +84,7 @@ public sealed class CourseCurationController(
         return result.IsFailure ? NotFound() : NoContent();
     }
 
-    [HttpPost("extract")]
+    [HttpPost("concept-extractions")]
     [ProducesResponseType<SyllabusExtractionResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -103,7 +103,7 @@ public sealed class CourseCurationController(
         return Ok(result);
     }
 
-    [HttpPost("extract-pdf")]
+    [HttpPost("pdf-extractions")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<SyllabusExtractionResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

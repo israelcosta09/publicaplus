@@ -88,7 +88,7 @@ async function ensureStudentAHasPopulatedPlan(page: Page) {
 
     const importPromise = page.waitForResponse(
       (res) =>
-        res.url() === `${API_BASE_URL}/degree-plan/import-sigaa` &&
+        res.url() === `${API_BASE_URL}/degree-plan/sigaa-imports` &&
         res.request().method() === 'POST'
     );
 
@@ -262,7 +262,7 @@ test.describe('Slice 5 — Degree Matrix, CR/CA/CP, Chain Reallocation & History
     const revertPromise = page.waitForResponse(
       (res) =>
         res.url().includes('/api/v1/degree-plan/history/') &&
-        res.url().endsWith('/revert') &&
+        res.url().endsWith('/reversions') &&
         res.request().method() === 'POST'
     );
 

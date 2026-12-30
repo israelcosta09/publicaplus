@@ -30,7 +30,7 @@ export const courseCurationGateway = {
       formData.append('courseName', fullCourseName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const response = await axiosInstance.post<any>(
-        '/course-curation/extract-pdf',
+        '/course-curation/pdf-extractions',
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }
       );
@@ -46,7 +46,7 @@ export const courseCurationGateway = {
       : { courseName: fullCourseName };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const result = await httpClient.post<any, any>(
-      '/course-curation/extract',
+      '/course-curation/concept-extractions',
       body
     );
     if (Array.isArray(result)) {

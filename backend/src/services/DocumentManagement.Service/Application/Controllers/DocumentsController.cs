@@ -50,7 +50,7 @@ public sealed class DocumentsController(
         return document is null ? NotFound() : Ok(document);
     }
 
-    [HttpGet("{id:guid}/download")]
+    [HttpGet("{id:guid}/content")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

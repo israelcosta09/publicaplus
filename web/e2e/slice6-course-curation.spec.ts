@@ -159,7 +159,7 @@ test.describe('Course Curation & Concept Extraction (Slice 6 — Real API + Post
 
     const extractResponsePromise = page.waitForResponse(
       (res) =>
-        res.url().includes('/api/v1/course-curation/extract') &&
+        res.url().includes('/api/v1/course-curation/concept-extractions') &&
         res.request().method() === 'POST'
     );
 

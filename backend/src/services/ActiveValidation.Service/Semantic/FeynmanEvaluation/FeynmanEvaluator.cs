@@ -48,7 +48,7 @@ public sealed class FeynmanEvaluator
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/ai/feynman/evaluate")
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/ai/feynman/evaluations")
             {
                 Content = JsonContent.Create(
                     new AiFeynmanInferenceRequest(conceptTitle, studentExplanation),

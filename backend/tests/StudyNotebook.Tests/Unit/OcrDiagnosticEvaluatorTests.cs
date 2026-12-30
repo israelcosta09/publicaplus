@@ -81,7 +81,7 @@ public sealed class OcrDiagnosticEvaluatorTests
 
         Assert.NotNull(capturedRequest);
         Assert.Equal(HttpMethod.Post, capturedRequest.Method);
-        Assert.Equal("http://ai-orchestration.local/api/v1/ai/ocr/diagnose", capturedRequest.RequestUri?.ToString());
+        Assert.Equal("http://ai-orchestration.local/api/v1/ai/ocr/diagnostics", capturedRequest.RequestUri?.ToString());
         Assert.True(capturedRequest.Headers.TryGetValues("Authorization", out var authValues));
         Assert.Equal("Bearer ocr-token", Assert.Single(authValues));
 

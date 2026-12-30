@@ -29,7 +29,7 @@ export const guidedExerciseGateway = {
   async diagnoseExercise(id: string, payload: any): Promise<GuidedExerciseEntity> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = await httpClient.post<any, any>(
-      `/notebook/exercises/${encodeURIComponent(id)}/diagnose`,
+      `/notebook/exercises/${encodeURIComponent(id)}/diagnostics`,
       payload
     );
     return GuidedExerciseEntity.fromRaw(raw);

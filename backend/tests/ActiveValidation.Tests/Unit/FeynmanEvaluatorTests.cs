@@ -46,7 +46,7 @@ public sealed class FeynmanEvaluatorTests
 
         Assert.NotNull(capturedRequest);
         Assert.Equal(HttpMethod.Post, capturedRequest.Method);
-        Assert.Equal("http://ai-orchestration.local/api/v1/ai/feynman/evaluate", capturedRequest.RequestUri?.ToString());
+        Assert.Equal("http://ai-orchestration.local/api/v1/ai/feynman/evaluations", capturedRequest.RequestUri?.ToString());
         Assert.True(capturedRequest.Headers.TryGetValues("Authorization", out var authValues));
         Assert.Equal("Bearer jwt-token-123", Assert.Single(authValues));
 

@@ -136,7 +136,7 @@ export async function completeExamReviewSession(
   payload?: Partial<UpdateExamReviewSessionInput>
 ): Promise<ExamReviewSessionEntity> {
   const response = await axiosInstance.put<any>(
-    `/exam-review/sessions/${encodeURIComponent(id)}/complete`,
+    `/exam-review/sessions/${encodeURIComponent(id)}/completion`,
     payload ?? {}
   );
   return ExamReviewSessionEntity.fromRaw(response.data);

@@ -231,7 +231,7 @@ public sealed class SyllabusConceptExtractionTests
             authorizationHeader: "Bearer jwt-token-123");
 
         Assert.NotNull(capturedRequest);
-        Assert.Equal("https://ai-orchestration.local/api/v1/ai/concepts/extract", capturedRequest!.RequestUri?.ToString());
+        Assert.Equal("https://ai-orchestration.local/api/v1/ai/concepts/extractions", capturedRequest!.RequestUri?.ToString());
         Assert.Equal("Bearer jwt-token-123", capturedRequest.Headers.Authorization?.ToString());
         Assert.Contains("Estruturas de Dados", capturedBody);
         Assert.Equal(SyllabusSource.Ai, result.Source);

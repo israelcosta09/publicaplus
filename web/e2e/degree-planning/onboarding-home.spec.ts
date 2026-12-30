@@ -155,7 +155,7 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
 
     const importPromise = page.waitForResponse(
       (res) =>
-        res.url() === `${API_BASE_URL}/degree-plan/import-sigaa` &&
+        res.url() === `${API_BASE_URL}/degree-plan/sigaa-imports` &&
         res.request().method() === 'POST'
     );
 
@@ -222,7 +222,7 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
 
     const importPromise = page.waitForResponse(
       (res) =>
-        res.url() === `${API_BASE_URL}/degree-plan/import-sigaa` &&
+        res.url() === `${API_BASE_URL}/degree-plan/sigaa-imports` &&
         res.request().method() === 'POST'
     );
 

@@ -125,7 +125,7 @@ test.describe('Slice 8 — Guided Exercises & OCR Diagnostic Correction (Real Ke
     ).toBeVisible();
     await expect(page.getByText(exercisePrompt).first()).toBeVisible();
 
-    // Submit a real step-by-step resolution via POST /api/v1/notebook/exercises/{id}/diagnose -> 200
+    // Submit a real step-by-step resolution via POST /api/v1/notebook/exercises/{id}/diagnostics -> 200
     const stepByStepResolution = [
       'Passo 1: Calcular a derivada parcial em relação a x mantendo y constante: df/dx = 2xy.',
       'Passo 2: Calcular a derivada parcial em relação a y mantendo x constante: df/dy = x^2 + 6y.',
@@ -140,7 +140,7 @@ test.describe('Slice 8 — Guided Exercises & OCR Diagnostic Correction (Real Ke
     const diagnosePromise = page.waitForResponse(
       (res) =>
         res.url() ===
-          `${API_BASE_URL}/notebook/exercises/${encodeURIComponent(created.id)}/diagnose` &&
+          `${API_BASE_URL}/notebook/exercises/${encodeURIComponent(created.id)}/diagnostics` &&
         res.request().method() === 'POST'
     );
 

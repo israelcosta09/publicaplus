@@ -34,7 +34,7 @@ public sealed class ExamReviewController(ExamReviewRepository repository) : Cont
         return Created($"/api/v1/exam-review/sessions/{session.Id.Value}", session);
     }
 
-    [HttpPut("sessions/{id:guid}/complete")]
+    [HttpPut("sessions/{id:guid}/completion")]
     [ProducesResponseType<ExamReviewSession>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

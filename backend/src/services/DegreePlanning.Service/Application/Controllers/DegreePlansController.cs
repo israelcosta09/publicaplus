@@ -110,7 +110,7 @@ public sealed class DegreePlansController(
         return Ok(history);
     }
 
-    [HttpPost("history/{historyId:guid}/revert")]
+    [HttpPost("history/{historyId:guid}/reversions")]
     [ProducesResponseType<DegreePlanSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -154,7 +154,7 @@ public sealed class DegreePlansController(
         return Created("/api/v1/degree-plan", plan);
     }
 
-    [HttpPost("import-sigaa")]
+    [HttpPost("sigaa-imports")]
     [ProducesResponseType<DegreePlan>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

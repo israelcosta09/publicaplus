@@ -37,7 +37,7 @@ public sealed class GuidedExercisesController(
         return Created($"/api/v1/notebook/exercises/{exercise.Id.Value}", exercise);
     }
 
-    [HttpPost("{id:guid}/diagnose")]
+    [HttpPost("{id:guid}/diagnostics")]
     [ProducesResponseType<GuidedExercise>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

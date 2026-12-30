@@ -48,7 +48,7 @@ public sealed class FeynmanSessionsController(
         return Created($"/api/v1/feynman/sessions/{session.Id.Value}", session);
     }
 
-    [HttpPost("{id:guid}/evaluate")]
+    [HttpPost("{id:guid}/evaluations")]
     [ProducesResponseType<FeynmanSession>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

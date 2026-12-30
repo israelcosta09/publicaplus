@@ -10,7 +10,7 @@ namespace PublicaPlus.AiOrchestration.Service.Application.Controllers;
 [Route("api/v1/ai")]
 public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : ControllerBase
 {
-    [HttpPost("feynman/evaluate")]
+    [HttpPost("feynman/evaluations")]
     public async Task<ActionResult<FeynmanInferenceResponse>> EvaluateFeynman(
         [FromBody] FeynmanInferenceRequest request,
         CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : Con
         return Ok(response);
     }
 
-    [HttpPost("ocr/diagnose")]
+    [HttpPost("ocr/diagnostics")]
     public async Task<ActionResult<OcrDiagnosticInferenceResponse>> DiagnoseOcr(
         [FromBody] OcrDiagnosticInferenceRequest request,
         CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : Con
         return Ok(response);
     }
 
-    [HttpPost("concepts/extract")]
+    [HttpPost("concepts/extractions")]
     public async Task<ActionResult<ConceptExtractionInferenceResponse>> ExtractConcepts(
         [FromBody] ConceptExtractionInferenceRequest request,
         CancellationToken cancellationToken)

@@ -66,7 +66,7 @@ public sealed class OcrDiagnosticEvaluator
                 string.Join("\n", contextParts),
                 string.IsNullOrWhiteSpace(input.ExpectedKeySteps) ? null : input.ExpectedKeySteps);
 
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/ai/ocr/diagnose")
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/ai/ocr/diagnostics")
             {
                 Content = JsonContent.Create(payload, options: JsonOptions)
             };

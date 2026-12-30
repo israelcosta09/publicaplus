@@ -111,7 +111,7 @@ test.describe('Slice 9 — Active Validation / Feynman Method (Real Keycloak + A
     const evaluateResponsePromise = page.waitForResponse(
       (res) =>
         res.url().startsWith(`${API_BASE_URL}/feynman/sessions/`) &&
-        res.url().endsWith('/evaluate') &&
+        res.url().endsWith('/evaluations') &&
         res.request().method() === 'POST'
     );
 
@@ -127,7 +127,7 @@ test.describe('Slice 9 — Active Validation / Feynman Method (Real Keycloak + A
     const evaluateResponse = await evaluateResponsePromise;
     expect(evaluateResponse.status()).toBe(200);
     expect(evaluateResponse.url()).toContain(
-      `/api/v1/feynman/sessions/${encodeURIComponent(created.id)}/evaluate`
+      `/api/v1/feynman/sessions/${encodeURIComponent(created.id)}/evaluations`
     );
 
     const evaluated =
@@ -281,7 +281,7 @@ test.describe('Slice 9 — Active Validation / Feynman Method (Real Keycloak + A
 
       // Cross-tenant evaluate and delete must fail (403 or 404 under RLS)
       const crossEvaluateRes = await request.post(
-        `${API_BASE_URL}/feynman/sessions/${encodeURIComponent(studentASessionId)}/evaluate`,
+        `${API_BASE_URL}/feynman/sessions/${encodeURIComponent(studentASessionId)}/evaluations`,
         {
           headers: {
             Authorization: tokenHeaderB,

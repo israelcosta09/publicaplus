@@ -104,7 +104,7 @@ public sealed class SyllabusConceptExtractor(
         try
         {
             var client = httpClientFactory.CreateClient("AiOrchestration");
-            var endpoint = $"{baseUrl.TrimEnd('/')}/api/v1/ai/concepts/extract";
+            var endpoint = $"{baseUrl.TrimEnd('/')}/api/v1/ai/concepts/extractions";
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
 
             var resolvedAuthorizationHeader = authorizationHeader

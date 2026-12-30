@@ -30,7 +30,7 @@ export const feynmanGateway = {
   ): Promise<FeynmanSessionEntity> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = await httpClient.post<any, Record<string, unknown>>(
-      `/feynman/sessions/${encodeURIComponent(id)}/evaluate`,
+      `/feynman/sessions/${encodeURIComponent(id)}/evaluations`,
       { studentExplanation }
     );
     return FeynmanSessionEntity.fromRaw(raw);

@@ -50,7 +50,7 @@ export async function importSigaaPdf(
   formData.append('currentQuarter', meta.currentQuarter);
 
   const response = await axiosInstance.post<any>(
-    '/degree-plan/import-sigaa',
+    '/degree-plan/sigaa-imports',
     formData,
     {
       headers: {
@@ -101,7 +101,7 @@ export async function undoLastAdjustment(): Promise<DegreePlan> {
     return plan;
   }
   const response = await axiosInstance.post<any>(
-    `/degree-plan/history/${latestReallocation.id}/revert`
+    `/degree-plan/history/${latestReallocation.id}/reversions`
   );
   return DegreePlan.fromRaw(response.data?.plan ?? response.data);
 }

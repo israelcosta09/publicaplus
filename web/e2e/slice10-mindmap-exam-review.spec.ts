@@ -185,7 +185,7 @@ test.describe('Slice 10 — Dynamic Mind Map & Exam Review Mode (Real Keycloak +
       (res) =>
         res
           .url()
-          .includes(`/api/v1/exam-review/sessions/${createdSession.id}/complete`) &&
+          .includes(`/api/v1/exam-review/sessions/${createdSession.id}/completion`) &&
         res.request().method() === 'PUT'
     );
 
