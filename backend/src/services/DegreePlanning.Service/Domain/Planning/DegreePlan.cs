@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using PublicaPlus.DegreePlanning.Service.Domain.Events;
 using PublicaPlus.SharedKernel.Domain.Attributes;
+using PublicaPlus.SharedKernel.Domain.Events;
 using PublicaPlus.SharedKernel.Domain.Identity;
 
 namespace PublicaPlus.DegreePlanning.Service.Domain.Planning;
@@ -102,7 +102,7 @@ public sealed class DegreePlan
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public void CompleteOnboarding()
+    public void CompleteOnboarding(string? authorizationHeader = null)
     {
         if (Id.Value == Guid.Empty)
         {
@@ -124,13 +124,20 @@ public sealed class DegreePlan
             course.BindToPlan(Id, StudentId);
         }
 
+        var plannedCourses = Courses
+            .Where(c => c.Quarter == CurrentQuarter && c.Status == CourseStatus.Planned)
+            .Select(c => new PlannedCourseRef(c.CourseCode.Value, c.CourseName))
+            .ToList();
+
         EmittedEvents.Add(new DegreePlanCreated(
-            Id,
-            StudentId,
-            InterdisciplinaryDegree,
+            Id.Value,
+            StudentId.Value,
+            InterdisciplinaryDegree.Value,
             SpecificDegree,
-            CurrentQuarter,
-            OnboardingMode,
-            CreatedAt));
+            CurrentQuarter.Value,
+            OnboardingMode.Value,
+            CreatedAt,
+            plannedCourses,
+            authorizationHeader));
     }
 }

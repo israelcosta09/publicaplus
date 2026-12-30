@@ -34,11 +34,11 @@ public sealed class DegreePlanTests
 
         Assert.Single(plan.EmittedEvents);
         var createdEvent = plan.EmittedEvents[0];
-        Assert.Equal(planId, createdEvent.DegreePlanId);
-        Assert.Equal(studentId, createdEvent.StudentId);
-        Assert.Equal(InterdisciplinaryDegree.Bct, createdEvent.InterdisciplinaryDegree);
-        Assert.Equal("2026.2", createdEvent.CurrentQuarter.Value);
-        Assert.Equal(OnboardingMode.Manual, createdEvent.OnboardingMode);
+        Assert.Equal(planId.Value, createdEvent.DegreePlanId);
+        Assert.Equal(studentId.Value, createdEvent.StudentId);
+        Assert.Equal(InterdisciplinaryDegree.Bct.Value, createdEvent.InterdisciplinaryDegree);
+        Assert.Equal("2026.2", createdEvent.CurrentQuarter);
+        Assert.Equal(OnboardingMode.Manual.Value, createdEvent.OnboardingMode);
 
         Assert.Single(plan.Courses);
         Assert.Equal(planId, plan.Courses[0].DegreePlanId);

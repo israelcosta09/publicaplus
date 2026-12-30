@@ -24,7 +24,7 @@ builder.Host.UseWolverine(opts =>
     {
         opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_study_notebook")
             .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
-        opts.ListenToPostgresqlQueue("degree-plan-imported");
+        opts.ListenToPostgresqlQueue("degree-plan-created");
     }
 });
 

@@ -21,7 +21,7 @@ public sealed class DegreePlansController(
     ChainReallocationService chainReallocationService,
     DocumentStorageClient documentStorageClient,
     StudentContext studentContext,
-    IMessageBus messageBus) : ControllerBase
+    IMessageBus? messageBus = null) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<DegreePlan>(StatusCodes.Status200OK)]
@@ -206,20 +206,14 @@ public sealed class DegreePlansController(
 
             await repository.ReplaceAsync(plan, cancellationToken);
 
-            // Publish DegreePlanImported event via Wolverine PostgreSQL queue (zero HTTP coupling)
-            var plannedCourses = plan.Courses
-                .Where(c => c.Quarter == plan.CurrentQuarter && c.Status == CourseStatus.Planned)
-                .Select(c => new PlannedCourseRef(c.CourseCode.Value, c.CourseName))
-                .ToList();
-
-            if (plannedCourses.Count > 0)
+            // Publish unified DegreePlanCreated domain event via Wolverine PostgreSQL queue
+            if (messageBus is not null)
             {
-                var authHeader = Request.Headers.Authorization.FirstOrDefault();
-                await messageBus.PublishAsync(new DegreePlanImported(
-                    studentId.Value,
-                    plan.CurrentQuarter.Value,
-                    plannedCourses,
-                    authHeader));
+                var authHeader = Request?.Headers.Authorization.FirstOrDefault();
+                foreach (var domainEvent in plan.EmittedEvents)
+                {
+                    await messageBus.PublishAsync(domainEvent with { AuthorizationHeader = authHeader });
+                }
             }
 
             return Created("/api/v1/degree-plan", plan);

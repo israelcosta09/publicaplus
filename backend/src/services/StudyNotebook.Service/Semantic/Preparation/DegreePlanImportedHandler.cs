@@ -12,7 +12,7 @@ public sealed class DegreePlanImportedHandler(
     IConfiguration configuration,
     ILogger<DegreePlanImportedHandler> logger)
 {
-    public async Task Handle(DegreePlanImported evt, CancellationToken cancellationToken)
+    public async Task Handle(DegreePlanCreated evt, CancellationToken cancellationToken)
     {
         var aiBaseUrl = configuration["Services:AiOrchestration:BaseUrl"];
 

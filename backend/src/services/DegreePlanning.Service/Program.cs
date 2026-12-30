@@ -23,7 +23,7 @@ builder.Host.UseWolverine(opts =>
     {
         opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_degree_planning")
             .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
-        opts.PublishMessage<DegreePlanImported>().ToPostgresqlQueue("degree-plan-imported");
+        opts.PublishMessage<DegreePlanCreated>().ToPostgresqlQueue("degree-plan-created");
     }
 });
 
