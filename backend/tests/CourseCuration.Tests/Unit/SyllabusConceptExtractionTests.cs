@@ -192,6 +192,81 @@ public sealed class SyllabusConceptExtractionTests
         Assert.Equal("Programacao Dinamica", result.Concepts[1].Title);
     }
 
+    [Fact]
+    public async Task SyllabusConceptExtractor_UsesAiOrchestrationWhenConfiguredAndForwardsAuthorization()
+    {
+        HttpRequestMessage? capturedRequest = null;
+        string? capturedBody = null;
+        var orchestrationJson = JsonSerializer.Serialize(new
+        {
+            provider = "gemini",
+            concepts = new[]
+            {
+                new { title = "Grafos Direcionados", summary = "Resumo", difficulty = "medium", prerequisites = Array.Empty<string>() },
+                new { title = "Arvores Balanceadas", summary = "Resumo", difficulty = "hard", prerequisites = Array.Empty<string>() }
+            }
+        });
+
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            capturedRequest = req;
+            capturedBody = req.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(orchestrationJson, Encoding.UTF8, "application/json")
+            };
+        });
+
+        var extractor = CreateExtractor(
+            configValues: new Dictionary<string, string?>
+            {
+                ["Services:AiOrchestration:BaseUrl"] = "https://ai-orchestration.local"
+            },
+            handler: handler);
+
+        var result = await extractor.ExtractFromTextAsync(
+            "Ementa de Estruturas de Dados",
+            SyllabusSource.Text,
+            "Estruturas de Dados",
+            authorizationHeader: "Bearer jwt-token-123");
+
+        Assert.NotNull(capturedRequest);
+        Assert.Equal("https://ai-orchestration.local/api/v1/ai/concepts/extract", capturedRequest!.RequestUri?.ToString());
+        Assert.Equal("Bearer jwt-token-123", capturedRequest.Headers.Authorization?.ToString());
+        Assert.Contains("Estruturas de Dados", capturedBody);
+        Assert.Equal(SyllabusSource.Ai, result.Source);
+        Assert.Equal("gemini", result.Provider);
+        Assert.Equal(2, result.Concepts.Count);
+        Assert.Equal("Grafos Direcionados", result.Concepts[0].Title);
+        Assert.Equal(0, result.Concepts[0].OrderIndex);
+        Assert.Equal("Arvores Balanceadas", result.Concepts[1].Title);
+        Assert.Equal(1, result.Concepts[1].OrderIndex);
+    }
+
+    [Fact]
+    public async Task SyllabusConceptExtractor_FallsBackToLocalWhenAiOrchestrationFails()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+        var extractor = CreateExtractor(
+            configValues: new Dictionary<string, string?>
+            {
+                ["Services:AiOrchestration:BaseUrl"] = "https://ai-orchestration.local"
+            },
+            handler: handler);
+
+        var result = await extractor.ExtractFromTextAsync(
+            "1. Redes Neurais\n2. Regressao Logistica",
+            SyllabusSource.Text,
+            "Aprendizado de Maquina");
+
+        Assert.Equal(SyllabusSource.Text, result.Source);
+        Assert.Equal("deterministic-fallback", result.Provider);
+        Assert.Equal(2, result.Concepts.Count);
+        Assert.Equal("Redes Neurais", result.Concepts[0].Title);
+        Assert.Equal("Regressao Logistica", result.Concepts[1].Title);
+    }
+
     private static SyllabusConceptExtractor CreateExtractor(
         Dictionary<string, string?> configValues,
         HttpMessageHandler? handler)

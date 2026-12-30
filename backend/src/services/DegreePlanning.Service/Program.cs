@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PublicaPlus.DegreePlanning.Service.Domain.Planning;
+using PublicaPlus.DegreePlanning.Service.Semantic.Documents;
 using PublicaPlus.DegreePlanning.Service.Semantic.PdfExtraction;
 using PublicaPlus.DegreePlanning.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
@@ -45,6 +46,17 @@ var connectionString = builder.Configuration.GetConnectionString("degree-plannin
 builder.Services.AddDbContext<DegreePlanningDbContext>((serviceProvider, options) =>
     options.UseNpgsql(connectionString)
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
+
+builder.Services.AddHttpClient<DocumentStorageClient>(client =>
+{
+    var baseUrl = builder.Configuration["Services:DocumentManagement:BaseUrl"];
+    if (!string.IsNullOrWhiteSpace(baseUrl))
+    {
+        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    }
+
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 builder.Services.AddScoped<DegreePlanRepository>();
 builder.Services.AddSingleton<PdfTextExtractor>();

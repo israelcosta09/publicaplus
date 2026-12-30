@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.CourseCuration.Service.Domain.Courses;
 using PublicaPlus.CourseCuration.Service.Semantic.ConceptExtraction;
 using PublicaPlus.CourseCuration.Service.Semantic.ConceptExtraction.Models;
+using PublicaPlus.CourseCuration.Service.Semantic.Documents;
 
 namespace PublicaPlus.CourseCuration.Service.Application.Controllers;
 
@@ -11,7 +12,8 @@ namespace PublicaPlus.CourseCuration.Service.Application.Controllers;
 [Route("api/v1/course-curation")]
 public sealed class CourseCurationController(
     CuratedCourseRepository repository,
-    SyllabusConceptExtractor extractor) : ControllerBase
+    SyllabusConceptExtractor extractor,
+    DocumentStorageClient documentStorageClient) : ControllerBase
 {
     [HttpGet("courses")]
     [ProducesResponseType<IReadOnlyList<CuratedCourse>>(StatusCodes.Status200OK)]
@@ -97,7 +99,8 @@ public sealed class CourseCurationController(
             return BadRequest("Provide syllabusText, base64Pdf, or courseName for extraction.");
         }
 
-        var result = await extractor.ExtractFromRequestAsync(request, cancellationToken);
+        var authHeader = Request.Headers.Authorization.FirstOrDefault();
+        var result = await extractor.ExtractFromRequestAsync(request, cancellationToken, authHeader);
         return Ok(result);
     }
 
@@ -118,10 +121,26 @@ public sealed class CourseCurationController(
 
         using var memoryStream = new MemoryStream();
         await file.CopyToAsync(memoryStream, cancellationToken);
+        var pdfBytes = memoryStream.ToArray();
+
+        var authHeader = Request.Headers.Authorization.FirstOrDefault();
+        await using (var uploadStream = new MemoryStream(pdfBytes, writable: false))
+        {
+            await documentStorageClient.UploadTemporaryAsync(
+                uploadStream,
+                file.FileName,
+                string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType,
+                "SYLLABUS",
+                ttlMinutes: null,
+                authHeader,
+                cancellationToken);
+        }
+
         var result = await extractor.ExtractFromPdfBytesAsync(
-            memoryStream.ToArray(),
+            pdfBytes,
             courseName,
-            cancellationToken);
+            cancellationToken,
+            authHeader);
 
         return Ok(result);
     }

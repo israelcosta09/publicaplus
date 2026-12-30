@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PublicaPlus.CourseCuration.Service.Domain.Courses;
 using PublicaPlus.CourseCuration.Service.Semantic.ConceptExtraction;
+using PublicaPlus.CourseCuration.Service.Semantic.Documents;
 using PublicaPlus.CourseCuration.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
@@ -48,6 +49,22 @@ builder.Services.AddDbContext<CourseCurationDbContext>((serviceProvider, options
 
 builder.Services.AddHttpClient("SyllabusAi", client =>
 {
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+builder.Services.AddHttpClient("AiOrchestration", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+builder.Services.AddHttpClient<DocumentStorageClient>(client =>
+{
+    var baseUrl = builder.Configuration["Services:DocumentManagement:BaseUrl"];
+    if (!string.IsNullOrWhiteSpace(baseUrl))
+    {
+        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    }
+
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 

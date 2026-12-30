@@ -96,30 +96,8 @@ var curriculumCatalogService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
-var degreePlanningService = builder
-    .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
-    .WithReference(degreePlanningDb)
-    .WaitFor(degreePlanningDb)
-    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
-
-var courseCurationService = builder
-    .AddProject<Projects.PublicaPlus_CourseCuration_Service>("course-curation")
-    .WithReference(courseCurationDb)
-    .WaitFor(courseCurationDb)
-    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
-
 var aiOrchestrationService = builder
     .AddProject<Projects.PublicaPlus_AiOrchestration_Service>("ai-orchestration")
-    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
-
-var studyNotebookService = builder
-    .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
-    .WithReference(studyNotebookDb)
-    .WaitFor(studyNotebookDb)
-    .WithReference(aiOrchestrationService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -134,6 +112,31 @@ var videoIndexingService = builder
     .AddProject<Projects.PublicaPlus_VideoIndexing_Service>("video-indexing")
     .WithReference(videoIndexingDb)
     .WaitFor(videoIndexingDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var degreePlanningService = builder
+    .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
+    .WithReference(degreePlanningDb)
+    .WaitFor(degreePlanningDb)
+    .WithReference(documentManagementService)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var courseCurationService = builder
+    .AddProject<Projects.PublicaPlus_CourseCuration_Service>("course-curation")
+    .WithReference(courseCurationDb)
+    .WaitFor(courseCurationDb)
+    .WithReference(aiOrchestrationService)
+    .WithReference(documentManagementService)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var studyNotebookService = builder
+    .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
+    .WithReference(studyNotebookDb)
+    .WaitFor(studyNotebookDb)
+    .WithReference(aiOrchestrationService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 

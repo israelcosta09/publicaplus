@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.DegreePlanning.Service.Domain.Planning;
+using PublicaPlus.DegreePlanning.Service.Semantic.Documents;
 using PublicaPlus.DegreePlanning.Service.Semantic.PdfExtraction;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
@@ -16,6 +17,7 @@ public sealed class DegreePlansController(
     SigaaTranscriptParser transcriptParser,
     AcademicCoefficientsCalculator coefficientsCalculator,
     ChainReallocationService chainReallocationService,
+    DocumentStorageClient documentStorageClient,
     StudentContext studentContext) : ControllerBase
 {
     [HttpGet]
@@ -170,18 +172,50 @@ public sealed class DegreePlansController(
 
         var studentId = studentContext.CurrentStudentId ?? StudentId.New();
 
-        await using var stream = file.OpenReadStream();
-        var extracted = await pdfTextExtractor.ExtractAsync(stream, cancellationToken);
+        using var memoryStream = new MemoryStream();
+        await file.CopyToAsync(memoryStream, cancellationToken);
+        var pdfBytes = memoryStream.ToArray();
 
-        var plan = transcriptParser.ParseToDegreePlan(
-            studentId,
-            InterdisciplinaryDegree.From(interdisciplinaryDegree),
-            specificDegree,
-            AcademicQuarter.From(currentQuarter),
-            extracted.Content);
+        var authHeader = Request.Headers.Authorization.FirstOrDefault();
+        Guid? uploadedDocumentId = null;
 
-        await repository.ReplaceAsync(plan, cancellationToken);
+        try
+        {
+            await using (var uploadStream = new MemoryStream(pdfBytes, writable: false))
+            {
+                uploadedDocumentId = await documentStorageClient.UploadTemporaryAsync(
+                    uploadStream,
+                    file.FileName,
+                    string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType,
+                    "SIGAA_TRANSCRIPT",
+                    ttlMinutes: 15,
+                    authHeader,
+                    cancellationToken);
+            }
 
-        return Created("/api/v1/degree-plan", plan);
+            await using var extractStream = new MemoryStream(pdfBytes, writable: false);
+            var extracted = await pdfTextExtractor.ExtractAsync(extractStream, cancellationToken);
+
+            var plan = transcriptParser.ParseToDegreePlan(
+                studentId,
+                InterdisciplinaryDegree.From(interdisciplinaryDegree),
+                specificDegree,
+                AcademicQuarter.From(currentQuarter),
+                extracted.Content);
+
+            await repository.ReplaceAsync(plan, cancellationToken);
+
+            return Created("/api/v1/degree-plan", plan);
+        }
+        finally
+        {
+            if (uploadedDocumentId.HasValue)
+            {
+                await documentStorageClient.DisposeAsync(
+                    uploadedDocumentId.Value,
+                    authHeader,
+                    CancellationToken.None);
+            }
+        }
     }
 }
