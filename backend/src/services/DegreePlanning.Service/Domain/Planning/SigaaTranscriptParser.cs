@@ -100,7 +100,7 @@ public sealed class SigaaTranscriptParser
 
         foreach (var (code, name, credits) in RecommendedBctCourses)
         {
-            if (completedCodes.Contains(code) || seenCodes.Contains(code))
+            if (completedCodes.Contains(code))
             {
                 continue;
             }

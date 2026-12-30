@@ -1,4 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const RAW_API_BASE_URL =
   process.env.VITE_API_BASE_URL ?? 'http://localhost:5103/api/v1';
@@ -197,5 +202,83 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
       headers: { Authorization: `Bearer ${tokenA}` },
     });
     expect(getByA.status()).toBe(200);
+  });
+
+  test('5. Realistic 3-page UFABC SIGAA transcript strips LGPD PII, ignores ENADE, marks APR as COMPLETED, and shows failed/pending courses on Home', async ({
+    page,
+  }) => {
+    await loginViaKeycloak(page, STUDENT_A.email, STUDENT_A.password);
+    await page.waitForURL(/\/$/, { timeout: 20000 });
+
+    await page.goto('/onboarding');
+    await page.waitForURL(/\/onboarding$/);
+
+    const fixturePath = path.join(
+      __dirname,
+      'fixtures',
+      'sigaa-historico-real-ufabc.txt'
+    );
+    await page.locator('#sigaa-file').setInputFiles(fixturePath);
+
+    const importPromise = page.waitForResponse(
+      (res) =>
+        res.url() === `${API_BASE_URL}/degree-plan/import-sigaa` &&
+        res.request().method() === 'POST'
+    );
+
+    await page
+      .getByRole('button', { name: 'Montar Grade com Histórico SIGAA' })
+      .click();
+
+    const importRes = await importPromise;
+    expect(importRes.status()).toBe(201);
+
+    const rawJson = await importRes.text();
+    // 1. LGPD PII must not leak in the response
+    expect(rawJson).not.toContain('998877665');
+    expect(rawJson).not.toContain('999.888.777-66');
+    expect(rawJson).not.toContain('11202399999');
+
+    const plan = JSON.parse(rawJson) as {
+      currentQuarter: string;
+      courses: Array<{
+        courseCode: string;
+        courseName: string;
+        quarter: string;
+        status: string;
+      }>;
+    };
+
+    // 2. ENADE must not appear in the degree plan courses
+    expect(
+      plan.courses.some(
+        (c) =>
+          c.courseCode.toUpperCase().includes('ENADE') ||
+          c.courseName.toUpperCase().includes('ENADE')
+      )
+    ).toBe(false);
+
+    // 3. APR courses are marked COMPLETED and NOT PLANNED in the current quarter
+    for (const aprCode of ['BCN0402-15', 'BCJ0204-15', 'BCM0505-22']) {
+      const aprEntries = plan.courses.filter((c) => c.courseCode === aprCode);
+      expect(aprEntries.some((c) => c.status === 'COMPLETED')).toBe(true);
+      expect(
+        aprEntries.some(
+          (c) => c.quarter === plan.currentQuarter && c.status === 'PLANNED'
+        )
+      ).toBe(false);
+    }
+
+    // 4. Failed/pending courses (e.g. BCN0407-15 FVV and BCN0404-15 GA) appear on Home (Cadernos de 2026.2)
+    await page.waitForURL(/\/$/, { timeout: 20000 });
+    await expect(
+      page.getByRole('heading', { name: 'Cadernos de 2026.2' })
+    ).toBeVisible();
+    await expect(
+      page.locator('article').filter({ hasText: 'BCN0407-15' })
+    ).toBeVisible();
+    await expect(
+      page.locator('article').filter({ hasText: 'BCN0404-15' })
+    ).toBeVisible();
   });
 });

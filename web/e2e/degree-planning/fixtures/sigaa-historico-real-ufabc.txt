@@ -1,0 +1,59 @@
+MINISTERIO DA EDUCACAO
+UNIVERSIDADE FEDERAL DO ABC - UFABC
+SISTEMA INTEGRADO DE GESTAO DE ATIVIDADES ACADEMICAS - SIGAA
+HISTORICO ESCOLAR - EMITIDO EM 15/06/2026
+
+=== PAGINA 1 DE 3 ===
+DADOS PESSOAIS
+Nome: ANA SILVA
+RG: 998877665
+CPF: 999.888.777-66
+Data de Nascimento: 14/05/2004
+Matricula: 11202399999
+
+DADOS DO VINCULO DO DISCENTE
+Curso: BACHARELADO EM CIENCIA E TECNOLOGIA - SANTO ANDRE - NOTURNO
+Curriculo: BCT 2022 - 2023.1
+Status: ATIVO
+Ano/Periodo de Ingresso: 2023.2
+Trancamentos: 2025.3
+
+COEFICIENTES DE RENDIMENTO
+CR: 2.850 | CA: 3.120 | CP: 0.420 | IK: 0.390 | CAIK: 3.010
+
+COMPONENTES CURRICULARES CURSADOS / CURSANDO
+Ano/Periodo  Tipo  Codigo       Componente Curricular                                      CH   TPEI     Conceito  Situacao
+2023.2       OBR   ENADE0001    ENADE INGRESSANTE                                          0h   0-0-0-0  --        ENADE DISPENSADO
+2023.2       OBR   BCS0001-15   BASE EXPERIMENTAL DAS CIENCIAS NATURAIS                    36h  0-3-0-3  B         APR
+2023.2       OBR   BIK0102-15   ESTRUTURA DA MATERIA                                       36h  3-0-0-4  A         APR
+2023.2       OBR   BIS0005-15   BASES COMPUTACIONAIS DA CIENCIA                            24h  0-2-0-2  A         APR
+2023.2       OBR   BIS0003-15   BASES MATEMATICAS                                          48h  4-0-0-5  F         REP
+
+=== PAGINA 2 DE 3 ===
+UNIVERSIDADE FEDERAL DO ABC - UFABC - HISTORICO ESCOLAR (CONT.)
+Matricula: 11202399999
+
+2023.3       OBR   BCJ0204-15   FENOMENOS MECANICOS                                        60h  4-1-0-6  C         APR
+2023.3       OBR   BCM0504-15   NATUREZA DA INFORMACAO                                     36h  3-0-0-4  B         APR
+2023.3       OBR   BCN0402-15   FUNCOES DE UMA VARIAVEL                                    48h  4-0-0-6  C         APR
+2023.3       OBR   BCN0404-15   GEOMETRIA ANALITICA                                        36h  3-0-0-6  F         REP
+2024.1       OBR   BCJ0205-15   FENOMENOS TERMICOS                                         48h  3-1-0-4  C         APR
+2024.1       OBR   BCL0307-15   TRANSFORMACOES QUIMICAS                                    60h  3-2-0-6  C         APR
+2024.1       OBR   BCN0407-15   FUNCOES DE VARIAS VARIAVEIS                                48h  4-0-0-4  O         REPF
+2024.2       OBR   BCM0505-22   PROCESSAMENTO DA INFORMACAO                                60h  3-2-0-5  B         APR
+2024.2       OBR   BIL0304-15   EVOLUCAO E DIVERSIFICACAO DA VIDA NA TERRA                 36h  3-0-0-4  A         APR
+2024.2       OBR   BCJ0203-15   FENOMENOS ELETROMAGNETICOS                                 60h  4-1-0-6  F         REP
+2025.1       OBR   BCN0405-15   INTRODUCAO AS EQUACOES DIFERENCIAIS ORDINARIAS             48h  4-0-0-4  O         REPF
+2025.1       OBR   BIQ0602-15   ESTRUTURA E DINAMICA SOCIAL                                36h  3-0-0-4  F         REP
+2025.2       OBR   ENADE0002    ENADE CONCLUINTE                                           0h   0-0-0-0  --        ENADE DISPENSADO
+
+=== PAGINA 3 DE 3 ===
+UNIVERSIDADE FEDERAL DO ABC - UFABC - HISTORICO ESCOLAR (CONT.)
+Matricula: 11202399999
+
+CONVALIDACOES / EQUIVALENCIAS
+Cumpriu BCS0001-25 - BASE EXPERIMENTAL DAS CIENCIAS NATURAIS (36h) atraves de BCS0001-15
+
+OBSERVACOES
+Documento emitido eletronicamente pelo SIGAA-UFABC.
+Codigo de verificacao: A1B2C3D4E5
