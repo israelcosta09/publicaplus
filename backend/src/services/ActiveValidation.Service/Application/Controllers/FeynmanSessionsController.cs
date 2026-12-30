@@ -70,12 +70,21 @@ public sealed class FeynmanSessionsController(
             submission.StudentExplanation,
             cancellationToken);
 
+        var masteryLevel = MasteryLevel.From(evaluation.MasteryLevel);
+        var feedbackSummary = evaluation.FeedbackSummary;
+
+        if (submission.WithConsultation && masteryLevel == MasteryLevel.Mastered)
+        {
+            masteryLevel = MasteryLevel.Developing;
+            feedbackSummary += " (Avaliado em Modo Com Consulta: teto de proficiência limitado a Em Evolução.)";
+        }
+
         var updateResult = await repository.UpdateEvaluationAsync(
             sessionId,
             submission.StudentExplanation,
             evaluation.ClarityScore,
-            MasteryLevel.From(evaluation.MasteryLevel),
-            evaluation.FeedbackSummary,
+            masteryLevel,
+            feedbackSummary,
             evaluation.GuidingQuestion,
             cancellationToken);
 

@@ -9,8 +9,10 @@ public readonly record struct FeynmanEvaluationSubmission
     [StringLength(8000, MinimumLength = 10, ErrorMessage = "Student explanation must be between 10 and 8000 characters.")]
     public string StudentExplanation { get; }
 
+    public bool WithConsultation { get; }
+
     [JsonConstructor]
-    public FeynmanEvaluationSubmission(string studentExplanation)
+    public FeynmanEvaluationSubmission(string studentExplanation, bool withConsultation = false)
     {
         if (string.IsNullOrWhiteSpace(studentExplanation))
         {
@@ -24,5 +26,6 @@ public readonly record struct FeynmanEvaluationSubmission
         }
 
         StudentExplanation = trimmed;
+        WithConsultation = withConsultation;
     }
 }

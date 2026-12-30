@@ -26,12 +26,13 @@ export const feynmanGateway = {
 
   async evaluateSession(
     id: string,
-    studentExplanation: string
+    studentExplanation: string,
+    withConsultation = false
   ): Promise<FeynmanSessionEntity> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = await httpClient.post<any, Record<string, unknown>>(
       `/feynman/sessions/${encodeURIComponent(id)}/evaluations`,
-      { studentExplanation }
+      { studentExplanation, withConsultation }
     );
     return FeynmanSessionEntity.fromRaw(raw);
   },

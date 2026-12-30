@@ -127,6 +127,86 @@ public sealed class FeynmanSessionsControllerTests
     }
 
     [Fact]
+    public async Task Evaluate_ShouldCapMasteredToDeveloping_WhenWithConsultationIsTrue()
+    {
+        await using var dbContext = CreateDbContext();
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    score = 94,
+                    summary = "Explicação clara e completa.",
+                    strengths = new[] { "Clareza" },
+                    gaps = Array.Empty<string>(),
+                    nextPrompt = "Tente explicar sem consultar suas notas.",
+                    provider = "gemini"
+                })
+            }));
+
+        using var httpClient = new HttpClient(handler)
+        {
+            BaseAddress = new Uri("http://ai-orchestration.local/")
+        };
+
+        var controller = CreateController(dbContext, new FeynmanEvaluator(httpClient));
+        var session = CreateSession("BCM0504", "Teorema de Stokes");
+        await controller.CreateAsync(session, CancellationToken.None);
+
+        var submission = new FeynmanEvaluationSubmission(
+            "O teorema de Stokes relaciona a integral de superfície do rotacional com a integral de linha na fronteira.",
+            withConsultation: true);
+
+        var action = await controller.EvaluateAsync(session.Id.Value, submission, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(action.Result);
+        var updated = Assert.IsType<FeynmanSession>(ok.Value);
+        Assert.Equal(MasteryLevel.Developing, updated.MasteryLevel);
+        Assert.Contains(
+            " (Avaliado em Modo Com Consulta: teto de proficiência limitado a Em Evolução.)",
+            updated.FeedbackSummary);
+    }
+
+    [Fact]
+    public async Task Evaluate_ShouldAllowMastered_WhenWithConsultationIsFalse()
+    {
+        await using var dbContext = CreateDbContext();
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    score = 94,
+                    summary = "Explicação clara e completa.",
+                    strengths = new[] { "Clareza" },
+                    gaps = Array.Empty<string>(),
+                    nextPrompt = "Como aplicar em superfícies fechadas?",
+                    provider = "gemini"
+                })
+            }));
+
+        using var httpClient = new HttpClient(handler)
+        {
+            BaseAddress = new Uri("http://ai-orchestration.local/")
+        };
+
+        var controller = CreateController(dbContext, new FeynmanEvaluator(httpClient));
+        var session = CreateSession("BCM0504", "Teorema de Stokes");
+        await controller.CreateAsync(session, CancellationToken.None);
+
+        var submission = new FeynmanEvaluationSubmission(
+            "O teorema de Stokes relaciona a integral de superfície do rotacional com a integral de linha na fronteira.",
+            withConsultation: false);
+
+        var action = await controller.EvaluateAsync(session.Id.Value, submission, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(action.Result);
+        var updated = Assert.IsType<FeynmanSession>(ok.Value);
+        Assert.Equal(MasteryLevel.Mastered, updated.MasteryLevel);
+        Assert.DoesNotContain("Modo Com Consulta", updated.FeedbackSummary);
+    }
+
+    [Fact]
     public async Task Evaluate_ShouldReturnNotFound_WhenSessionDoesNotExist()
     {
         await using var dbContext = CreateDbContext();

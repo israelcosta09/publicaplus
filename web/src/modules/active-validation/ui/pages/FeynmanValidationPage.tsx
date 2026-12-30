@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Brain,
+  ChevronDown,
+  ChevronUp,
+  FileText,
   HelpCircle,
   History,
   Loader2,
   MessageSquareText,
   Mic,
   MicOff,
+  PenTool,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -22,6 +27,8 @@ import {
   useFeynmanSessions,
 } from '@modules/active-validation/ui/queries/useFeynmanSessions';
 import { useVoiceTranscription } from '@modules/active-validation/ui/hooks/useVoiceTranscription';
+import { useNotebookPages } from '@modules/study-notebook/ui/queries/useNotebookPages';
+import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 
 const COURSE_OPTIONS = [
   { code: 'FVV', label: 'FVV — Funções de Várias Variáveis' },
@@ -43,11 +50,19 @@ export function FeynmanValidationPage() {
   const [courseCode, setCourseCode] = useState<string>('FVV');
   const [conceptTitle, setConceptTitle] = useState<string>('');
   const [explanation, setExplanation] = useState<string>('');
+  const [withConsultation, setWithConsultation] = useState<boolean>(false);
+  const [isCanvasExpanded, setIsCanvasExpanded] = useState<boolean>(true);
   const [historyFilterCourse, setHistoryFilterCourse] = useState<string>('');
   const [selectedSession, setSelectedSession] = useState<FeynmanSessionEntity | null>(
     null
   );
   const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    data: notebookPages = [],
+    isLoading: isLoadingNotebookPages,
+    isError: isNotebookPagesError,
+  } = useNotebookPages(courseCode);
 
   const {
     data: sessions = [],
@@ -101,6 +116,7 @@ export function FeynmanValidationPage() {
       const evaluated = await evaluateSession.mutateAsync({
         id: created.id,
         studentExplanation: trimmedExplanation,
+        withConsultation,
       });
       setSelectedSession(evaluated);
       setConceptTitle('');
@@ -119,6 +135,7 @@ export function FeynmanValidationPage() {
       const evaluated = await evaluateSession.mutateAsync({
         id: session.id,
         studentExplanation: session.studentExplanation,
+        withConsultation,
       });
       setSelectedSession(evaluated);
     } catch {
@@ -176,6 +193,57 @@ export function FeynmanValidationPage() {
             </h2>
 
             <div className="space-y-4">
+              {/* Consultation Mode Switch */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-notebook-ink">
+                    Modo de Validação
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Modo de consulta"
+                    className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-xs"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={!withConsultation}
+                      onClick={() => setWithConsultation(false)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        !withConsultation
+                          ? 'bg-notebook-accent text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-notebook-ink'
+                      }`}
+                    >
+                      Sem consulta
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={withConsultation}
+                      onClick={() => setWithConsultation(true)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        withConsultation
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-notebook-ink'
+                      }`}
+                    >
+                      Com consulta
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex items-center gap-2">
+                  {withConsultation ? (
+                    <Badge variant="yellow" icon={BookOpen}>
+                      Consulta às anotações liberada · Teto máximo: Em Evolução
+                    </Badge>
+                  ) : (
+                    <Badge variant="green" icon={ShieldCheck}>
+                      Teto: Dominado
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
               {/* Course Selection */}
               <div>
                 <label
@@ -287,6 +355,123 @@ export function FeynmanValidationPage() {
               </div>
             </div>
           </form>
+
+          {/* Notebook Reference Box (visible when Com consulta is active) */}
+          {withConsultation && (
+            <section
+              aria-label="Consulta às Anotações do Caderno"
+              className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-amber-950">
+                  <BookOpen
+                    className="h-5 w-5 text-amber-700"
+                    aria-hidden="true"
+                  />
+                  Consulta às Anotações do Caderno
+                </h2>
+                <Badge variant="yellow">{courseCode}</Badge>
+              </div>
+
+              {isLoadingNotebookPages && (
+                <div className="flex items-center gap-2 py-4 text-sm text-amber-900/80">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Carregando anotações salvas de {courseCode}...
+                </div>
+              )}
+
+              {isNotebookPagesError && (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  Não foi possível carregar as anotações do caderno para esta
+                  disciplina.
+                </p>
+              )}
+
+              {!isLoadingNotebookPages &&
+                !isNotebookPagesError &&
+                notebookPages.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-amber-300 bg-white/70 px-3.5 py-4 text-center text-xs text-amber-900/80">
+                    Nenhuma anotação salva no caderno para {courseCode} ainda.
+                  </p>
+                )}
+
+              {!isLoadingNotebookPages &&
+                !isNotebookPagesError &&
+                notebookPages.length > 0 && (
+                  <ul className="space-y-2.5">
+                    {notebookPages.map((page) => (
+                      <li
+                        key={page.id}
+                        className="rounded-lg border border-amber-200/80 bg-white/90 p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-sm font-semibold text-notebook-ink">
+                            <FileText
+                              className="h-4 w-4 text-amber-700"
+                              aria-hidden="true"
+                            />
+                            {page.conceptTitle}
+                          </span>
+                          {page.videoTimestampSeconds > 0 &&
+                            page.renderTimestampBadge()}
+                        </div>
+                        {page.latexBlocks.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {page.latexBlocks.map((block, index) => (
+                              <code
+                                key={`${page.id}-latex-${index}`}
+                                className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700"
+                              >
+                                {block}
+                              </code>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </section>
+          )}
+
+          {/* Support Canvas (Sketch / S Pen) */}
+          <section
+            aria-label="Canvas de Apoio (Esboço / S Pen)"
+            className="rounded-xl border border-notebook-rule bg-white/90 p-4 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <PenTool
+                  className="h-5 w-5 text-notebook-accent"
+                  aria-hidden="true"
+                />
+                <h2 className="text-base font-semibold text-notebook-ink">
+                  Canvas de Apoio (Esboço / S Pen)
+                </h2>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon={isCanvasExpanded ? ChevronUp : ChevronDown}
+                onClick={() => setIsCanvasExpanded((prev) => !prev)}
+              >
+                {isCanvasExpanded ? 'Recolher' : 'Expandir'}
+              </Button>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              Use o rascunho livre para desenhar diagramas, vetores ou fórmulas
+              enquanto estrutura sua explicação.
+            </p>
+            {isCanvasExpanded && (
+              <div className="mt-3">
+                <NotebookCanvas
+                  title="Rascunho de Apoio — Feynman"
+                  heightClass="h-[360px]"
+                />
+              </div>
+            )}
+          </section>
 
           {/* Evaluation Result Card */}
           {selectedSession && (

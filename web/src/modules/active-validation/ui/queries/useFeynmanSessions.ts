@@ -41,10 +41,13 @@ export function useEvaluateFeynmanSession() {
     mutationFn: ({
       id,
       studentExplanation,
+      withConsultation = false,
     }: {
       id: string;
       studentExplanation: string;
-    }) => feynmanGateway.evaluateSession(id, studentExplanation),
+      withConsultation?: boolean;
+    }) =>
+      feynmanGateway.evaluateSession(id, studentExplanation, withConsultation),
     onSuccess: (evaluated) => {
       queryClient.invalidateQueries({ queryKey: ['feynman-sessions'] });
       queryClient.invalidateQueries({
