@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using PublicaPlus.ActiveValidation.Service.Domain.Feynman;
 using PublicaPlus.ActiveValidation.Service.Semantic.FeynmanEvaluation.Models;
@@ -11,22 +12,33 @@ public sealed class FeynmanEvaluator
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient? _httpClient;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILogger<FeynmanEvaluator>? _logger;
 
     public FeynmanEvaluator()
     {
     }
 
-    public FeynmanEvaluator(HttpClient httpClient, ILogger<FeynmanEvaluator>? logger = null)
+    public FeynmanEvaluator(
+        HttpClient httpClient,
+        IHttpContextAccessor? httpContextAccessor = null,
+        ILogger<FeynmanEvaluator>? logger = null)
     {
         _httpClient = httpClient;
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
+
+    public Task<FeynmanEvaluationResult> EvaluateAsync(
+        string conceptTitle,
+        string studentExplanation,
+        CancellationToken cancellationToken = default)
+        => EvaluateAsync(conceptTitle, studentExplanation, authorizationHeader: null, cancellationToken);
 
     public async Task<FeynmanEvaluationResult> EvaluateAsync(
         string conceptTitle,
         string studentExplanation,
-        string? authorizationHeader = null,
+        string? authorizationHeader,
         CancellationToken cancellationToken = default)
     {
         if (_httpClient is null || _httpClient.BaseAddress is null)
@@ -43,9 +55,12 @@ public sealed class FeynmanEvaluator
                     options: JsonOptions)
             };
 
-            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            var resolvedAuthorizationHeader = authorizationHeader
+                ?? _httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(resolvedAuthorizationHeader))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorizationHeader);
             }
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);

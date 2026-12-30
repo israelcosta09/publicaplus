@@ -11,7 +11,8 @@ public sealed class SyllabusConceptExtractor(
     IHttpClientFactory httpClientFactory,
     PdfTextExtractor pdfTextExtractor,
     DeterministicConceptExtractor deterministicExtractor,
-    ILogger<SyllabusConceptExtractor> logger)
+    ILogger<SyllabusConceptExtractor> logger,
+    IHttpContextAccessor? httpContextAccessor = null)
 {
     public async Task<SyllabusExtractionResult> ExtractFromRequestAsync(
         SyllabusExtractionRequest request,
@@ -106,9 +107,12 @@ public sealed class SyllabusConceptExtractor(
             var endpoint = $"{baseUrl.TrimEnd('/')}/api/v1/ai/concepts/extract";
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
 
-            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            var resolvedAuthorizationHeader = authorizationHeader
+                ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(resolvedAuthorizationHeader))
             {
-                httpRequest.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                httpRequest.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorizationHeader);
             }
 
             var payload = new

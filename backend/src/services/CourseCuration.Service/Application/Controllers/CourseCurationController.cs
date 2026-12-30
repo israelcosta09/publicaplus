@@ -99,8 +99,7 @@ public sealed class CourseCurationController(
             return BadRequest("Provide syllabusText, base64Pdf, or courseName for extraction.");
         }
 
-        var authHeader = Request.Headers.Authorization.FirstOrDefault();
-        var result = await extractor.ExtractFromRequestAsync(request, cancellationToken, authHeader);
+        var result = await extractor.ExtractFromRequestAsync(request, cancellationToken);
         return Ok(result);
     }
 
@@ -123,7 +122,6 @@ public sealed class CourseCurationController(
         await file.CopyToAsync(memoryStream, cancellationToken);
         var pdfBytes = memoryStream.ToArray();
 
-        var authHeader = Request.Headers.Authorization.FirstOrDefault();
         await using (var uploadStream = new MemoryStream(pdfBytes, writable: false))
         {
             await documentStorageClient.UploadTemporaryAsync(
@@ -132,15 +130,13 @@ public sealed class CourseCurationController(
                 string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType,
                 "SYLLABUS",
                 ttlMinutes: null,
-                authHeader,
-                cancellationToken);
+                cancellationToken: cancellationToken);
         }
 
         var result = await extractor.ExtractFromPdfBytesAsync(
             pdfBytes,
             courseName,
-            cancellationToken,
-            authHeader);
+            cancellationToken);
 
         return Ok(result);
     }

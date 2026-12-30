@@ -176,7 +176,6 @@ public sealed class DegreePlansController(
         await file.CopyToAsync(memoryStream, cancellationToken);
         var pdfBytes = memoryStream.ToArray();
 
-        var authHeader = Request.Headers.Authorization.FirstOrDefault();
         Guid? uploadedDocumentId = null;
 
         try
@@ -189,8 +188,7 @@ public sealed class DegreePlansController(
                     string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType,
                     "SIGAA_TRANSCRIPT",
                     ttlMinutes: 15,
-                    authHeader,
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
             }
 
             await using var extractStream = new MemoryStream(pdfBytes, writable: false);
@@ -213,8 +211,7 @@ public sealed class DegreePlansController(
             {
                 await documentStorageClient.DisposeAsync(
                     uploadedDocumentId.Value,
-                    authHeader,
-                    CancellationToken.None);
+                    cancellationToken: CancellationToken.None);
             }
         }
     }

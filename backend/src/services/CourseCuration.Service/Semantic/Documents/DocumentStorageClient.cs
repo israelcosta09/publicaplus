@@ -6,15 +6,16 @@ namespace PublicaPlus.CourseCuration.Service.Semantic.Documents;
 
 public sealed class DocumentStorageClient(
     HttpClient httpClient,
-    ILogger<DocumentStorageClient> logger)
+    ILogger<DocumentStorageClient> logger,
+    IHttpContextAccessor? httpContextAccessor = null)
 {
     public async Task<Guid?> UploadTemporaryAsync(
         Stream stream,
         string fileName,
         string contentType,
         string category,
-        int? ttlMinutes,
-        string? authorizationHeader,
+        int? ttlMinutes = null,
+        string? authorizationHeader = null,
         CancellationToken cancellationToken = default)
     {
         if (httpClient.BaseAddress is null)
@@ -45,9 +46,12 @@ public sealed class DocumentStorageClient(
                 Content = form
             };
 
-            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            var resolvedAuthorizationHeader = authorizationHeader
+                ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(resolvedAuthorizationHeader))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorizationHeader);
             }
 
             using var response = await httpClient.SendAsync(request, cancellationToken);
@@ -89,7 +93,7 @@ public sealed class DocumentStorageClient(
 
     public async Task DisposeAsync(
         Guid documentId,
-        string? authorizationHeader,
+        string? authorizationHeader = null,
         CancellationToken cancellationToken = default)
     {
         if (httpClient.BaseAddress is null)
@@ -103,9 +107,12 @@ public sealed class DocumentStorageClient(
                 HttpMethod.Delete,
                 $"api/v1/documents/{documentId:D}");
 
-            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            var resolvedAuthorizationHeader = authorizationHeader
+                ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(resolvedAuthorizationHeader))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorizationHeader);
             }
 
             using var response = await httpClient.SendAsync(request, cancellationToken);

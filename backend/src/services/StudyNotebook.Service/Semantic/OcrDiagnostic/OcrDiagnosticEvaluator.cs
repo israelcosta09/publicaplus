@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using PublicaPlus.StudyNotebook.Service.Semantic.OcrDiagnostic.Models;
 
@@ -11,16 +12,26 @@ public sealed class OcrDiagnosticEvaluator
 
     private readonly HttpClient? _httpClient;
     private readonly ILogger<OcrDiagnosticEvaluator>? _logger;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
 
     public OcrDiagnosticEvaluator()
     {
     }
 
-    public OcrDiagnosticEvaluator(HttpClient httpClient, ILogger<OcrDiagnosticEvaluator>? logger = null)
+    public OcrDiagnosticEvaluator(
+        HttpClient httpClient,
+        ILogger<OcrDiagnosticEvaluator>? logger = null,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _httpContextAccessor = httpContextAccessor;
     }
+
+    public Task<OcrDiagnosticResult> EvaluateAsync(
+        OcrDiagnosticInput input,
+        CancellationToken cancellationToken)
+        => EvaluateAsync(input, authorizationHeader: null, cancellationToken);
 
     public async Task<OcrDiagnosticResult> EvaluateAsync(
         OcrDiagnosticInput input,
@@ -60,9 +71,12 @@ public sealed class OcrDiagnosticEvaluator
                 Content = JsonContent.Create(payload, options: JsonOptions)
             };
 
-            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            var resolvedAuthorization = authorizationHeader
+                ?? _httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(resolvedAuthorization))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+                request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorization);
             }
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);

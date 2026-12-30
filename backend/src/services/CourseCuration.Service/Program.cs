@@ -16,6 +16,7 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.Services.AddPublicaPlusJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
 builder.Services
     .AddControllers(options =>
     {

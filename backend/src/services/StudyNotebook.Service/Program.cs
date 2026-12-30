@@ -28,6 +28,7 @@ builder.Services
         options.JsonSerializerOptions.Converters.Add(new SingleValueObjectJsonConverterFactory());
     });
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddStudentRlsContext();
 
 if (builder.Environment.IsDevelopment())

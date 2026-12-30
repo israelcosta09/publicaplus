@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddPublicaPlusJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
 builder.Services

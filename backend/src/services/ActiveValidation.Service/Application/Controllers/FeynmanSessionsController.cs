@@ -65,11 +65,9 @@ public sealed class FeynmanSessionsController(
             return NotFound();
         }
 
-        var authorizationHeader = Request.Headers.Authorization.FirstOrDefault();
         var evaluation = await evaluator.EvaluateAsync(
             existing.ConceptTitle,
             submission.StudentExplanation,
-            authorizationHeader,
             cancellationToken);
 
         var updateResult = await repository.UpdateEvaluationAsync(

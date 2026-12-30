@@ -100,7 +100,14 @@ public sealed class FeynmanSessionsControllerTests
             BaseAddress = new Uri("http://ai-orchestration.local/")
         };
 
-        var controller = CreateController(dbContext, new FeynmanEvaluator(httpClient), "Bearer feynman-token");
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers.Authorization = "Bearer feynman-token";
+        var httpContextAccessor = new HttpContextAccessor { HttpContext = httpContext };
+
+        var controller = CreateController(
+            dbContext,
+            new FeynmanEvaluator(httpClient, httpContextAccessor),
+            "Bearer feynman-token");
         var session = CreateSession("BCM0504", "Regra da Cadeia");
         await controller.CreateAsync(session, CancellationToken.None);
 

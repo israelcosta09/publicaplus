@@ -28,6 +28,7 @@ builder.Services
     });
 
 builder.Services.AddStudentRlsContext();
+builder.Services.AddHttpContextAccessor();
 
 if (builder.Environment.IsDevelopment())
 {
