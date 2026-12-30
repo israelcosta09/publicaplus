@@ -24,6 +24,9 @@
     <ProjectReference Include="..\services\CourseCuration.Service\PublicaPlus.CourseCuration.Service.csproj" />
     <ProjectReference Include="..\services\StudyNotebook.Service\PublicaPlus.StudyNotebook.Service.csproj" />
     <ProjectReference Include="..\services\ActiveValidation.Service\PublicaPlus.ActiveValidation.Service.csproj" />
+    <ProjectReference Include="..\services\AiOrchestration.Service\PublicaPlus.AiOrchestration.Service.csproj" />
+    <ProjectReference Include="..\services\DocumentManagement.Service\PublicaPlus.DocumentManagement.Service.csproj" />
+    <ProjectReference Include="..\services\VideoIndexing.Service\PublicaPlus.VideoIndexing.Service.csproj" />
   </ItemGroup>
 
 </Project>

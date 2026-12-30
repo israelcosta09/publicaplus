@@ -12,6 +12,8 @@ var degreePlanningDb = postgres.AddDatabase("degree-planning-db");
 var courseCurationDb = postgres.AddDatabase("course-curation-db");
 var studyNotebookDb = postgres.AddDatabase("study-notebook-db");
 var activeValidationDb = postgres.AddDatabase("active-validation-db");
+var documentManagementDb = postgres.AddDatabase("document-management-db");
+var videoIndexingDb = postgres.AddDatabase("video-indexing-db");
 
 var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
 
@@ -108,10 +110,30 @@ var courseCurationService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var aiOrchestrationService = builder
+    .AddProject<Projects.PublicaPlus_AiOrchestration_Service>("ai-orchestration")
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
 var studyNotebookService = builder
     .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
     .WithReference(studyNotebookDb)
     .WaitFor(studyNotebookDb)
+    .WithReference(aiOrchestrationService)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var documentManagementService = builder
+    .AddProject<Projects.PublicaPlus_DocumentManagement_Service>("document-management")
+    .WithReference(documentManagementDb)
+    .WaitFor(documentManagementDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var videoIndexingService = builder
+    .AddProject<Projects.PublicaPlus_VideoIndexing_Service>("video-indexing")
+    .WithReference(videoIndexingDb)
+    .WaitFor(videoIndexingDb)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -119,6 +141,7 @@ var activeValidationService = builder
     .AddProject<Projects.PublicaPlus_ActiveValidation_Service>("active-validation")
     .WithReference(activeValidationDb)
     .WaitFor(activeValidationDb)
+    .WithReference(aiOrchestrationService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -135,6 +158,12 @@ builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WaitFor(studyNotebookService)
     .WithReference(activeValidationService)
     .WaitFor(activeValidationService)
+    .WithReference(aiOrchestrationService)
+    .WaitFor(aiOrchestrationService)
+    .WithReference(documentManagementService)
+    .WaitFor(documentManagementService)
+    .WithReference(videoIndexingService)
+    .WaitFor(videoIndexingService)
     .WaitFor(keycloak)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
