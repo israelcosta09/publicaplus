@@ -130,13 +130,6 @@ export function GuidedExerciseWorkspace({
     }
 
     const trimmedText = studentAnswerText.trim();
-    if (!trimmedText && !ocrImageBase64) {
-      setErrorMessage(
-        'Digite sua resolução ou envie uma foto manuscrita para correção diagnóstica.'
-      );
-      return;
-    }
-
     setErrorMessage(null);
     setFeedbackMessage(null);
 
