@@ -160,9 +160,7 @@ export function NotebookPage() {
     urlCourseCode || 'FVV'
   );
   const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
-  const [selectedConcept, setSelectedConcept] = useState<string>(
-    DEFAULT_CONCEPTS.FVV[0]
-  );
+  const [selectedConcept, setSelectedConcept] = useState<string>('');
   const [customConcepts, setCustomConcepts] = useState<
     Record<string, string[]>
   >({

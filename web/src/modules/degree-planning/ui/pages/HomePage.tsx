@@ -15,23 +15,73 @@ import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCurate
 import { useCoursePreparationStatus } from '@modules/study-notebook/ui/queries/useCoursePreparation';
 import { PlannedCourse } from '../../entities/PlannedCourse';
 
-function CoursePreparationIndicator({ courseCode }: { courseCode: string }) {
-  const { data: prep } = useCoursePreparationStatus(courseCode);
-  if (!prep || prep.status !== 'PREPARING') return null;
+function CourseQuarterCard({ course }: { course: PlannedCourse }) {
+  const { data: prep } = useCoursePreparationStatus(course.courseCode);
+  const isPreparing = prep?.status === 'PREPARING';
 
   return (
-    <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/90 p-2.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-900">
-        <span className="truncate">{prep.currentStep}</span>
-        <span>{prep.percentage}%</span>
+    <article className="flex flex-col justify-between gap-4 rounded-2xl border border-notebook-rule bg-white/85 p-5 shadow-xs transition-colors hover:border-notebook-accent">
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-md bg-notebook-paper px-2 py-0.5 font-mono text-xs font-semibold text-notebook-graphite">
+            {course.courseCode}
+          </span>
+          {isPreparing ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              Preparando {prep.percentage}%
+            </span>
+          ) : (
+            course.renderStatusBadge()
+          )}
+        </div>
+
+        <h2 className="text-base font-bold text-notebook-ink">
+          {course.courseName}
+        </h2>
+
+        <p className="text-xs text-notebook-graphite">
+          Créditos T-P-E-I: {course.credits.theory}-{course.credits.practice}-
+          {course.credits.extension}-{course.credits.individual}
+          {course.credits.cpCredits > 0 ? ` • ${course.credits.cpCredits} CP` : ''}
+        </p>
+
+        {isPreparing && (
+          <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/90 p-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-900">
+              <span className="truncate">
+                {prep.currentStep} ({prep.completedTasks}/{prep.totalTasks})
+              </span>
+              <span>{prep.percentage}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-200">
+              <div
+                className="h-full rounded-full bg-notebook-accent transition-all duration-500"
+                style={{ width: `${prep.percentage}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-200">
-        <div
-          className="h-full rounded-full bg-notebook-accent transition-all duration-500"
-          style={{ width: `${prep.percentage}%` }}
-        />
+
+      <div className="border-t border-notebook-rule/70 pt-3">
+        {isPreparing ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 cursor-not-allowed">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Aguarde a preparação ({prep.percentage}%)...
+          </span>
+        ) : (
+          <Link
+            to="/notebook"
+            search={{ course: course.courseCode } as never}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-notebook-accent hover:underline"
+          >
+            Abrir caderno
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -186,44 +236,10 @@ export function HomePage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {quarterCourses.map((course) => (
-          <article
+          <CourseQuarterCard
             key={course.id || course.courseCode}
-            className="flex flex-col justify-between gap-4 rounded-2xl border border-notebook-rule bg-white/85 p-5 shadow-xs transition-colors hover:border-notebook-accent"
-          >
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-md bg-notebook-paper px-2 py-0.5 font-mono text-xs font-semibold text-notebook-graphite">
-                  {course.courseCode}
-                </span>
-                {course.renderStatusBadge()}
-              </div>
-
-              <h2 className="text-base font-bold text-notebook-ink">
-                {course.courseName}
-              </h2>
-
-              <p className="text-xs text-notebook-graphite">
-                Créditos T-P-E-I: {course.credits.theory}-
-                {course.credits.practice}-{course.credits.extension}-
-                {course.credits.individual}
-                {course.credits.cpCredits > 0
-                  ? ` • ${course.credits.cpCredits} CP`
-                  : ''}
-              </p>
-              <CoursePreparationIndicator courseCode={course.courseCode} />
-            </div>
-
-            <div className="border-t border-notebook-rule/70 pt-3">
-              <Link
-                to="/notebook"
-                search={{ course: course.courseCode } as never}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-notebook-accent hover:underline"
-              >
-                Abrir caderno
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </article>
+            course={course}
+          />
         ))}
       </div>
     </section>
