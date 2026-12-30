@@ -622,7 +622,7 @@ export function NotebookPage() {
               {/* Folha Excalidraw + Blocos LaTeX */}
               <div className="min-w-0 space-y-3">
                 <NotebookCanvas
-                  key={`${selectedCourse}-${selectedConcept}`}
+                  key={`${selectedCourse}-${selectedConcept}-${activePageId ?? 'new'}`}
                   title={`${selectedCourse} — ${selectedConcept}`}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}

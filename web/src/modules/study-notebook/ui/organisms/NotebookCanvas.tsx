@@ -59,6 +59,7 @@ export function NotebookCanvas({
 }: NotebookCanvasProps) {
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const excalidrawApiRef = useRef<any>(null);
+  const lastSerializedRef = useRef<string>('');
 
   const initialElements = useMemo(() => {
     if (!initialSceneJson) {
@@ -77,6 +78,7 @@ export function NotebookCanvas({
     if (!api || initialElements.length === 0) return;
     const current = api.getSceneElements?.() ?? [];
     if (current.length === 0) {
+      lastSerializedRef.current = JSON.stringify({ elements: initialElements });
       api.updateScene({ elements: initialElements });
     }
   }, [initialElements]);
@@ -120,12 +122,16 @@ export function NotebookCanvas({
     excalidrawApiRef.current = api;
     api.setActiveTool({ type: 'freedraw' });
     api.updateScene({
+      ...(initialElements.length > 0 ? { elements: initialElements } : {}),
       appState: {
         currentItemStrokeColor: '#1E293B',
         currentItemStrokeWidth: 2,
         currentItemOpacity: 100,
       },
     });
+    if (initialElements.length > 0) {
+      lastSerializedRef.current = JSON.stringify({ elements: initialElements });
+    }
 
     if (onInsertLatexReady) {
       onInsertLatexReady((formula: string) => {
@@ -234,9 +240,16 @@ export function NotebookCanvas({
             },
           }}
           onChange={(elements) => {
-            if (onSceneChange) {
-              onSceneChange(JSON.stringify({ elements }));
+            if (!onSceneChange) return;
+            const serialized = JSON.stringify({ elements });
+            if (elements.length === 0 && initialElements.length > 0 && !lastSerializedRef.current) {
+              return;
             }
+            if (serialized === lastSerializedRef.current) {
+              return;
+            }
+            lastSerializedRef.current = serialized;
+            onSceneChange(serialized);
           }}
           UIOptions={{
             canvasActions: {
