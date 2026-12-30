@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using PublicaPlus.ReviewReminders.Service.Domain.ExamReview;
+using PublicaPlus.ReviewReminders.Service.Domain.MindMap;
 using PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 using PublicaPlus.ReviewReminders.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
@@ -46,6 +48,8 @@ builder.Services.AddDbContext<ReviewRemindersDbContext>((serviceProvider, option
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
 
 builder.Services.AddScoped<ReminderRepository>();
+builder.Services.AddScoped<MindMapRepository>();
+builder.Services.AddScoped<ExamReviewRepository>();
 
 var app = builder.Build();
 
