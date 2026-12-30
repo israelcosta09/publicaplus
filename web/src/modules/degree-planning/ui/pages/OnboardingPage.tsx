@@ -38,7 +38,34 @@ const SPECIFIC_DEGREES: Record<InterdisciplinaryDegree, string[]> = {
   ],
 };
 
-const QUARTERS = ['2026.2', '2026.3', '2027.1'];
+function getCurrentUfabcQuarter(now: Date = new Date()): {
+  year: number;
+  quarter: 1 | 2 | 3;
+} {
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1; // 1..12
+  const quarter: 1 | 2 | 3 = month <= 4 ? 1 : month <= 8 ? 2 : 3;
+  return { year, quarter };
+}
+
+function getUpcomingQuarters(now: Date = new Date(), count = 3): string[] {
+  let { year, quarter } = getCurrentUfabcQuarter(now);
+  const result: string[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    result.push(`${year}.${quarter}`);
+    if (quarter === 3) {
+      year += 1;
+      quarter = 1;
+    } else {
+      quarter = (quarter + 1) as 1 | 2 | 3;
+    }
+  }
+
+  return result;
+}
+
+const QUARTERS = getUpcomingQuarters();
 
 export function OnboardingPage() {
   const { user } = useAuth();

@@ -123,4 +123,33 @@ public sealed class DegreePlanTests
         // GA was already completed so it must not be duplicated as PLANNED
         Assert.DoesNotContain(plannedCourses, c => c.CourseCode.Value == "BCN0405-15");
     }
+
+    [Fact]
+    public void SigaaTranscriptParser_NeverAssignsHistoricalPdfCoursesToCurrentQuarter()
+    {
+        var parser = new SigaaTranscriptParser();
+        var studentId = StudentId.New();
+        var rawTranscript = """
+            HISTORICO ESCOLAR SIGAA - UFABC
+            APR BIS0005-15 OBR 4 48 100 A
+            REP BIS0003-15 OBR 4 48 50 F
+            APR BCM0504-15 OBR 4 48 100 B
+            REPF BCN0404-15 OBR 4 48 40 O
+            """;
+
+        var plan = parser.ParseToDegreePlan(
+            studentId,
+            InterdisciplinaryDegree.Bct,
+            "Engenharia Aeroespacial",
+            AcademicQuarter.From("2026.2"),
+            rawTranscript);
+
+        var historicalCourses = plan.Courses.Where(c => c.Status != CourseStatus.Planned).ToList();
+        Assert.Equal(4, historicalCourses.Count);
+        Assert.All(historicalCourses, c => Assert.Equal("2026.1", c.Quarter.Value));
+
+        var currentQuarterCourses = plan.Courses.Where(c => c.Quarter.Value == "2026.2").ToList();
+        Assert.NotEmpty(currentQuarterCourses);
+        Assert.All(currentQuarterCourses, c => Assert.Equal(CourseStatus.Planned, c.Status));
+    }
 }

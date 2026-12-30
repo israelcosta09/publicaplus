@@ -28,7 +28,10 @@ export class DegreePlan {
   }
 
   currentQuarterCourses(): PlannedCourse[] {
-    return this.courses.filter((course) => course.quarter === this.currentQuarter);
+    return this.courses.filter(
+      (course) =>
+        course.quarter === this.currentQuarter && course.status === 'PLANNED'
+    );
   }
 
   completedCourses(): PlannedCourse[] {

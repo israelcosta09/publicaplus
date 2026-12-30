@@ -25,6 +25,36 @@ public sealed class SigaaTranscriptParser
         @"\b(?<quarter>20\d{2}\.[1-3])\b",
         RegexOptions.Compiled);
 
+    public static readonly Dictionary<string, (string Name, CreditsTpei Credits)> BctCourseCatalog = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BCS0001-15"] = ("Base Experimental das Ciencias Naturais", CreditsTpei.From(0, 3, 0, 2)),
+        ["BCS0001-25"] = ("Base Experimental das Ciencias Naturais", CreditsTpei.From(0, 3, 0, 2)),
+        ["BIK0102-15"] = ("Estrutura da Materia", CreditsTpei.From(3, 0, 0, 4)),
+        ["BIS0003-15"] = ("Bases Matematicas", CreditsTpei.From(4, 0, 0, 5)),
+        ["BIS0005-15"] = ("Bases Computacionais da Ciencia", CreditsTpei.From(0, 2, 0, 2)),
+        ["BCJ0204-15"] = ("Fenomenos Mecanicos", CreditsTpei.From(4, 1, 0, 6)),
+        ["BCM0504-15"] = ("Natureza da Informacao", CreditsTpei.From(3, 0, 0, 4)),
+        ["BCN0402-15"] = ("Funcoes de Uma Variavel", CreditsTpei.From(4, 0, 0, 6)),
+        ["BCN0404-15"] = ("Geometria Analitica", CreditsTpei.From(3, 0, 0, 6)),
+        ["BCJ0205-15"] = ("Fenomenos Termicos", CreditsTpei.From(3, 1, 0, 4)),
+        ["BCL0307-15"] = ("Transformacoes Quimicas", CreditsTpei.From(3, 2, 0, 6)),
+        ["BCM0505-22"] = ("Processamento da Informacao", CreditsTpei.From(2, 2, 0, 4)),
+        ["BCM0505-15"] = ("Processamento da Informacao", CreditsTpei.From(2, 2, 0, 4)),
+        ["BCN0407-15"] = ("Funcoes de Varias Variaveis", CreditsTpei.From(4, 0, 0, 4)),
+        ["BCJ0203-15"] = ("Fenomenos Eletromagneticos", CreditsTpei.From(4, 1, 0, 6)),
+        ["BCN0405-15"] = ("Introducao as Equacoes Diferenciais Ordinarias", CreditsTpei.From(4, 0, 0, 4)),
+        ["BIL0304-15"] = ("Evolucao e Diversificacao da Vida na Terra", CreditsTpei.From(3, 0, 0, 4)),
+        ["BIQ0602-15"] = ("Estrutura e Dinamica Social", CreditsTpei.From(3, 0, 0, 4)),
+        ["BIR0004-15"] = ("Bases Epistemologicas da Ciencia Moderna", CreditsTpei.From(3, 0, 0, 4)),
+        ["BCL0306-15"] = ("Biodiversidade: Interacoes entre Organismos e Ambiente", CreditsTpei.From(3, 0, 0, 4)),
+        ["BCM0506-15"] = ("Comunicacao e Redes", CreditsTpei.From(3, 0, 0, 4)),
+        ["BIN0406-15"] = ("Introducao a Probabilidade e a Estatistica", CreditsTpei.From(3, 0, 0, 4)),
+        ["BIR0603-15"] = ("Ciencia, Tecnologia e Sociedade", CreditsTpei.From(3, 0, 0, 4)),
+        ["BCK0103-15"] = ("Fisica Quantica", CreditsTpei.From(3, 0, 0, 4)),
+        ["BCL0308-15"] = ("Bioquimica: Estrutura, Propriedades e Funcoes de Biomoleculas", CreditsTpei.From(3, 2, 0, 6)),
+        ["BCS0002-15"] = ("Projeto Dirigido", CreditsTpei.From(0, 2, 0, 10))
+    };
+
     public static readonly (string Code, string Name, CreditsTpei Credits)[] RecommendedBctCourses =
     [
         ("BCN0404-15", "Geometria Analitica", CreditsTpei.From(3, 0, 0, 3)),
@@ -76,9 +106,13 @@ public sealed class SigaaTranscriptParser
 
         var completedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pdfMatches = SigaaPdfCoursePattern.Matches(normalizedText);
+        var fallbackHistoricalQuarter = currentQuarter.Previous();
 
         if (pdfMatches.Count > 0)
         {
+            var lastMatchEnd = 0;
+            AcademicQuarter? lastKnownQuarter = null;
+
             foreach (Match match in pdfMatches)
             {
                 var code = CourseCode.From(match.Groups["code"].Value);
@@ -91,12 +125,20 @@ public sealed class SigaaTranscriptParser
                     _ => CourseStatus.Planned
                 };
 
-                var windowStart = Math.Max(0, match.Index - 220);
-                var precedingSlice = normalizedText.Substring(windowStart, match.Index - windowStart);
+                var precedingSlice = normalizedText.Substring(lastMatchEnd, match.Index - lastMatchEnd);
+                lastMatchEnd = match.Index + match.Length;
+
                 var quarterMatches = QuarterTokenPattern.Matches(precedingSlice);
-                var quarter = quarterMatches.Count > 0
-                    ? AcademicQuarter.From(quarterMatches[^1].Groups["quarter"].Value)
-                    : currentQuarter;
+                if (quarterMatches.Count > 0)
+                {
+                    lastKnownQuarter = AcademicQuarter.From(quarterMatches[^1].Groups["quarter"].Value);
+                }
+
+                var quarter = lastKnownQuarter ?? fallbackHistoricalQuarter;
+                if (status != CourseStatus.Planned && quarter.ToSortableNumber() >= currentQuarter.ToSortableNumber())
+                {
+                    quarter = fallbackHistoricalQuarter;
+                }
 
                 CourseGrade? grade = null;
                 if (match.Groups["grade"].Success && !string.IsNullOrWhiteSpace(match.Groups["grade"].Value))
@@ -111,15 +153,23 @@ public sealed class SigaaTranscriptParser
                 if (status == CourseStatus.Completed)
                 {
                     completedCodes.Add(code.Value);
+                    if (code.Value.Equals("BCS0001-15", StringComparison.OrdinalIgnoreCase))
+                    {
+                        completedCodes.Add("BCS0001-25");
+                    }
                 }
+
+                var (resolvedName, resolvedCredits) = BctCourseCatalog.TryGetValue(code.Value, out var catalogInfo)
+                    ? catalogInfo
+                    : (code.Value, CreditsTpei.From(4, 0, 0, 4));
 
                 plan.AddCourse(
                     code,
-                    code.Value,
+                    resolvedName,
                     quarter,
                     status,
                     grade,
-                    CreditsTpei.From(4, 0, 0, 4));
+                    resolvedCredits);
             }
         }
         else
@@ -128,10 +178,9 @@ public sealed class SigaaTranscriptParser
             {
                 var code = CourseCode.From(match.Groups["code"].Value);
                 var name = Regex.Replace(match.Groups["name"].Value.Trim(), @"\s{2,}", " ");
-                var quarterRaw = match.Groups["quarter"].Success && !string.IsNullOrWhiteSpace(match.Groups["quarter"].Value)
-                    ? match.Groups["quarter"].Value
-                    : currentQuarter.Value;
-                var quarter = AcademicQuarter.From(quarterRaw);
+                var quarter = match.Groups["quarter"].Success && !string.IsNullOrWhiteSpace(match.Groups["quarter"].Value)
+                    ? AcademicQuarter.From(match.Groups["quarter"].Value)
+                    : fallbackHistoricalQuarter;
 
                 var outcome = match.Groups["outcome"].Value.ToUpperInvariant();
                 var status = outcome switch
@@ -141,6 +190,11 @@ public sealed class SigaaTranscriptParser
                     "CANC" => CourseStatus.Cancelled,
                     _ => CourseStatus.Planned
                 };
+
+                if (status != CourseStatus.Planned && quarter.ToSortableNumber() >= currentQuarter.ToSortableNumber())
+                {
+                    quarter = fallbackHistoricalQuarter;
+                }
 
                 CourseGrade? grade = null;
                 if (match.Groups["grade"].Success && !string.IsNullOrWhiteSpace(match.Groups["grade"].Value))

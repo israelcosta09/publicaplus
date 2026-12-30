@@ -32,6 +32,17 @@ public readonly record struct AcademicQuarter(string Value)
             : new AcademicQuarter($"{year}.{quarter + 1}");
     }
 
+    public AcademicQuarter Previous()
+    {
+        var parts = Value.Split('.');
+        var year = int.Parse(parts[0]);
+        var quarter = int.Parse(parts[1]);
+
+        return quarter == 1
+            ? new AcademicQuarter($"{year - 1}.3")
+            : new AcademicQuarter($"{year}.{quarter - 1}");
+    }
+
     public int ToSortableNumber()
     {
         var parts = Value.Split('.');

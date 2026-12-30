@@ -1,26 +1,28 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
+  AlertCircle,
   ArrowRight,
   BookOpen,
   FileUp,
   Loader2,
   NotebookPen,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { useDegreePlan } from '../queries/useDegreePlan';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { data: degreePlan, isLoading } = useDegreePlan();
+  const { data: degreePlan, isLoading, isError, refetch } = useDegreePlan();
 
   useEffect(() => {
-    if (!isLoading && !degreePlan) {
+    if (!isLoading && !isError && degreePlan === null) {
       void navigate({ to: '/onboarding', replace: true });
     }
-  }, [degreePlan, isLoading, navigate]);
+  }, [degreePlan, isLoading, isError, navigate]);
 
-  if (isLoading || !degreePlan) {
+  if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <Loader2
@@ -29,6 +31,40 @@ export function HomePage() {
         />
       </div>
     );
+  }
+
+  if (isError) {
+    return (
+      <section className="mx-auto flex max-w-xl flex-col items-center justify-center py-12 text-center">
+        <div className="w-full space-y-5 rounded-2xl border border-red-200 bg-white/90 p-8 shadow-xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+            <AlertCircle className="h-7 w-7" aria-hidden="true" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-notebook-ink">
+              Não foi possível conectar ao servidor
+            </h1>
+            <p className="text-sm text-notebook-graphite">
+              O serviço de planejamento acadêmico está indisponível ou recusou a
+              conexão. Verifique se o backend (Gateway) está rodando e tente
+              novamente.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Tentar novamente
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!degreePlan) {
+    return null;
   }
 
   if (degreePlan.isEmptyCurrentQuarter()) {
