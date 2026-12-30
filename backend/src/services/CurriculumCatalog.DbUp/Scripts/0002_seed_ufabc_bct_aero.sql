@@ -1,0 +1,238 @@
+INSERT INTO catalog_courses (
+    id,
+    code__value,
+    name,
+    category__value,
+    credits__theory,
+    credits__practice,
+    credits__extension,
+    credits__individual,
+    offered_q1,
+    offered_q2,
+    offered_q3,
+    reallocation_priority,
+    course_classifications,
+    syllabus
+)
+VALUES
+    (
+        '10000000-0000-0000-0000-000000000001',
+        'BIS0003-15',
+        'Bases Matematicas',
+        'MANDATORY_BCT',
+        4, 0, 0, 5,
+        true, false, true,
+        1,
+        'BC&T Mandatory',
+        'Elementos de logica e linguagem matematica; conjuntos e funcoes; limites e continuidade; introducao ao raciocinio dedutivo e demonstracoes.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000002',
+        'BCN0402-15',
+        'Funcoes de Uma Variavel',
+        'MANDATORY_BCT',
+        4, 0, 0, 6,
+        true, true, true,
+        1,
+        'BC&T Mandatory',
+        'Derivadas e regras de derivacao; aplicacoes da derivada; integral definida e indefinida; Teorema Fundamental do Calculo e tecnicas de integracao.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000003',
+        'BCN0407-15',
+        'Funcoes de Varias Variaveis',
+        'MANDATORY_BCT',
+        4, 0, 0, 4,
+        true, true, true,
+        2,
+        'BC&T Mandatory',
+        'Funcoes reais de varias variaveis; derivadas parciais, gradiente e diferenciabilidade; integrais multiplas e mudanca de variaveis.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000004',
+        'BCN0404-15',
+        'Geometria Analitica',
+        'MANDATORY_BCT',
+        3, 0, 0, 6,
+        true, true, false,
+        1,
+        'BC&T Mandatory',
+        'Vetores no plano e no espaco; produto escalar, vetorial e misto; retas, planos, conicas e superficies quadricas.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000005',
+        'BCN0405-15',
+        'Introducao as Equacoes Diferenciais Ordinarias',
+        'MANDATORY_BCT',
+        4, 0, 0, 4,
+        true, true, true,
+        2,
+        'BC&T Mandatory',
+        'Equacoes diferenciais ordinarias de primeira e segunda ordem; sistemas lineares de EDOs; transformada de Laplace e aplicacoes.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000006',
+        'BCJ0204-15',
+        'Fenomenos Mecanicos',
+        'MANDATORY_BCT',
+        4, 1, 0, 6,
+        true, true, true,
+        1,
+        'BC&T Mandatory',
+        'Cinematica e dinamica da particula; leis de Newton; trabalho, energia e conservacao de momento linear e angular; corpo rigido.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000007',
+        'BCJ0203-15',
+        'Fenomenos Eletromagneticos',
+        'MANDATORY_BCT',
+        4, 1, 0, 6,
+        true, true, true,
+        2,
+        'BC&T Mandatory',
+        'Eletrostatica, lei de Gauss e potencial eletrico; magnetostatica, lei de Ampere e inducao de Faraday; equacoes de Maxwell.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000008',
+        'BCJ0205-15',
+        'Fenomenos Termicos',
+        'MANDATORY_BCT',
+        3, 1, 0, 4,
+        true, true, true,
+        2,
+        'BC&T Mandatory',
+        'Temperatura, calor e dilatacao; primeira e segunda leis da termodinamica; entropia, maquinas termicas e teoria cinetica dos gases.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000009',
+        'BCM0504-15',
+        'Natureza da Informacao',
+        'MANDATORY_BCT',
+        3, 0, 0, 4,
+        true, true, false,
+        1,
+        'BC&T Mandatory',
+        'Conceito de informacao, entropia de Shannon, codificacao de dados, representacao digital e fundamentos de sistemas de informacao.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000010',
+        'BCM0505-22',
+        'Processamento da Informacao',
+        'MANDATORY_BCT',
+        3, 2, 0, 5,
+        true, true, true,
+        1,
+        'BC&T Mandatory',
+        'Logica de programacao, estruturas de controle, funcoes, vetores, matrizes e resolucao computacional de problemas.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000011',
+        'BCS0001-15',
+        'Base Experimental das Ciencias Naturais',
+        'MANDATORY_BCT',
+        0, 3, 0, 2,
+        true, false, true,
+        1,
+        'BC&T Mandatory',
+        'Metodo cientifico experimental, tratamento estatistico de incertezas, construcao de graficos e redacao de relatorios tecnicos.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000012',
+        'BIS0005-15',
+        'Bases Computacionais da Ciencia',
+        'MANDATORY_BCT',
+        0, 2, 0, 2,
+        true, false, true,
+        1,
+        'BC&T Mandatory',
+        'Introducao a ferramentas computacionais para ciencia, planilhas, notebooks cientificos, visualizacao de dados e simulacao basica.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000013',
+        'BIK0102-15',
+        'Estrutura da Materia',
+        'MANDATORY_BCT',
+        3, 0, 0, 4,
+        true, true, false,
+        1,
+        'BC&T Mandatory',
+        'Modelos atomicos, estrutura eletronica, ligacoes quimicas, estrutura cristalina e propriedades fundamentais da materia.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000014',
+        'BIR0004-15',
+        'Epistemologia e Metodologia Cientifica',
+        'MANDATORY_BCT',
+        3, 0, 0, 3,
+        true, true, true,
+        2,
+        'BC&T Mandatory',
+        'Historia e filosofia da ciencia, paradigmas cientificos, metodo cientifico, etica em pesquisa e construcao do conhecimento.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000015',
+        'ESTO006-17',
+        'Mecanica dos Solidos I',
+        'COMMON_ENGINEERING',
+        4, 0, 0, 4,
+        true, true, true,
+        2,
+        'Common Engineering',
+        'Equilibrio de corpos rigidos, esforcos internos, tensao e deformacao axial, torcao, flexao pura e cisalhamento em vigas.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000016',
+        'ESAE001-17',
+        'Introducao a Engenharia Aeroespacial',
+        'MANDATORY_AERO',
+        2, 0, 0, 2,
+        true, false, false,
+        1,
+        'Aerospace Engineering Mandatory',
+        'Panorama historico e tecnologico da aeronautica e astronautica; atmosfera padrao, sustentacao, propulsao e mecanica orbital basica.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000017',
+        'ESAE005-23',
+        'Aerodinamica I',
+        'MANDATORY_AERO',
+        4, 0, 0, 4,
+        false, true, false,
+        2,
+        'Aerospace Engineering Mandatory',
+        'Escoamento potencial incompressivel, teoria de perfis aerodinamicos finos, teoria da linha sustentadora de Prandtl e camada limite.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000018',
+        'ESTS905-17',
+        'Trabalho de Graduacao em Engenharia Aeroespacial I',
+        'INTEGRATING_COMPONENT',
+        0, 2, 0, 6,
+        true, true, true,
+        3,
+        'Aerospace Engineering Integrating Component',
+        'Definicao do tema, revisao bibliografica, especificacao de requisitos e planejamento metodologico do projeto de graduacao aeroespacial.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000019',
+        'ESAE008-17',
+        'Dinamica de Voo I',
+        'MANDATORY_AERO',
+        4, 0, 0, 4,
+        false, false, true,
+        3,
+        'Aerospace Engineering Mandatory',
+        'Equacoes de movimento de aeronaves rigidas, estabilidade estatica longitudinal e latero-direcional, controle e modos dinamicos de voo.'
+    ),
+    (
+        '10000000-0000-0000-0000-000000000020',
+        'ESAE012-17',
+        'Propulsao Aeroespacial I',
+        'LIMITED_OPTION',
+        4, 0, 0, 4,
+        true, false, true,
+        3,
+        'Aerospace Engineering Limited Option',
+        'Ciclos termodinamicos de motores a jato, turbojatos, turbofans, turbopropulsores, bocais e desempenho propulsivo.'
+    )
+ON CONFLICT (code__value) DO NOTHING;

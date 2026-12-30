@@ -13,7 +13,7 @@ Mantido pelo **Project Manager** (`.agent/workflows/project-manager.md`).
 |---|---|---|---|
 | **1** | **Mural de Lembretes (CRUD + Edição + RLS + E2E real)** | `ReviewReminders.Service` + `ReviewReminders.DbUp` + `04`, `04b` | Concluída (`8/8` E2E reais) |
 | **2** | **Identidade OIDC & Shell Autenticado** | Keycloak (`infra/identity/keycloak/`) + `Gateway` JWT + `01. Login OIDC` + `12. Configurações` + `SideMenuDrawer` | Concluída (`5/5` E2E reais) |
-| **3** | **Catálogo Curricular UFABC (Seed)** | `CurriculumCatalog.Service` + `CurriculumCatalog.DbUp` (BC&T + Eng. Aeroespacial + Ofertas) | Pendente |
+| **3** | **Catálogo Curricular UFABC (Seed)** | `CurriculumCatalog.Service` + `CurriculumCatalog.DbUp` (BC&T + Eng. Aeroespacial + Ofertas) | Concluída (`5/5` E2E reais) |
 | **4** | **Onboarding (SIGAA via IA ou Manual) + Home** | `DegreePlanning.Service` + `AiOrchestration.Service` + `DocumentManagement.Service` + `02`, `03`, `03b` | Pendente |
 | **5** | **Sistema de Formação (Matriz, CR/CA/CP, Realocação em Cadeia e Histórico)** | `DegreePlanning.Service` + `05`, `05b`, `11` | Pendente |
 | **6** | **Nova Matéria & Curadoria de Conceitos (IA / PDF)** | `CourseCuration.Service` + `AiOrchestration.Service` + `03c` | Pendente |

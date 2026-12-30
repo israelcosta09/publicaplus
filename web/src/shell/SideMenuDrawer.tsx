@@ -19,7 +19,7 @@ export interface SideMenuDrawerProps {
 
 const NAVIGATION_ITEMS = [
   { label: 'Home', to: '/', icon: Home },
-  { label: 'Formação', to: '/curriculum', icon: GraduationCap },
+  { label: 'Catálogo UFABC', to: '/catalog', icon: GraduationCap },
   { label: 'Histórico', to: '/planning', icon: History },
   { label: 'Lembretes', to: '/reminders', icon: Bell },
   { label: 'Caderno', to: '/notebook', icon: BookOpen },

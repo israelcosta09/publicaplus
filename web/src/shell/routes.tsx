@@ -32,7 +32,8 @@ const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
     { label: 'Novo Lembrete' },
   ],
   '/notebook': [{ label: 'Caderno Inteligente' }],
-  '/curriculum': [{ label: 'Formação & Catálogo' }],
+  '/catalog': [{ label: 'Catálogo UFABC' }],
+  '/curriculum': [{ label: 'Catálogo UFABC' }],
   '/planning': [{ label: 'Histórico & Integralização' }],
   '/curation': [{ label: 'Nova Matéria & Listas' }],
   '/settings': [{ label: 'Configurações e Metas' }],
@@ -131,6 +132,12 @@ const notebookRoute = createRoute({
   component: NotebookPage,
 });
 
+const catalogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/catalog',
+  component: CurriculumCatalogPage,
+});
+
 const curriculumRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/curriculum',
@@ -163,6 +170,7 @@ const routeTree = rootRoute.addChildren([
   newReminderRoute,
   editReminderRoute,
   notebookRoute,
+  catalogRoute,
   curriculumRoute,
   planningRoute,
   curationRoute,

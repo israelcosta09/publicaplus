@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Gateway\PublicaPlus.Gateway.csproj" />
     <ProjectReference Include="..\services\ReviewReminders.Service\PublicaPlus.ReviewReminders.Service.csproj" />
+    <ProjectReference Include="..\services\CurriculumCatalog.Service\PublicaPlus.CurriculumCatalog.Service.csproj" />
   </ItemGroup>
 
 </Project>
