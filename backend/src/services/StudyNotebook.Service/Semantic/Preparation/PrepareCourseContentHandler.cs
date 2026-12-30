@@ -1,11 +1,13 @@
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.StudyNotebook.Service.Domain.GuidedExercises;
+using PublicaPlus.StudyNotebook.Service.Domain.Notebook;
 using PublicaPlus.StudyNotebook.Service.Semantic.GuidedExercises;
 
 namespace PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 
 public sealed class PrepareCourseContentHandler(
+    NotebookPageRepository notebookPageRepository,
     GuidedExerciseRepository exerciseRepository,
     AiExerciseGenerator aiExerciseGenerator,
     CoursePreparationTracker tracker,
@@ -33,11 +35,35 @@ public sealed class PrepareCourseContentHandler(
         {
             var videoBaseUrl = configuration["Services:VideoIndexing:BaseUrl"];
 
+            var existingPages = await notebookPageRepository.ListByCourseAsync(
+                command.CourseCode,
+                cancellationToken: cancellationToken);
+            var existingPageConcepts = existingPages
+                .Select(p => p.ConceptTitle)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             foreach (var concept in command.Concepts)
             {
                 if (string.IsNullOrWhiteSpace(concept))
                 {
                     continue;
+                }
+
+                // 0. Ensure a NotebookPage exists for this concept so the Concept Index loads immediately
+                if (!existingPageConcepts.Contains(concept))
+                {
+                    var page = new NotebookPage(
+                        NotebookPageId.New(),
+                        StudentId.From(command.StudentId),
+                        command.CourseCode,
+                        concept,
+                        "{}",
+                        "[]",
+                        null,
+                        0,
+                        DateTimeOffset.UtcNow);
+                    await notebookPageRepository.AddAsync(page, cancellationToken);
+                    existingPageConcepts.Add(concept);
                 }
 
                 // 1. Generate guided exercises if none exist yet
