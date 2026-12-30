@@ -44,9 +44,11 @@ export function NewCoursePage() {
   const quarter = degreePlan?.currentQuarter || '2027.1';
   const quarterNumber = (Number(quarter.split('.')[1]) || 1) as OfferedQuarter;
 
-  const { data: catalogCourses = [] } = useCatalogCourses();
+  const { data: catalogCourses = [], isLoading: isLoadingCatalog } =
+    useCatalogCourses();
 
   const availableCourses = useMemo<CourseOption[]>(() => {
+    if (isLoadingCatalog) return [];
     const completedCodes = new Set(
       (degreePlan?.completedCourses() ?? []).map((c) =>
         c.courseCode.toUpperCase()
@@ -62,7 +64,7 @@ export function NewCoursePage() {
       .map((c) => ({ code: c.code, name: c.name }));
 
     return fromCatalog.length > 0 ? fromCatalog : AVAILABLE_COURSES;
-  }, [catalogCourses, degreePlan, quarterNumber]);
+  }, [catalogCourses, degreePlan, quarterNumber, isLoadingCatalog]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCourse, setSelectedCourse] = useState<CourseOption>(
@@ -284,6 +286,12 @@ export function NewCoursePage() {
               />
             </div>
 
+            {isLoadingCatalog ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin text-notebook-accent" aria-hidden="true" />
+                Carregando disciplinas ofertadas de {quarter}...
+              </div>
+            ) : (
             <ul
               className="max-h-72 space-y-2 overflow-y-auto pr-1"
               role="listbox"
@@ -325,6 +333,7 @@ export function NewCoursePage() {
                 </li>
               )}
             </ul>
+            )}
           </div>
 
           <div className="rounded-xl border border-notebook-rule bg-white/85 p-5 shadow-sm space-y-4">
