@@ -1,26 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var rootDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", ".."));
-
-var envLocalPath = Path.Combine(rootDirectory, ".env.local");
-if (File.Exists(envLocalPath))
-{
-    foreach (var rawLine in File.ReadAllLines(envLocalPath))
-    {
-        var line = rawLine.Trim();
-        if (string.IsNullOrWhiteSpace(line) || line.StartsWith('#')) continue;
-        var sep = line.IndexOf('=');
-        if (sep <= 0) continue;
-        var key = line[..sep].Trim();
-        var value = line[(sep + 1)..].Trim().Trim('"');
-        if (string.Equals(key, "GEMINI_API_KEY", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(value))
-        {
-            builder.Configuration["Parameters:gemini-api-key"] = value;
-        }
-    }
-}
-
 var observabilityDirectory = Path.Combine(rootDirectory, "infra", "observability");
 
 var postgres = builder.AddPostgres(
