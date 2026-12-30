@@ -10,6 +10,7 @@ using PublicaPlus.StudyNotebook.Service.Domain.Notebook;
 using PublicaPlus.StudyNotebook.Service.Domain.VideoBookmarks;
 using PublicaPlus.StudyNotebook.Service.Semantic.OcrDiagnostic;
 using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
+using JasperFx.Resources;
 using PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 using Scalar.AspNetCore;
 using Wolverine;
@@ -25,6 +26,7 @@ builder.Host.UseWolverine(opts =>
         opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_study_notebook")
             .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
         opts.ListenToPostgresqlQueue("degree-plan-created");
+        opts.Services.AddResourceSetupOnStartup();
     }
 });
 

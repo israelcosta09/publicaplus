@@ -7,6 +7,7 @@ using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
 using PublicaPlus.SharedKernel.Application.Http;
 using PublicaPlus.SharedKernel.Application.Identity;
+using JasperFx.Resources;
 using PublicaPlus.SharedKernel.Domain.Events;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
@@ -24,6 +25,7 @@ builder.Host.UseWolverine(opts =>
         opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_degree_planning")
             .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
         opts.PublishMessage<DegreePlanCreated>().ToPostgresqlQueue("degree-plan-created");
+        opts.Services.AddResourceSetupOnStartup();
     }
 });
 
