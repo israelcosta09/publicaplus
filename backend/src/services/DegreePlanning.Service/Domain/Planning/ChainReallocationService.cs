@@ -122,9 +122,11 @@ public sealed class ChainReallocationService
                 var status = CourseStatus.From(statusRaw ?? "PLANNED");
 
                 string? gradeRaw = null;
-                if (item.TryGetProperty("PreviousGrade", out var prevGradeProp) && prevGradeProp.ValueKind == JsonValueKind.String)
+                if (item.TryGetProperty("PreviousGrade", out var prevGradeProp))
                 {
-                    gradeRaw = prevGradeProp.GetString();
+                    gradeRaw = prevGradeProp.ValueKind == JsonValueKind.String
+                        ? prevGradeProp.GetString()
+                        : null;
                 }
                 else if (item.TryGetProperty("Grade", out var gradeProp) && gradeProp.ValueKind == JsonValueKind.String)
                 {

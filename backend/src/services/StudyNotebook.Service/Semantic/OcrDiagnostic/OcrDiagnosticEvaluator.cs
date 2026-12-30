@@ -136,7 +136,7 @@ public sealed class OcrDiagnosticEvaluator
             {
                 var header = trimmed[5..commaIndex];
                 var semicolonIndex = header.IndexOf(';');
-                var mimeType = semicolonIndex > 0 ? header[..semicolonIndex] : header;
+                var mimeType = semicolonIndex >= 0 ? header[..semicolonIndex] : header;
                 var base64Data = trimmed[(commaIndex + 1)..];
                 return (base64Data, string.IsNullOrWhiteSpace(mimeType) ? "image/png" : mimeType);
             }
