@@ -204,7 +204,7 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
     expect(getByA.status()).toBe(200);
   });
 
-  test('5. Realistic 3-page UFABC SIGAA transcript strips LGPD PII, ignores ENADE, marks APR as COMPLETED, and shows failed/pending courses on Home', async ({
+  test('5. Real 3-page UFABC SIGAA PDF strips LGPD PII, ignores ENADE, marks all 10 APR as COMPLETED, and shows failed/pending courses on Home', async ({
     page,
   }) => {
     await loginViaKeycloak(page, STUDENT_A.email, STUDENT_A.password);
@@ -216,7 +216,7 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
     const fixturePath = path.join(
       __dirname,
       'fixtures',
-      'sigaa-historico-real-ufabc.txt'
+      'sigaa-historico-real-ufabc.pdf'
     );
     await page.locator('#sigaa-file').setInputFiles(fixturePath);
 
@@ -235,9 +235,9 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
 
     const rawJson = await importRes.text();
     // 1. LGPD PII must not leak in the response
-    expect(rawJson).not.toContain('998877665');
-    expect(rawJson).not.toContain('999.888.777-66');
-    expect(rawJson).not.toContain('11202399999');
+    expect(rawJson).not.toContain('520120991');
+    expect(rawJson).not.toContain('453.258.978-96');
+    expect(rawJson).not.toContain('11202321149');
 
     const plan = JSON.parse(rawJson) as {
       currentQuarter: string;
@@ -258,8 +258,20 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
       )
     ).toBe(false);
 
-    // 3. APR courses are marked COMPLETED and NOT PLANNED in the current quarter
-    for (const aprCode of ['BCN0402-15', 'BCJ0204-15', 'BCM0505-22']) {
+    // 3. All 10 APR courses from the real PDF are marked COMPLETED and NOT PLANNED in the current quarter
+    const expectedAprCodes = [
+      'BCS0001-15',
+      'BIK0102-15',
+      'BIS0005-15',
+      'BCJ0204-15',
+      'BCM0504-15',
+      'BCN0402-15',
+      'BCJ0205-15',
+      'BCL0307-15',
+      'BCM0505-22',
+      'BIL0304-15',
+    ];
+    for (const aprCode of expectedAprCodes) {
       const aprEntries = plan.courses.filter((c) => c.courseCode === aprCode);
       expect(aprEntries.some((c) => c.status === 'COMPLETED')).toBe(true);
       expect(
@@ -275,10 +287,10 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
       page.getByRole('heading', { name: 'Cadernos de 2026.2' })
     ).toBeVisible();
     await expect(
-      page.locator('article').filter({ hasText: 'BCN0407-15' })
+      page.locator('article').filter({ hasText: 'BCN0407-15' }).first()
     ).toBeVisible();
     await expect(
-      page.locator('article').filter({ hasText: 'BCN0404-15' })
+      page.locator('article').filter({ hasText: 'BCN0404-15' }).first()
     ).toBeVisible();
   });
 });

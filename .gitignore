@@ -27,3 +27,6 @@ Thumbs.db
 # Ambiente
 .env
 .env.local
+
+# E2E real PDF fixtures (LGPD)
+web/e2e/degree-planning/fixtures/*.pdf

@@ -1,7 +1,7 @@
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.DegreePlanning.Service.Domain.Planning;
+using PublicaPlus.DegreePlanning.Service.Semantic.PdfExtraction;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 
@@ -12,6 +12,7 @@ namespace PublicaPlus.DegreePlanning.Service.Application.Controllers;
 [Route("api/v1/degree-plan")]
 public sealed class DegreePlansController(
     DegreePlanRepository repository,
+    PdfTextExtractor pdfTextExtractor,
     SigaaTranscriptParser transcriptParser,
     StudentContext studentContext) : ControllerBase
 {
@@ -57,15 +58,15 @@ public sealed class DegreePlansController(
 
         var studentId = studentContext.CurrentStudentId ?? StudentId.New();
 
-        using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var rawText = await reader.ReadToEndAsync(cancellationToken);
+        await using var stream = file.OpenReadStream();
+        var extracted = await pdfTextExtractor.ExtractAsync(stream, cancellationToken);
 
         var plan = transcriptParser.ParseToDegreePlan(
             studentId,
             InterdisciplinaryDegree.From(interdisciplinaryDegree),
             specificDegree,
             AcademicQuarter.From(currentQuarter),
-            rawText);
+            extracted.Content);
 
         await repository.ReplaceAsync(plan, cancellationToken);
 

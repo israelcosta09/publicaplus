@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PublicaPlus.DegreePlanning.Service.Domain.Planning;
+using PublicaPlus.DegreePlanning.Service.Semantic.PdfExtraction;
 using PublicaPlus.DegreePlanning.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
@@ -46,6 +47,7 @@ builder.Services.AddDbContext<DegreePlanningDbContext>((serviceProvider, options
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
 
 builder.Services.AddScoped<DegreePlanRepository>();
+builder.Services.AddSingleton<PdfTextExtractor>();
 builder.Services.AddSingleton<SigaaTranscriptParser>();
 
 var app = builder.Build();
