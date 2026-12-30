@@ -57,10 +57,11 @@ public sealed class SigaaTranscriptParser
 
     public static readonly (string Code, string Name, CreditsTpei Credits)[] RecommendedBctCourses =
     [
-        ("BCN0404-15", "Geometria Analitica", CreditsTpei.From(3, 0, 0, 3)),
-        ("BCN0405-15", "Introducao as Equacoes Diferenciais Ordinarias", CreditsTpei.From(4, 0, 0, 4)),
-        ("BCJ0204-15", "Fenomenos Mecanicos", CreditsTpei.From(4, 1, 0, 5)),
-        ("BCN0407-15", "Funcoes de Varias Variaveis", CreditsTpei.From(4, 0, 0, 4))
+        ("BIS0003-15", "Bases Matematicas", CreditsTpei.From(4, 0, 0, 5)),
+        ("BCN0404-15", "Geometria Analitica", CreditsTpei.From(3, 0, 0, 6)),
+        ("BCL0306-15", "Biodiversidade: Interacoes entre Organismos e Ambiente", CreditsTpei.From(3, 0, 0, 4)),
+        ("BCN0407-15", "Funcoes de Varias Variaveis", CreditsTpei.From(4, 0, 0, 4)),
+        ("BIR0004-15", "Bases Epistemologicas da Ciencia Moderna (Eixo Humanidades 1)", CreditsTpei.From(3, 0, 0, 4))
     ];
 
     public string StripPersonalData(string rawTranscriptText)

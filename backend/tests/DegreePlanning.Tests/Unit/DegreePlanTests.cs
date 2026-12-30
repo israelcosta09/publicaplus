@@ -117,11 +117,11 @@ public sealed class DegreePlanTests
 
         // Recommended courses not yet completed should be added as PLANNED for 2026.2
         var plannedCourses = plan.Courses.Where(c => c.Status == CourseStatus.Planned).ToList();
+        Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BIS0003-15" && c.Quarter.Value == "2026.2");
         Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BCN0404-15" && c.Quarter.Value == "2026.2");
-        Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BCJ0204-15" && c.Quarter.Value == "2026.2");
+        Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BCL0306-15" && c.Quarter.Value == "2026.2");
         Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BCN0407-15" && c.Quarter.Value == "2026.2");
-        // GA was already completed so it must not be duplicated as PLANNED
-        Assert.DoesNotContain(plannedCourses, c => c.CourseCode.Value == "BCN0405-15");
+        Assert.Contains(plannedCourses, c => c.CourseCode.Value == "BIR0004-15" && c.Quarter.Value == "2026.2");
     }
 
     [Fact]
