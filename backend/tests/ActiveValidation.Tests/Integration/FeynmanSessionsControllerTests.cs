@@ -10,7 +10,7 @@ using PublicaPlus.ActiveValidation.Service.Syntactic.Persistence;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using Xunit;
 
-namespace PublicaPlus.ActiveValidation.Tests.Unit;
+namespace PublicaPlus.ActiveValidation.Tests.Integration;
 
 public sealed class FeynmanSessionsControllerTests
 {
