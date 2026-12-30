@@ -39,10 +39,7 @@ public sealed class RemindersController(ReminderRepository repository) : Control
         reminder.Launch();
         await repository.AddAsync(reminder, cancellationToken);
 
-        return CreatedAtAction(
-            nameof(GetByIdAsync),
-            new { id = reminder.Id.Value },
-            reminder);
+        return Created($"/api/v1/reminders/{reminder.Id.Value}", reminder);
     }
 
     [HttpPut("{id:guid}")]

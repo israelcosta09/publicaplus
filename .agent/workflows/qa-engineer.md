@@ -16,8 +16,9 @@ You are the **QA Engineer** for **Publica+**. Your job is to validate every deli
 2. **Playwright E2E Only (No Frontend Unit Tests):**
    - Place E2E suites in `web/e2e/<module>/<feature>.spec.ts` (code in `en-US`, asserting the pt-BR user-facing UI).
    - Cover happy paths, validation errors, RLS isolation, and tablet viewport (`1280×800` Samsung Galaxy Tab S6 landscape).
-3. **Full-Stack Execution & User Visibility:**
-   - Start the required backend/infra (Aspire / services / PostgreSQL / Keycloak) and `web/` dev server so Playwright runs against the real application.
+3. **100% Real Full-Stack Execution (NO API Mocks) & User Visibility:**
+   - **Mocks of Publica+ APIs (`page.route('**/api/v1/**')`) are strictly forbidden.** Every E2E test must hit the real `.NET 10` backend, real PostgreSQL database (migrated via the service's **DbUp** project with RLS enabled), and real `web/` frontend.
+   - Start the required backend/infra (Docker PostgreSQL + DbUp + `.NET` service(s) + `web/`) so Playwright runs against the real application end to end.
    - Run Playwright with headed/UI mode (`npx playwright test --headed` or `--ui`) or generate/open the Playwright HTML report (`--reporter=html` + trace/video on) so the user can watch and inspect every test execution.
 4. **Handoff:**
    - If all business scenarios pass, report **APPROVED** back to the **Project Manager** (`.agent/workflows/project-manager.md`) to close the slice and start the next one.

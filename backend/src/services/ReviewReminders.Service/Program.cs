@@ -4,6 +4,7 @@ using PublicaPlus.ReviewReminders.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
 using PublicaPlus.SharedKernel.Application.Identity;
+using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
 using Scalar.AspNetCore;
 
@@ -24,6 +25,17 @@ builder.Services
 
 builder.Services.AddStudentRlsContext();
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("DevFrontend", policy =>
+            policy.WithOrigins("http://localhost:5173")
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+    });
+}
+
 var connectionString = builder.Configuration.GetConnectionString("review-reminders-db")
     ?? "Host=localhost;Port=5432;Database=review_reminders_db;Username=postgres;Password=postgres";
 
@@ -41,7 +53,30 @@ app.MapScalarApiReference("/scalar", options =>
     options.Title = "Publica+ Review & Reminders Service";
 });
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("DevFrontend");
+}
+
 app.UseStudentRlsContext();
+
+if (app.Environment.IsDevelopment())
+{
+    var devDefaultStudentId = StudentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+    app.Use(async (context, next) =>
+    {
+        var studentContext = context.RequestServices.GetRequiredService<StudentContext>();
+        if (studentContext.CurrentStudentId is null)
+        {
+            var headerStudentId = context.Request.Headers["X-Dev-Student-Id"].FirstOrDefault();
+            studentContext.CurrentStudentId = StudentId.TryParse(headerStudentId, out var parsed)
+                ? parsed
+                : devDefaultStudentId;
+        }
+
+        await next();
+    });
+}
 app.MapDefaultEndpoints();
 app.MapControllers();
 
