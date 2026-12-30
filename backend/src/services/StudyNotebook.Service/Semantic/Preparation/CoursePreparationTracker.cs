@@ -20,7 +20,8 @@ public sealed class CoursePreparationTracker
     public bool TryStart(Guid studentId, string courseCode, int totalTasks)
     {
         var key = Key(studentId, courseCode);
-        if (_states.TryGetValue(key, out var existing) && existing.Status == "PREPARING")
+        if (_states.TryGetValue(key, out var existing) &&
+            (existing.Status == "PREPARING" || existing.Status == "READY"))
         {
             return false;
         }
@@ -67,13 +68,13 @@ public sealed class CoursePreparationTracker
         }
     }
 
-    public CoursePreparationStatusDto Get(Guid studentId, string courseCode)
+    public CoursePreparationStatus Get(Guid studentId, string courseCode)
     {
         var normalizedCode = courseCode.Trim().ToUpperInvariant();
         var key = Key(studentId, normalizedCode);
         if (!_states.TryGetValue(key, out var state))
         {
-            return new CoursePreparationStatusDto(
+            return new CoursePreparationStatus(
                 normalizedCode,
                 "READY",
                 0,
@@ -86,7 +87,7 @@ public sealed class CoursePreparationTracker
             ? (int)Math.Round(state.CompletedTasks * 100.0 / state.TotalTasks)
             : 100;
 
-        return new CoursePreparationStatusDto(
+        return new CoursePreparationStatus(
             normalizedCode,
             state.Status,
             state.CompletedTasks,

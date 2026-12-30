@@ -16,11 +16,11 @@ public sealed class CoursePreparationController(
     StudentContext studentContext) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType<CoursePreparationStatusDto>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<CoursePreparationStatusDto>> StartPreparationAsync(
-        [FromBody] StartCoursePreparationRequest request,
+    public async Task<ActionResult<CoursePreparationStatus>> StartPreparationAsync(
+        [FromBody] CoursePreparationRequest request,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.CourseCode) ||
@@ -41,7 +41,7 @@ public sealed class CoursePreparationController(
         if (tracker.TryStart(studentId, request.CourseCode, totalTasks))
         {
             var authHeader = Request.Headers.Authorization.FirstOrDefault();
-            await messageBus.PublishAsync(new PrepareCourseContentCommand(
+            await messageBus.PublishAsync(new CoursePreparationRequested(
                 studentId,
                 request.CourseCode.Trim().ToUpperInvariant(),
                 cleanConcepts,
@@ -53,9 +53,9 @@ public sealed class CoursePreparationController(
     }
 
     [HttpGet("{courseCode}")]
-    [ProducesResponseType<CoursePreparationStatusDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public ActionResult<CoursePreparationStatusDto> GetStatus(string courseCode)
+    public ActionResult<CoursePreparationStatus> GetStatus(string courseCode)
     {
         var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
         return Ok(tracker.Get(studentId, courseCode));

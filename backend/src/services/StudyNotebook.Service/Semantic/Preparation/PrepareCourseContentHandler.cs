@@ -14,7 +14,7 @@ public sealed class PrepareCourseContentHandler(
     IConfiguration configuration,
     ILogger<PrepareCourseContentHandler> logger)
 {
-    public async Task Handle(PrepareCourseContentCommand command, CancellationToken cancellationToken)
+    public async Task Handle(CoursePreparationRequested command, CancellationToken cancellationToken)
     {
         studentContext.CurrentStudentId = StudentId.From(command.StudentId);
 

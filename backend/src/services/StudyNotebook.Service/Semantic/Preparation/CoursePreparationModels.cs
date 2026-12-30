@@ -1,16 +1,16 @@
 namespace PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 
-public sealed record PrepareCourseContentCommand(
+public sealed record CoursePreparationRequested(
     Guid StudentId,
     string CourseCode,
     IReadOnlyList<string> Concepts,
     string? AuthorizationHeader);
 
-public sealed record StartCoursePreparationRequest(
+public sealed record CoursePreparationRequest(
     string CourseCode,
     IReadOnlyList<string> Concepts);
 
-public sealed record CoursePreparationStatusDto(
+public sealed record CoursePreparationStatus(
     string CourseCode,
     string Status,
     int CompletedTasks,
