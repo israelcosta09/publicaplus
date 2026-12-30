@@ -11,7 +11,7 @@ Regras obrigatórias para todo código frontend em `web/`:
   - `src/shared-kernel/`: HTTP client (`api/httpClient.ts`), auth OIDC, tokens do caderno e átomos compartilhados (`ui/atoms/`).
   - `src/modules/<service-name>/`: **1 módulo desacoplado para cada microsserviço**, cada um contendo suas **3 camadas obrigatórias**:
     1. **`entities/`**: classes/modelos que representam os objetos vindos do backend, **com comportamentos ricos** que podem inclusive envolver a UI e retornar `TSX` (com textos em pt-BR para o usuário).
-    2. **`gateways/`**: responsáveis exclusivamente pelas chamadas HTTP REST à API (via `shared-kernel`) e pela conversão das respostas em **instâncias de `entities/`**.
+    2. **`gateways/`**: responsáveis exclusivamente pelas chamadas HTTP REST à API (via `shared-kernel`) e pela conversão das respostas em **instâncias de `entities/`**. **Sem DTOs no frontend** — entradas e saídas cruas da API podem ser tipadas como `any` na borda do gateway antes de instanciar a entidade.
     3. **`ui/`**: hooks de **React Query** (`queries/` e `mutations/` que chamam os `gateways/`) e componentes organizados estritamente em **Atomic Design** (`atoms/`, `molecules/`, `organisms/`, `templates/`, `pages/`).
 
 ## 2. Estética de Caderno e Navegação Global
