@@ -25,6 +25,7 @@ import {
 } from '@modules/study-notebook/ui/queries/useNotebookPages';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
+import { GuidedExerciseWorkspace } from '@modules/study-notebook/ui/organisms/GuidedExerciseWorkspace';
 
 const COURSE_TABS = [
   { code: 'FVV', name: 'Funções de Várias Variáveis' },
@@ -541,6 +542,11 @@ export function NotebookPage() {
                 </aside>
               )}
             </div>
+          ) : activeCycleTab === 'list' ? (
+            <GuidedExerciseWorkspace
+              courseCode={selectedCourse}
+              conceptTitle={selectedConcept}
+            />
           ) : (
             <div className="rounded-xl border border-notebook-rule bg-white/90 p-6 text-center shadow-sm">
               <p className="font-handwritten text-xl font-bold text-notebook-ink">

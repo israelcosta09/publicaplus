@@ -4,8 +4,10 @@ using PublicaPlus.SharedKernel.Application.Formatters;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
+using PublicaPlus.StudyNotebook.Service.Domain.GuidedExercises;
 using PublicaPlus.StudyNotebook.Service.Domain.Notebook;
 using PublicaPlus.StudyNotebook.Service.Domain.VideoBookmarks;
+using PublicaPlus.StudyNotebook.Service.Semantic.OcrDiagnostic;
 using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
 using Scalar.AspNetCore;
 
@@ -48,6 +50,8 @@ builder.Services.AddDbContext<StudyNotebookDbContext>((serviceProvider, options)
 
 builder.Services.AddScoped<NotebookPageRepository>();
 builder.Services.AddScoped<VideoBookmarkRepository>();
+builder.Services.AddScoped<GuidedExerciseRepository>();
+builder.Services.AddSingleton<OcrDiagnosticEvaluator>();
 
 var app = builder.Build();
 
