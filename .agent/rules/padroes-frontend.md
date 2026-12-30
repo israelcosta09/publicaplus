@@ -24,5 +24,6 @@ Regras obrigatórias para todo código frontend em `web/`:
 - **Excalidraw** otimizado para tablet **Samsung Galaxy Tab S6 + S Pen** (toolbar enxuta: Caneta [botão lateral = borracha], Marca-texto, LaTeX; exportação PNG para OCR).
 - **Web Speech API** (`pt-BR`) no navegador para transcrição de áudio no Método Feynman, sempre acompanhada do `Canvas de Apoio` visível.
 
-## 4. Integração REST
+## 4. Integração REST e Testes (Apenas E2E com Playwright)
 - Respeitar o contrato REST do backend: `POST /recurso` sem `id` no body, `PUT /recurso/{id}` com `id` na rota, enviando o JWT já com claims no header `Authorization: Bearer <token>`.
+- **Sem testes de unidade no frontend:** toda validação do frontend é feita exclusivamente via **testes E2E com Playwright** conduzidos pelo agente **QA Engineer** (`.agent/workflows/qa-engineer.md`).
