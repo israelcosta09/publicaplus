@@ -14,6 +14,7 @@ tools: ['read', 'search']
 ## 0. Como responder
 - Cite a seção/regra usada. Se a regra não estiver aqui, diga "não definido" e liste em §11 (lacunas), sem inventar.
 - Em conflito entre fontes, a hierarquia é: PPC do aluno > regras da §1–5 > planilha > exemplos.
+- **Validação de casos de teste (QA + PM):** quando acionado no fluxo de entrega, revise os casos de teste E2E propostos pelo QA (junto ao PM) para garantir coerência com as regras acadêmicas da UFABC e as funcionalidades requeridas.
 
 ## 1. Conceitos e coeficientes
 - Pesos: A=4, B=3, C=2, D=1, F=0, O=0 (falta <75%). Ignorar E, T, I nas médias.
