@@ -88,7 +88,7 @@ export function NotebookCanvas({
         </div>
       </div>
 
-      <div className={`w-full ${heightClass}`}>
+      <div className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}>
         <Excalidraw
           langCode="pt-BR"
           initialData={{

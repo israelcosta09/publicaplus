@@ -20,6 +20,8 @@ import {
   Video,
 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
+import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
+import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCuratedCourses';
 import { NotebookPageEntity } from '@modules/study-notebook/entities/NotebookPageEntity';
 import {
   useCreateNotebookPage,
@@ -82,6 +84,17 @@ const DEFAULT_VIDEO_BOOKMARKS = [
   { label: 'Resumo final', seconds: 26 * 60 + 40 },
 ] as const;
 
+function extractYouTubeId(url: string): string | null {
+  if (!url) return null;
+  const watchMatch = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+  if (watchMatch) return watchMatch[1];
+  const shortMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  if (shortMatch) return shortMatch[1];
+  const embedMatch = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
+  if (embedMatch) return embedMatch[1];
+  return null;
+}
+
 function parseTimestampInput(value: string): number | null {
   const parts = value
     .trim()
@@ -103,11 +116,31 @@ function parseTimestampInput(value: string): number | null {
 }
 
 export function NotebookPage() {
-  const [selectedCourse, setSelectedCourse] = useState<CourseCode>('FVV');
+  const { data: degreePlan } = useDegreePlan();
+  const { data: curatedCourses = [] } = useCuratedCourses();
+  const dynamicCourseTabs = useMemo(() => {
+    const planned = degreePlan?.currentQuarterCourses() ?? [];
+    if (planned.length === 0) {
+      return COURSE_TABS.map((c) => ({ code: c.code as string, name: c.name as string }));
+    }
+    return planned.map((c) => ({ code: c.courseCode, name: c.courseName }));
+  }, [degreePlan]);
+
+  const [selectedCourse, setSelectedCourse] = useState<string>('FVV');
   const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
   const [selectedConcept, setSelectedConcept] = useState<string>(
     DEFAULT_CONCEPTS.FVV[0]
   );
+  const [customConcepts, setCustomConcepts] = useState<
+    Record<string, string[]>
+  >({
+    FVV: [],
+    GA: [],
+    FEMEC: [],
+    AL: [],
+  });
+  const [isAddingConcept, setIsAddingConcept] = useState(false);
+  const [newConceptName, setNewConceptName] = useState('');
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [sceneJson, setSceneJson] = useState<string>('{}');
   const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
@@ -130,11 +163,36 @@ export function NotebookPage() {
   const deleteIndexedVideoMutation = useDeleteIndexedVideo();
 
   const conceptItems = useMemo(() => {
-    const defaults = DEFAULT_CONCEPTS[selectedCourse];
+    const matchingCurated = curatedCourses
+      .filter(
+        (c) => c.courseCode.toUpperCase() === selectedCourse.toUpperCase()
+      )
+      .at(-1);
+    const curatedConceptTitles = matchingCurated
+      ? [...matchingCurated.concepts]
+          .sort((a, b) => a.orderIndex - b.orderIndex)
+          .map((c) => c.title)
+          .filter(Boolean)
+      : [];
+
+    const defaults =
+      curatedConceptTitles.length > 0
+        ? curatedConceptTitles
+        : (DEFAULT_CONCEPTS[selectedCourse as CourseCode] ?? [
+            `Fundamentos de ${selectedCourse}`,
+            `Aplicações de ${selectedCourse}`,
+          ]);
     const fromApi = savedPages.map((page) => page.conceptTitle);
-    const merged = Array.from(new Set([...defaults, ...fromApi]));
+    const custom = customConcepts[selectedCourse] ?? [];
+    const merged = Array.from(new Set([...defaults, ...fromApi, ...custom]));
     return merged;
-  }, [selectedCourse, savedPages]);
+  }, [selectedCourse, savedPages, customConcepts, curatedCourses]);
+
+  useEffect(() => {
+    if (conceptItems.length > 0 && !conceptItems.includes(selectedConcept)) {
+      setSelectedConcept(conceptItems[0]);
+    }
+  }, [conceptItems, selectedConcept]);
 
   const currentPageEntity = useMemo(() => {
     return new NotebookPageEntity({
@@ -155,6 +213,29 @@ export function NotebookPage() {
     videoUrl,
     videoTimestampSeconds,
   ]);
+
+  useEffect(() => {
+    if (
+      dynamicCourseTabs.length > 0 &&
+      !dynamicCourseTabs.some((t) => t.code === selectedCourse)
+    ) {
+      const nextCode = dynamicCourseTabs[0].code;
+      setSelectedCourse(nextCode);
+      const nextDefaults = DEFAULT_CONCEPTS[nextCode as CourseCode] ?? [
+        `Fundamentos de ${nextCode}`,
+      ];
+      setSelectedConcept(nextDefaults[0]);
+    }
+  }, [dynamicCourseTabs, selectedCourse]);
+
+  useEffect(() => {
+    if (indexedVideos.length > 0 && !activePageId) {
+      const first = indexedVideos[0];
+      setVideoUrl(first.videoUrl);
+      setVideoTitle(first.videoTitle);
+      setVideoTimestampSeconds(first.timestampSeconds);
+    }
+  }, [indexedVideos, activePageId]);
 
   useEffect(() => {
     setVideoTitle(selectedConcept);
@@ -270,7 +351,7 @@ export function NotebookPage() {
         aria-label="Matérias do Caderno"
       >
         <div className="flex flex-wrap items-center gap-2">
-          {COURSE_TABS.map((course) => {
+          {dynamicCourseTabs.map((course) => {
             const isActive = course.code === selectedCourse;
             return (
               <button
@@ -278,7 +359,8 @@ export function NotebookPage() {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => handleSelectCourse(course.code)}
+                title={course.name}
+                onClick={() => handleSelectCourse(course.code as CourseCode)}
                 className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   isActive
                     ? 'bg-notebook-ink text-white shadow-sm'
@@ -314,7 +396,7 @@ export function NotebookPage() {
       </div>
 
       {/* Workspace Integrado: Índice de Conceitos fixo à esquerda + Área do Ciclo */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         {/* Índice de Conceitos fixo à esquerda */}
         <aside
           aria-label="Índice de Conceitos"
@@ -366,23 +448,67 @@ export function NotebookPage() {
             </ul>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              const nextIndex = conceptItems.length + 1;
-              setSelectedConcept(`Conceito ${nextIndex} — ${selectedCourse}`);
-              setActivePageId(null);
-              setSaveFeedback(null);
-            }}
-            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-notebook-rule px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-notebook-paper hover:text-notebook-ink"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Novo conceito
-          </button>
+          {isAddingConcept ? (
+            <form
+              className="mt-3 space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const trimmed = newConceptName.trim();
+                if (!trimmed) return;
+                setCustomConcepts((prev) => ({
+                  ...prev,
+                  [selectedCourse]: Array.from(
+                    new Set([...(prev[selectedCourse] ?? []), trimmed])
+                  ),
+                }));
+                setSelectedConcept(trimmed);
+                setActivePageId(null);
+                setSaveFeedback(null);
+                setNewConceptName('');
+                setIsAddingConcept(false);
+              }}
+            >
+              <input
+                type="text"
+                autoFocus
+                value={newConceptName}
+                onChange={(e) => setNewConceptName(e.target.value)}
+                placeholder="Nome do novo conceito..."
+                className="w-full rounded-lg border border-notebook-accent bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:outline-none"
+              />
+              <div className="flex gap-1.5">
+                <button
+                  type="submit"
+                  className="flex-1 rounded-lg bg-notebook-accent px-2 py-1 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  Adicionar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingConcept(false);
+                    setNewConceptName('');
+                  }}
+                  className="rounded-lg border border-notebook-rule px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsAddingConcept(true)}
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-notebook-rule px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-notebook-paper hover:text-notebook-ink"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Novo conceito
+            </button>
+          )}
         </aside>
 
         {/* Área principal do Ciclo de Estudos */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* 4 abas do Ciclo de Estudos */}
           <div
             className="flex flex-wrap items-center gap-2 border-b border-notebook-rule pb-3"
@@ -424,11 +550,11 @@ export function NotebookPage() {
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
-                isVideoVisible ? 'xl:grid-cols-[1fr_320px]' : ''
+                isVideoVisible ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''
               }`}
             >
               {/* Folha Excalidraw + Blocos LaTeX */}
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 <NotebookCanvas
                   key={`${selectedCourse}-${selectedConcept}-${activePageId ?? 'new'}`}
                   title={`${selectedCourse} — ${selectedConcept}`}
@@ -508,17 +634,41 @@ export function NotebookPage() {
                     {currentPageEntity.renderTimestampBadge()}
                   </div>
 
-                  <div className="relative flex aspect-video w-full flex-col items-center justify-center rounded-lg bg-slate-900 text-white overflow-hidden">
-                    <Play
-                      className="h-10 w-10 text-white/90"
-                      aria-hidden="true"
-                    />
-                    <span className="mt-2 text-xs font-medium text-slate-200">
-                      Reproduzindo a partir de{' '}
-                      {currentPageEntity.formattedTimestamp()}
-                    </span>
-                  </div>
+                  {(() => {
+                    const ytId = extractYouTubeId(videoUrl);
+                    if (ytId) {
+                      return (
+                        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-slate-900">
+                          <iframe
+                            key={`${ytId}-${videoTimestampSeconds}`}
+                            src={`https://www.youtube.com/embed/${ytId}?start=${videoTimestampSeconds}&rel=0`}
+                            title={videoTitle || selectedConcept}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            className="h-full w-full border-0"
+                          />
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="relative flex aspect-video w-full flex-col items-center justify-center rounded-lg bg-slate-900 text-white overflow-hidden">
+                        <Play
+                          className="h-10 w-10 text-white/90"
+                          aria-hidden="true"
+                        />
+                        <span className="mt-2 text-xs font-medium text-slate-200">
+                          Reproduzindo a partir de{' '}
+                          {currentPageEntity.formattedTimestamp()}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
+                  <details className="rounded-lg border border-notebook-rule/80 bg-notebook-paper/40 p-2">
+                    <summary className="cursor-pointer text-xs font-medium text-slate-600 hover:text-notebook-ink">
+                      Trocar vídeo ou adicionar marcador manual
+                    </summary>
+                    <div className="mt-2.5 space-y-2.5">
                   <div className="space-y-1.5">
                     <label
                       htmlFor="notebook-video-title"
@@ -588,6 +738,8 @@ export function NotebookPage() {
                       ? 'Salvando marcador...'
                       : '+ Salvar marcador no minuto'}
                   </Button>
+                    </div>
+                  </details>
 
                   {bookmarkFeedback && (
                     <p

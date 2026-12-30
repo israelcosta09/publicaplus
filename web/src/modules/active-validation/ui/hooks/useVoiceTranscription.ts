@@ -48,6 +48,7 @@ export interface VoiceTranscriptionResult {
  */
 export function useVoiceTranscription(): VoiceTranscriptionResult {
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const finalTranscriptRef = useRef('');
   const [isRecording, setIsRecording] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +69,30 @@ export function useVoiceTranscription(): VoiceTranscriptionResult {
     recognition.interimResults = true;
 
     recognition.onresult = (event) => {
-      let chunk = '';
+      let newlyFinalized = '';
+      let interim = '';
+
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        chunk += event.results[i][0].transcript;
+        const result = event.results[i];
+        const text = result[0]?.transcript ?? '';
+        if (result.isFinal) {
+          newlyFinalized += text;
+        } else {
+          interim += text;
+        }
       }
-      setTranscript((prev) => (prev ? `${prev} ${chunk}`.trim() : chunk.trim()));
+
+      if (newlyFinalized.trim()) {
+        finalTranscriptRef.current = finalTranscriptRef.current
+          ? `${finalTranscriptRef.current} ${newlyFinalized.trim()}`.trim()
+          : newlyFinalized.trim();
+      }
+
+      const combined = interim.trim()
+        ? `${finalTranscriptRef.current} ${interim.trim()}`.trim()
+        : finalTranscriptRef.current;
+
+      setTranscript(combined);
     };
 
     recognition.onerror = (event) => {
@@ -95,6 +115,7 @@ export function useVoiceTranscription(): VoiceTranscriptionResult {
   }, []);
 
   const clear = useCallback(() => {
+    finalTranscriptRef.current = '';
     setTranscript('');
     setError(null);
   }, []);

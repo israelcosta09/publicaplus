@@ -29,6 +29,7 @@ import {
 import { useVoiceTranscription } from '@modules/active-validation/ui/hooks/useVoiceTranscription';
 import { useNotebookPages } from '@modules/study-notebook/ui/queries/useNotebookPages';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
+import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 
 const COURSE_OPTIONS = [
   { code: 'FVV', label: 'FVV — Funções de Várias Variáveis' },
@@ -57,6 +58,7 @@ export function FeynmanValidationPage() {
     null
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [isLatexModalOpen, setIsLatexModalOpen] = useState(false);
 
   const {
     data: notebookPages = [],
@@ -468,6 +470,17 @@ export function FeynmanValidationPage() {
                 <NotebookCanvas
                   title="Rascunho de Apoio — Feynman"
                   heightClass="h-[360px]"
+                  onOpenLatex={() => setIsLatexModalOpen(true)}
+                />
+                <LatexEditorModal
+                  isOpen={isLatexModalOpen}
+                  onClose={() => setIsLatexModalOpen(false)}
+                  onInsert={(formula) => {
+                    setExplanation((prev) =>
+                      prev.trim() ? `${prev.trim()}\n$$${formula}$$` : `$$${formula}$$`
+                    );
+                    setIsLatexModalOpen(false);
+                  }}
                 />
               </div>
             )}
