@@ -9,6 +9,8 @@ var postgres = builder.AddPostgres("postgres")
 var reviewRemindersDb = postgres.AddDatabase("review-reminders-db");
 var curriculumCatalogDb = postgres.AddDatabase("curriculum-catalog-db");
 var degreePlanningDb = postgres.AddDatabase("degree-planning-db");
+var courseCurationDb = postgres.AddDatabase("course-curation-db");
+var studyNotebookDb = postgres.AddDatabase("study-notebook-db");
 
 var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
 
@@ -98,6 +100,20 @@ var degreePlanningService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var courseCurationService = builder
+    .AddProject<Projects.PublicaPlus_CourseCuration_Service>("course-curation")
+    .WithReference(courseCurationDb)
+    .WaitFor(courseCurationDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
+var studyNotebookService = builder
+    .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
+    .WithReference(studyNotebookDb)
+    .WaitFor(studyNotebookDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
 builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WithReference(reviewRemindersService)
     .WaitFor(reviewRemindersService)
@@ -105,6 +121,10 @@ builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WaitFor(curriculumCatalogService)
     .WithReference(degreePlanningService)
     .WaitFor(degreePlanningService)
+    .WithReference(courseCurationService)
+    .WaitFor(courseCurationService)
+    .WithReference(studyNotebookService)
+    .WaitFor(studyNotebookService)
     .WaitFor(keycloak)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")

@@ -21,6 +21,8 @@
     <ProjectReference Include="..\services\ReviewReminders.Service\PublicaPlus.ReviewReminders.Service.csproj" />
     <ProjectReference Include="..\services\CurriculumCatalog.Service\PublicaPlus.CurriculumCatalog.Service.csproj" />
     <ProjectReference Include="..\services\DegreePlanning.Service\PublicaPlus.DegreePlanning.Service.csproj" />
+    <ProjectReference Include="..\services\CourseCuration.Service\PublicaPlus.CourseCuration.Service.csproj" />
+    <ProjectReference Include="..\services\StudyNotebook.Service\PublicaPlus.StudyNotebook.Service.csproj" />
   </ItemGroup>
 
 </Project>

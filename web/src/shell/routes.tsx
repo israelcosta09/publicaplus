@@ -19,10 +19,13 @@ import { NewReminderPage } from '@modules/review-reminders/ui/pages/NewReminderP
 import { EditReminderPage } from '@modules/review-reminders/ui/pages/EditReminderPage';
 import { NotebookPage } from '@modules/study-notebook/ui/pages/NotebookPage';
 import { CurriculumCatalogPage } from '@modules/curriculum-catalog/ui/pages/CurriculumCatalogPage';
-import { DegreePlanningPage } from '@modules/degree-planning/ui/pages/DegreePlanningPage';
+import { DegreeMatrixPage } from '@modules/degree-planning/ui/pages/DegreeMatrixPage';
+import { RecordGradePage } from '@modules/degree-planning/ui/pages/RecordGradePage';
+import { AdjustmentHistoryPage } from '@modules/degree-planning/ui/pages/AdjustmentHistoryPage';
 import { HomePage } from '@modules/degree-planning/ui/pages/HomePage';
 import { OnboardingPage } from '@modules/degree-planning/ui/pages/OnboardingPage';
 import { CourseCurationPage } from '@modules/course-curation/ui/pages/CourseCurationPage';
+import { NewCoursePage } from '@modules/course-curation/ui/pages/NewCoursePage';
 
 const PUBLIC_ROUTES = new Set(['/login', '/auth/callback']);
 
@@ -38,7 +41,19 @@ const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
   '/catalog': [{ label: 'Catálogo UFABC' }],
   '/curriculum': [{ label: 'Catálogo UFABC' }],
   '/planning': [{ label: 'Histórico & Integralização' }],
+  '/planning/grade': [
+    { label: 'Histórico & Integralização', to: '/planning' },
+    { label: 'Lançar Conceito' },
+  ],
+  '/planning/history': [
+    { label: 'Histórico & Integralização', to: '/planning' },
+    { label: 'Histórico de Ajustes' },
+  ],
   '/curation': [{ label: 'Nova Matéria & Listas' }],
+  '/curation/new': [
+    { label: 'Nova Matéria & Listas', to: '/curation' },
+    { label: 'Nova Matéria' },
+  ],
   '/settings': [{ label: 'Configurações e Metas' }],
 };
 
@@ -156,13 +171,31 @@ const curriculumRoute = createRoute({
 const planningRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/planning',
-  component: DegreePlanningPage,
+  component: DegreeMatrixPage,
+});
+
+const planningGradeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/planning/grade',
+  component: RecordGradePage,
+});
+
+const planningHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/planning/history',
+  component: AdjustmentHistoryPage,
 });
 
 const curationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/curation',
   component: CourseCurationPage,
+});
+
+const newCourseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/curation/new',
+  component: NewCoursePage,
 });
 
 const settingsRoute = createRoute({
@@ -183,7 +216,10 @@ const routeTree = rootRoute.addChildren([
   catalogRoute,
   curriculumRoute,
   planningRoute,
+  planningGradeRoute,
+  planningHistoryRoute,
   curationRoute,
+  newCourseRoute,
   settingsRoute,
 ]);
 
