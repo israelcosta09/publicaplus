@@ -13,10 +13,20 @@ using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
 using PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 using Scalar.AspNetCore;
 using Wolverine;
+using Wolverine.Postgresql;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseWolverine();
+var wolverineConnectionString = builder.Configuration.GetConnectionString("wolverine-messaging-db");
+builder.Host.UseWolverine(opts =>
+{
+    if (!string.IsNullOrWhiteSpace(wolverineConnectionString))
+    {
+        opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_study_notebook")
+            .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
+        opts.ListenToPostgresqlQueue("degree-plan-imported");
+    }
+});
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();

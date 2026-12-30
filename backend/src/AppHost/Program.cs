@@ -17,6 +17,7 @@ var studyNotebookDb = postgres.AddDatabase("study-notebook-db");
 var activeValidationDb = postgres.AddDatabase("active-validation-db");
 var documentManagementDb = postgres.AddDatabase("document-management-db");
 var videoIndexingDb = postgres.AddDatabase("video-indexing-db");
+var wolverineMessagingDb = postgres.AddDatabase("wolverine-messaging-db");
 
 // --- MIGRATIONS (DbUp) ---
 var reviewRemindersMigration = builder
@@ -171,6 +172,7 @@ var videoIndexingService = builder
 var studyNotebookService = builder
     .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
     .WithReference(studyNotebookDb)
+    .WithReference(wolverineMessagingDb)
     .WaitForCompletion(studyNotebookMigration)
     .WithReference(aiOrchestrationService)
     .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
@@ -182,10 +184,9 @@ var studyNotebookService = builder
 var degreePlanningService = builder
     .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
     .WithReference(degreePlanningDb)
+    .WithReference(wolverineMessagingDb)
     .WaitForCompletion(degreePlanningMigration)
     .WithReference(documentManagementService)
-    .WithReference(studyNotebookService)
-    .WithEnvironment("Services__StudyNotebook__BaseUrl", studyNotebookService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 

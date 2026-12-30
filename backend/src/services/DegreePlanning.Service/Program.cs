@@ -7,11 +7,25 @@ using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
 using PublicaPlus.SharedKernel.Application.Http;
 using PublicaPlus.SharedKernel.Application.Identity;
+using PublicaPlus.SharedKernel.Domain.Events;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
 using Scalar.AspNetCore;
+using Wolverine;
+using Wolverine.Postgresql;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var wolverineConnectionString = builder.Configuration.GetConnectionString("wolverine-messaging-db");
+builder.Host.UseWolverine(opts =>
+{
+    if (!string.IsNullOrWhiteSpace(wolverineConnectionString))
+    {
+        opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_degree_planning")
+            .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
+        opts.PublishMessage<DegreePlanImported>().ToPostgresqlQueue("degree-plan-imported");
+    }
+});
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
