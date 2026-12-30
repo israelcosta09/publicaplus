@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Excalidraw, exportToBlob } from '@excalidraw/excalidraw';
 import { Highlighter, PenTool, Sigma } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
@@ -40,6 +40,15 @@ export function NotebookCanvas({
       return [];
     }
   }, [initialSceneJson]);
+
+  useEffect(() => {
+    const api = excalidrawApiRef.current;
+    if (!api || initialElements.length === 0) return;
+    const current = api.getSceneElements?.() ?? [];
+    if (current.length === 0) {
+      api.updateScene({ elements: initialElements });
+    }
+  }, [initialElements]);
 
   const applyPenTool = () => {
     setActiveTool('pen');
