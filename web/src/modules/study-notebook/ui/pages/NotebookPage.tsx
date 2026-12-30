@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowRight,
@@ -153,6 +153,7 @@ export function NotebookPage() {
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
+  const isDirtyRef = useRef(false);
 
   const { data: savedPages = [], isLoading } = useNotebookPages(selectedCourse);
   const createPageMutation = useCreateNotebookPage();
@@ -238,6 +239,7 @@ export function NotebookPage() {
   }, [indexedVideos, activePageId]);
 
   useEffect(() => {
+    isDirtyRef.current = false;
     setVideoTitle(selectedConcept);
     setBookmarkFeedback(null);
     const matched = savedPages.find(
@@ -260,18 +262,23 @@ export function NotebookPage() {
     }
   }, [selectedConcept, savedPages]);
 
-  const handleSelectCourse = (courseCode: CourseCode) => {
+  const handleSelectCourse = (courseCode: string) => {
     setSelectedCourse(courseCode);
-    setSelectedConcept(DEFAULT_CONCEPTS[courseCode][0]);
+    const nextDefaults = DEFAULT_CONCEPTS[courseCode as CourseCode] ?? [
+      `Fundamentos de ${courseCode}`,
+    ];
+    setSelectedConcept(nextDefaults[0]);
     setSaveFeedback(null);
   };
 
   const handleInsertLatex = (formula: string) => {
+    isDirtyRef.current = true;
     setLatexBlocks((prev) => [...prev, formula]);
     setSaveFeedback(null);
   };
 
   const handleRemoveLatex = (indexToRemove: number) => {
+    isDirtyRef.current = true;
     setLatexBlocks((prev) => prev.filter((_, idx) => idx !== indexToRemove));
     setSaveFeedback(null);
   };
@@ -298,11 +305,22 @@ export function NotebookPage() {
         const created = await createPageMutation.mutateAsync(payload);
         setActivePageId(created.id);
       }
-      setSaveFeedback('Folha salva no caderno com sucesso.');
+      isDirtyRef.current = false;
+      setSaveFeedback('Salvo automaticamente');
     } catch {
-      setSaveFeedback('Não foi possível salvar a folha. Tente novamente.');
+      setSaveFeedback('Erro ao salvar automaticamente.');
     }
   };
+
+  useEffect(() => {
+    if (!isDirtyRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (isDirtyRef.current) {
+        void handleSaveSheet();
+      }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [sceneJson, latexBlocks, selectedCourse, selectedConcept]);
 
   const handleSaveVideoBookmark = async () => {
     setBookmarkFeedback(null);
@@ -383,15 +401,22 @@ export function NotebookPage() {
             {isVideoVisible ? 'Ocultar vídeo' : 'Mostrar vídeo'}
           </Button>
 
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Save}
-            disabled={isSaving}
-            onClick={handleSaveSheet}
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-notebook-rule bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-600"
           >
-            {isSaving ? 'Salvando...' : 'Salvar Folha'}
-          </Button>
+            {isSaving ? (
+              <>
+                <Save className="h-3.5 w-3.5 animate-pulse text-notebook-accent" aria-hidden="true" />
+                Salvando...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                {saveFeedback ?? 'Salvamento automático ativo'}
+              </>
+            )}
+          </span>
         </div>
       </div>
 
@@ -556,11 +581,14 @@ export function NotebookPage() {
               {/* Folha Excalidraw + Blocos LaTeX */}
               <div className="min-w-0 space-y-3">
                 <NotebookCanvas
-                  key={`${selectedCourse}-${selectedConcept}-${activePageId ?? 'new'}`}
+                  key={`${selectedCourse}-${selectedConcept}`}
                   title={`${selectedCourse} — ${selectedConcept}`}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
-                  onSceneChange={setSceneJson}
+                  onSceneChange={(nextJson) => {
+                    isDirtyRef.current = true;
+                    setSceneJson(nextJson);
+                  }}
                 />
 
                 {/* Blocos LaTeX inseridos na folha */}
