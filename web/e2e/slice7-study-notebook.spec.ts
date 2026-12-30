@@ -26,6 +26,15 @@ interface NotebookPageResponseDTO {
   videoTimestampSeconds: number;
 }
 
+interface IndexedVideoResponseDTO {
+  id: string;
+  courseCode: string;
+  conceptTitle: string;
+  videoUrl: string;
+  videoTitle: string;
+  timestampSeconds: number;
+}
+
 async function loginAndOpenNotebook(page: Page): Promise<void> {
   await page.goto('/login');
   await page
@@ -52,13 +61,26 @@ async function loginAndOpenNotebook(page: Page): Promise<void> {
       res.request().method() === 'GET' &&
       res.status() === 200
   );
+  const listVideosPromise = page.waitForResponse(
+    (res) =>
+      res.url().includes('/api/v1/videos/index') &&
+      res.request().method() === 'GET' &&
+      res.status() === 200
+  );
 
   await page.goto('/notebook');
   await page.waitForURL(/\/notebook(?:\?.*)?$/);
 
-  const listPagesResponse = await listPagesPromise;
+  const [listPagesResponse, listVideosResponse] = await Promise.all([
+    listPagesPromise,
+    listVideosPromise,
+  ]);
   expect(listPagesResponse.status()).toBe(200);
   expect(listPagesResponse.request().headers()['authorization']).toMatch(
+    /^Bearer\s+\S+\.\S+\.\S+$/
+  );
+  expect(listVideosResponse.status()).toBe(200);
+  expect(listVideosResponse.request().headers()['authorization']).toMatch(
     /^Bearer\s+\S+\.\S+\.\S+$/
   );
 }
@@ -254,5 +276,83 @@ test.describe('Slice 7 — Study Notebook Workspace (Real Keycloak + API + Postg
     await expect(
       page.locator('code', { hasText: targetFormula })
     ).toBeVisible();
+  });
+
+  test('4. indexes a video bookmark via real POST /api/v1/videos/index (VideoIndexing.Service) and persists after reload', async ({
+    page,
+  }) => {
+    // loginAndOpenNotebook asserts GET /api/v1/videos/index returns 200 with Bearer token
+    await loginAndOpenNotebook(page);
+
+    const videoPanel = page.getByRole('complementary', {
+      name: 'Painel de Videoaula',
+    });
+    await expect(videoPanel).toBeVisible();
+
+    const uniqueSuffix = Date.now();
+    const targetVideoTitle = `Aula Gradiente FVV ${uniqueSuffix}`;
+    const targetVideoUrl = `https://www.youtube.com/watch?v=fvv-index-${uniqueSuffix}`;
+    const targetTimestamp = '18:45';
+    const expectedSeconds = 18 * 60 + 45;
+
+    await page.locator('#notebook-video-title').fill(targetVideoTitle);
+    await page.locator('#notebook-video-url').fill(targetVideoUrl);
+
+    const timestampInput = page.locator('#notebook-video-timestamp');
+    await timestampInput.fill(targetTimestamp);
+    await timestampInput.blur();
+
+    const createVideoPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/v1/videos/index') &&
+        res.request().method() === 'POST'
+    );
+
+    await videoPanel
+      .getByRole('button', { name: '+ Salvar marcador no minuto' })
+      .click();
+
+    const createVideoResponse = await createVideoPromise;
+    expect(createVideoResponse.status()).toBe(201);
+    expect(createVideoResponse.request().headers()['authorization']).toMatch(
+      /^Bearer\s+\S+\.\S+\.\S+$/
+    );
+
+    const createdMarker =
+      (await createVideoResponse.json()) as IndexedVideoResponseDTO;
+    expect(createdMarker.id).toBeTruthy();
+    expect(createdMarker.courseCode).toBe('FVV');
+    expect(createdMarker.videoTitle).toBe(targetVideoTitle);
+    expect(createdMarker.videoUrl).toBe(targetVideoUrl);
+    expect(createdMarker.timestampSeconds).toBe(expectedSeconds);
+
+    await expect(
+      videoPanel.getByRole('status').filter({
+        hasText: `Marcador salvo em ${targetTimestamp}.`,
+      })
+    ).toBeVisible();
+    await expect(videoPanel.getByText(targetVideoTitle)).toBeVisible();
+
+    // Reload page and confirm persistence from PostgreSQL via VideoIndexing.Service
+    const reloadVideosPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/v1/videos/index') &&
+        res.request().method() === 'GET' &&
+        res.status() === 200
+    );
+
+    await page.reload();
+
+    const reloadVideosResponse = await reloadVideosPromise;
+    expect(reloadVideosResponse.status()).toBe(200);
+    expect(reloadVideosResponse.request().headers()['authorization']).toMatch(
+      /^Bearer\s+\S+\.\S+\.\S+$/
+    );
+
+    const reloadedVideoPanel = page.getByRole('complementary', {
+      name: 'Painel de Videoaula',
+    });
+    await expect(reloadedVideoPanel).toBeVisible();
+    await expect(reloadedVideoPanel.getByText(targetVideoTitle)).toBeVisible();
   });
 });
