@@ -1,9 +1,10 @@
 # Regras de Arquitetura e Código Frontend (React + Vite + TypeScript) — Publica+
 
-Regras obrigatórias para todo código frontend em `apps/web`:
+Regras obrigatórias para todo código frontend em `web/`:
 
 ## 1. Stack e Arquitetura Modular (1 Módulo por Microsserviço) + 3 Camadas + Atomic Design
 - **React + Vite + TypeScript** (strict mode), **TanStack Router**, **TanStack React Query**, **Tailwind CSS**, **Yarn**, **Online-first no MVP**.
+- **Contrato Único:** seguir exatamente os nomes de campos, enums e query params expostos pelo Backend/OpenAPI (rotas do app em inglês, ex.: `/reminders`, `/reminders/new`).
 - **Todo código, pastas, módulos, classes, hooks, rotas internas e tipos devem ser em inglês (`en-US`). Apenas os textos visíveis nas telas para o usuário final permanecem em português (pt-BR).**
 - **Estrutura Modular (preparada para futuros Microfrontends):**
   - `src/shell/`: rotas globais (TanStack Router), composição dos módulos e layout principal.
