@@ -138,8 +138,9 @@ public sealed class AiOrchestrator(
         var maxConcepts = Math.Clamp(request.MaxConcepts, 1, 20);
 
         var systemInstruction = """
-            Você é um especialista em curadoria acadêmica universitária brasileira.
-            Extraia os principais conceitos de aprendizagem do texto fornecido em português do Brasil (pt-BR) e responda EXCLUSIVAMENTE com um JSON válido no formato:
+            Você é um especialista em curadoria acadêmica universitária brasileira (UFABC).
+            Extraia os principais conceitos de aprendizagem do texto fornecido em português do Brasil (pt-BR), OBRIGATORIAMENTE ordenados na sequência pedagógica ideal de aprendizagem (do mais fundamental / pré-requisito até o mais avançado, seguindo a ordem cronológica da ementa do curso).
+            Responda EXCLUSIVAMENTE com um JSON válido no formato:
             {
               "concepts": [
                 {
