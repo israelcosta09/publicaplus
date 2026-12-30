@@ -29,6 +29,6 @@ Mantido pelo **Project Manager** (`.agent/workflows/project-manager.md`).
 | Prioridade | Área | Item | Detalhes |
 |---|---|---|---|
 | **Alta** | **Monitoramento / Observabilidade** | **Health Checks de serviços externos** | Implementar health checks (`/health` e `/alive`) verificando dependências externas reais de cada microsserviço (**PostgreSQL**, **Keycloak OIDC**, **S3 / BlobStorage**, **Google Gemini** e **YouTube API**), integrados ao `.NET Aspire`, OpenTelemetry e painel de disponibilidade no **Grafana**. |
-| Média | Identidade (Produção) | Configurar Identity Providers federados no Keycloak | Cadastrar `google`, `apple` e `microsoft` (Entra ID) no Keycloak de produção com `Client ID` / `Client Secret` reais (o frontend já envia `kc_idp_hint`). |
+| **Alta** | **Identidade (Produção)** | **Implementação e validação dos provedores Google, Apple e Microsoft (Entra ID)** | Configurar os 3 Identity Providers federados (`google`, `apple`, `microsoft`) no Keycloak com credenciais reais (`Client ID` / `Client Secret`) e validar o fluxo OIDC ponta a ponta (login, claims `sub`/`name`/`email`/`picture` e logout) em cada um dos 3 provedores. |
 | Média | Frontend | Code-splitting de chunks Vite | Aplicar `manualChunks` / lazy loading para `@excalidraw/excalidraw` mantendo o bundle inicial enxuto. |
 | Baixa | Segurança / Pacotes | Atualizar versões de pacotes com avisos `NU1902`/`NU1903`/`NU1904` | Revisar atualizações de `Aspire`, `Microsoft.OpenApi` e `OpenTelemetry` no `.NET 10`. |
