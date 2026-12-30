@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { videoIndexingGateway } from '@modules/study-notebook/gateways/videoIndexingGateway';
-import { guidedExerciseGateway } from '@modules/study-notebook/gateways/guidedExerciseGateway';
+import { coursePreparationGateway } from '@modules/study-notebook/gateways/coursePreparationGateway';
 import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
 import { useCatalogCourses } from '@modules/curriculum-catalog/ui/queries/useCatalogCourses';
 import type { OfferedQuarter } from '@modules/curriculum-catalog/entities/CatalogCourse';
@@ -212,15 +211,12 @@ export function NewCoursePage() {
       },
       {
         onSuccess: () => {
-          // Pre-warm AI video indexing and guided exercises for the first concepts
-          for (const concept of validConcepts.slice(0, 3)) {
-            void videoIndexingGateway
-              .listIndexedVideos(selectedCourse.code, concept.title)
-              .catch(() => undefined);
-            void guidedExerciseGateway
-              .listExercises(selectedCourse.code, concept.title)
-              .catch(() => undefined);
-          }
+          void coursePreparationGateway
+            .startPreparation(
+              selectedCourse.code,
+              validConcepts.map((c) => c.title)
+            )
+            .catch(() => undefined);
           navigate({ to: '/notebook' });
         },
         onError: () => {

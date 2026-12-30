@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
+import { useCoursePreparationStatus } from '@modules/study-notebook/ui/queries/useCoursePreparation';
 import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCuratedCourses';
 import { NotebookPageEntity } from '@modules/study-notebook/entities/NotebookPageEntity';
 import {
@@ -183,6 +184,7 @@ export function NotebookPage() {
   const updatePageMutation = useUpdateNotebookPage();
   const { data: indexedVideos = [], isLoading: isLoadingIndexedVideos } =
     useIndexedVideos(selectedCourse, selectedConcept);
+  const { data: preparationStatus } = useCoursePreparationStatus(selectedCourse);
   const createIndexedVideoMutation = useCreateIndexedVideo();
   const deleteIndexedVideoMutation = useDeleteIndexedVideo();
 
@@ -585,6 +587,27 @@ export function NotebookPage() {
               );
             })}
           </div>
+
+          {preparationStatus?.status === 'PREPARING' && (
+            <div
+              role="status"
+              className="rounded-xl border border-sky-200 bg-sky-50/90 p-3.5 shadow-xs space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-900">
+                <span>
+                  Preparando conteúdos de {selectedCourse} com IA ({preparationStatus.completedTasks}/
+                  {preparationStatus.totalTasks}) — {preparationStatus.currentStep}
+                </span>
+                <span>{preparationStatus.percentage}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-sky-200">
+                <div
+                  className="h-full rounded-full bg-notebook-accent transition-all duration-500"
+                  style={{ width: `${preparationStatus.percentage}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {saveFeedback && (
             <div
