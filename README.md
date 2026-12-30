@@ -52,7 +52,16 @@ Os serviços **não** aplicam migrations automaticamente no startup. Execute o m
 dotnet run --project backend/src/services/ReviewReminders.DbUp -- "Host=localhost;Port=5432;Database=review_reminders;Username=postgres;Password=postgres"
 ```
 
-### 3. Subir a Stack de Observabilidade (Grafana + Alloy + Loki + Mimir + Tempo)
+### 3. Subir o Keycloak (Identity Broker OIDC) via Docker Compose
+Se quiser rodar o Keycloak isolado (sem o Aspire), use o compose dedicado que já importa automaticamente o realm `publicaplus` (`infra/identity/keycloak/realm-publicaplus.json`):
+```bash
+docker compose -f infra/identity/docker-compose.identity.yml up -d
+```
+- **Console Admin:** `http://localhost:8080` (`admin` / `admin`)
+- **Discovery OIDC:** `http://localhost:8080/realms/publicaplus/.well-known/openid-configuration`
+- **Usuários de teste já importados:** `student.a@ufabc.edu.br` e `student.b@ufabc.edu.br` (senha `PublicaPlus123!`)
+
+### 4. Subir a Stack de Observabilidade (Grafana + Alloy + Loki + Mimir + Tempo)
 ```bash
 docker compose -f infra/observability/docker-compose.observability.yml up -d
 ```
