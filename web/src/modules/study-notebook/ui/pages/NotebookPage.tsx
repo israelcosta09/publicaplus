@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import {
+  ArrowRight,
   BookOpen,
   Bookmark,
   Brain,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Eye,
   EyeOff,
@@ -700,14 +703,69 @@ export function NotebookPage() {
               courseCode={selectedCourse}
               conceptTitle={selectedConcept}
             />
+          ) : activeCycleTab === 'feynman' ? (
+            <div className="rounded-xl border border-notebook-rule bg-white/90 p-6 shadow-sm space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-notebook-accent/10 text-notebook-accent">
+                  <Brain className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-notebook-ink">
+                    Validação Ativa (Método Feynman)
+                  </h3>
+                  <p className="text-sm text-notebook-graphite">
+                    Explique <strong>{selectedConcept}</strong> ({selectedCourse}) com
+                    suas próprias palavras por voz ou texto com apoio do canvas para
+                    identificar lacunas conceituais e consolidar o aprendizado.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to="/feynman"
+                  className="inline-flex items-center gap-2 rounded-xl bg-notebook-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <span>Abrir Validação Ativa (Feynman) →</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           ) : (
-            <div className="rounded-xl border border-notebook-rule bg-white/90 p-6 text-center shadow-sm">
-              <p className="font-handwritten text-xl font-bold text-notebook-ink">
-                {STUDY_CYCLE_TABS.find((t) => t.id === activeCycleTab)?.label}
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                Conceito ativo: <strong>{selectedConcept}</strong> ({selectedCourse})
-              </p>
+            <div className="rounded-xl border border-notebook-rule bg-white/90 p-6 shadow-sm space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-notebook-accent/10 text-notebook-accent">
+                  <Network className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-notebook-ink">
+                    Mapa Mental da Disciplina &amp; Revisão de Prova
+                  </h3>
+                  <p className="text-sm text-notebook-graphite">
+                    Visualize a conexão de <strong>{selectedConcept}</strong> (
+                    {selectedCourse}) com os demais conceitos da disciplina, acompanhe
+                    lacunas e revise antes da prova.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to="/mindmap"
+                  className="inline-flex items-center gap-2 rounded-xl bg-notebook-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <span>Abrir Mapa Mental da Disciplina →</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+
+                <Link
+                  to="/exam-review"
+                  className="inline-flex items-center gap-2 rounded-xl border border-notebook-rule bg-white px-4 py-2.5 text-sm font-semibold text-notebook-ink transition-colors hover:bg-notebook-paper"
+                >
+                  <ClipboardCheck className="h-4 w-4 text-notebook-accent" aria-hidden="true" />
+                  <span>Modo Revisão de Prova</span>
+                </Link>
+              </div>
             </div>
           )}
         </div>

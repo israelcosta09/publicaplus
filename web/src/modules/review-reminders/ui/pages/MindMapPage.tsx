@@ -1,8 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
+  Brain,
   CheckCircle2,
   Clock,
   GitBranch,
@@ -428,14 +430,30 @@ export function MindMapPage() {
                               ))}
                             </div>
 
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              icon={Trash2}
-                              aria-label={`Remover conceito ${node.conceptTitle}`}
-                              disabled={deleteMutation.isPending}
-                              onClick={() => deleteMutation.mutate(node.id)}
-                            />
+                            <div className="flex items-center gap-1.5">
+                              <Link
+                                to="/feynman"
+                                className="inline-flex items-center gap-1 rounded-md border border-notebook-rule bg-notebook-paper/60 px-2 py-1 text-[11px] font-medium text-notebook-ink transition-colors hover:border-notebook-accent hover:text-notebook-accent"
+                              >
+                                <Brain className="h-3 w-3" aria-hidden="true" />
+                                <span>Feynman</span>
+                              </Link>
+                              <Link
+                                to="/notebook"
+                                className="inline-flex items-center gap-1 rounded-md border border-notebook-rule bg-notebook-paper/60 px-2 py-1 text-[11px] font-medium text-notebook-ink transition-colors hover:border-notebook-accent hover:text-notebook-accent"
+                              >
+                                <BookOpen className="h-3 w-3" aria-hidden="true" />
+                                <span>Caderno</span>
+                              </Link>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon={Trash2}
+                                aria-label={`Remover conceito ${node.conceptTitle}`}
+                                disabled={deleteMutation.isPending}
+                                onClick={() => deleteMutation.mutate(node.id)}
+                              />
+                            </div>
                           </div>
                         </article>
                       );

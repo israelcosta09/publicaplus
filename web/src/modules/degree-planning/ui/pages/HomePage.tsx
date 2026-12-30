@@ -52,7 +52,7 @@ export function HomePage() {
 
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
             <Link
-              to="/curation"
+              to="/curation/new"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function HomePage() {
         </div>
 
         <Link
-          to="/curation"
+          to="/curation/new"
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />

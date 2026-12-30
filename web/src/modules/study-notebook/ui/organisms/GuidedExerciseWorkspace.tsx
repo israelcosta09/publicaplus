@@ -1,6 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from '@tanstack/react-router';
 import {
   AlertCircle,
+  Brain,
   Camera,
   CheckCircle2,
   FileText,
@@ -480,6 +482,19 @@ export function GuidedExerciseWorkspace({
                       <p className="mt-1 text-xs text-notebook-ink">
                         {selectedExercise.diagnosticFeedback.nextStep}
                       </p>
+                    </div>
+                  )}
+
+                  {(selectedExercise.diagnosticFeedback.gaps.length > 0 ||
+                    selectedExercise.masteryStatus === 'PARTIAL') && (
+                    <div className="pt-1">
+                      <Link
+                        to="/feynman"
+                        className="inline-flex items-center gap-2 rounded-lg bg-notebook-accent px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                      >
+                        <Brain className="h-4 w-4" aria-hidden="true" />
+                        <span>Validar conceito no Método Feynman →</span>
+                      </Link>
                     </div>
                   )}
                 </div>

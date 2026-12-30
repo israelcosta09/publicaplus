@@ -1,10 +1,13 @@
 import {
   Bell,
   BookOpen,
+  Brain,
+  ClipboardCheck,
   GraduationCap,
   History,
   Home,
   LogOut,
+  Network,
   PlusCircle,
   Settings,
   X,
@@ -23,7 +26,10 @@ const NAVIGATION_ITEMS = [
   { label: 'Histórico', to: '/planning', icon: History },
   { label: 'Lembretes', to: '/reminders', icon: Bell },
   { label: 'Caderno', to: '/notebook', icon: BookOpen },
-  { label: 'Nova Matéria', to: '/curation', icon: PlusCircle },
+  { label: 'Validação Ativa (Feynman)', to: '/feynman', icon: Brain },
+  { label: 'Mapa Mental', to: '/mindmap', icon: Network },
+  { label: 'Revisão de Prova', to: '/exam-review', icon: ClipboardCheck },
+  { label: 'Nova Matéria', to: '/curation/new', icon: PlusCircle },
   { label: 'Configurações e Metas', to: '/settings', icon: Settings },
 ] as const;
 

@@ -1,4 +1,12 @@
-import { Award, GraduationCap, LogOut, ShieldCheck, Target } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import {
+  Award,
+  FileUp,
+  GraduationCap,
+  LogOut,
+  ShieldCheck,
+  Target,
+} from 'lucide-react';
 import { useAuth } from '@shared/auth/authContext';
 import { StudentProfile } from '@modules/identity/entities/StudentProfile';
 
@@ -78,11 +86,21 @@ export function SettingsPage() {
 
       {/* Vínculo UFABC e Metas de Integralização */}
       <section className="rounded-2xl border border-notebook-rule bg-white/80 p-6 shadow-xs">
-        <div className="mb-5 flex items-center gap-2">
-          <GraduationCap className="h-5 w-5 text-notebook-accent" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-notebook-ink">
-            Vínculo UFABC e Metas de Integralização
-          </h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <GraduationCap className="h-5 w-5 text-notebook-accent" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-notebook-ink">
+              Vínculo UFABC e Metas de Integralização
+            </h2>
+          </div>
+
+          <Link
+            to="/onboarding"
+            className="inline-flex items-center gap-2 rounded-xl border border-notebook-rule bg-notebook-paper/70 px-4 py-2 text-sm font-semibold text-notebook-ink transition-colors hover:border-notebook-accent hover:bg-notebook-paper"
+          >
+            <FileUp className="h-4 w-4 text-notebook-accent" aria-hidden="true" />
+            <span>Atualizar Histórico SIGAA</span>
+          </Link>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
