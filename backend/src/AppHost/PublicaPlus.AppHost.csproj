@@ -1,32 +1,43 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="9.2.1" />
+	<Sdk Name="Aspire.AppHost.Sdk" Version="9.2.1" />
 
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsAspireHost>true</IsAspireHost>
-    <RootNamespace>PublicaPlus.AppHost</RootNamespace>
-  </PropertyGroup>
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsAspireHost>true</IsAspireHost>
+		<RootNamespace>PublicaPlus.AppHost</RootNamespace>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="9.2.1" />
-    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="9.2.1" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Aspire.Hosting.AppHost" Version="9.2.1" />
+		<PackageReference Include="Aspire.Hosting.PostgreSQL" Version="9.2.1" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Gateway\PublicaPlus.Gateway.csproj" />
-    <ProjectReference Include="..\services\ReviewReminders.Service\PublicaPlus.ReviewReminders.Service.csproj" />
-    <ProjectReference Include="..\services\CurriculumCatalog.Service\PublicaPlus.CurriculumCatalog.Service.csproj" />
-    <ProjectReference Include="..\services\DegreePlanning.Service\PublicaPlus.DegreePlanning.Service.csproj" />
-    <ProjectReference Include="..\services\CourseCuration.Service\PublicaPlus.CourseCuration.Service.csproj" />
-    <ProjectReference Include="..\services\StudyNotebook.Service\PublicaPlus.StudyNotebook.Service.csproj" />
-    <ProjectReference Include="..\services\ActiveValidation.Service\PublicaPlus.ActiveValidation.Service.csproj" />
-    <ProjectReference Include="..\services\AiOrchestration.Service\PublicaPlus.AiOrchestration.Service.csproj" />
-    <ProjectReference Include="..\services\DocumentManagement.Service\PublicaPlus.DocumentManagement.Service.csproj" />
-    <ProjectReference Include="..\services\VideoIndexing.Service\PublicaPlus.VideoIndexing.Service.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Gateway\PublicaPlus.Gateway.csproj" />
+		<ProjectReference Include="..\services\ReviewReminders.Service\PublicaPlus.ReviewReminders.Service.csproj" />
+		<ProjectReference Include="..\services\CurriculumCatalog.Service\PublicaPlus.CurriculumCatalog.Service.csproj" />
+		<ProjectReference Include="..\services\DegreePlanning.Service\PublicaPlus.DegreePlanning.Service.csproj" />
+		<ProjectReference Include="..\services\CourseCuration.Service\PublicaPlus.CourseCuration.Service.csproj" />
+		<ProjectReference Include="..\services\StudyNotebook.Service\PublicaPlus.StudyNotebook.Service.csproj" />
+		<ProjectReference Include="..\services\ActiveValidation.Service\PublicaPlus.ActiveValidation.Service.csproj" />
+		<ProjectReference Include="..\services\AiOrchestration.Service\PublicaPlus.AiOrchestration.Service.csproj" />
+		<ProjectReference Include="..\services\DocumentManagement.Service\PublicaPlus.DocumentManagement.Service.csproj" />
+		<ProjectReference Include="..\services\VideoIndexing.Service\PublicaPlus.VideoIndexing.Service.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\services\ReviewReminders.DbUp\PublicaPlus.ReviewReminders.DbUp.csproj" />
+		<ProjectReference Include="..\services\CurriculumCatalog.DbUp\PublicaPlus.CurriculumCatalog.DbUp.csproj" />
+		<ProjectReference Include="..\services\DegreePlanning.DbUp\PublicaPlus.DegreePlanning.DbUp.csproj" />
+		<ProjectReference Include="..\services\CourseCuration.DbUp\PublicaPlus.CourseCuration.DbUp.csproj" />
+		<ProjectReference Include="..\services\StudyNotebook.DbUp\PublicaPlus.StudyNotebook.DbUp.csproj" />
+		<ProjectReference Include="..\services\ActiveValidation.DbUp\PublicaPlus.ActiveValidation.DbUp.csproj" />
+		<ProjectReference Include="..\services\DocumentManagement.DbUp\PublicaPlus.DocumentManagement.DbUp.csproj" />
+		<ProjectReference Include="..\services\VideoIndexing.DbUp\PublicaPlus.VideoIndexing.DbUp.csproj" />
+	</ItemGroup>
 
 </Project>

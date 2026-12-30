@@ -3,7 +3,10 @@ var builder = DistributedApplication.CreateBuilder(args);
 var rootDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."));
 var observabilityDirectory = Path.Combine(rootDirectory, "infra", "observability");
 
-var postgres = builder.AddPostgres("postgres")
+var postgres = builder.AddPostgres(
+    "postgres",
+    userName: builder.AddParameter("postgres-user"),
+    password: builder.AddParameter("postgres-password", secret: true))
     .WithDataVolume("publicaplus-postgres-data");
 
 var reviewRemindersDb = postgres.AddDatabase("review-reminders-db");
@@ -15,17 +18,61 @@ var activeValidationDb = postgres.AddDatabase("active-validation-db");
 var documentManagementDb = postgres.AddDatabase("document-management-db");
 var videoIndexingDb = postgres.AddDatabase("video-indexing-db");
 
+// --- MIGRATIONS (DbUp) ---
+var reviewRemindersMigration = builder
+    .AddProject<Projects.PublicaPlus_ReviewReminders_DbUp>("review-reminders-migration")
+    .WithReference(reviewRemindersDb)
+    .WaitFor(reviewRemindersDb);
+
+var curriculumCatalogMigration = builder
+    .AddProject<Projects.PublicaPlus_CurriculumCatalog_DbUp>("curriculum-catalog-migration")
+    .WithReference(curriculumCatalogDb)
+    .WaitFor(curriculumCatalogDb);
+
+var degreePlanningMigration = builder
+    .AddProject<Projects.PublicaPlus_DegreePlanning_DbUp>("degree-planning-migration")
+    .WithReference(degreePlanningDb)
+    .WaitFor(degreePlanningDb);
+
+var courseCurationMigration = builder
+    .AddProject<Projects.PublicaPlus_CourseCuration_DbUp>("course-curation-migration")
+    .WithReference(courseCurationDb)
+    .WaitFor(courseCurationDb);
+
+var studyNotebookMigration = builder
+    .AddProject<Projects.PublicaPlus_StudyNotebook_DbUp>("study-notebook-migration")
+    .WithReference(studyNotebookDb)
+    .WaitFor(studyNotebookDb);
+
+var activeValidationMigration = builder
+    .AddProject<Projects.PublicaPlus_ActiveValidation_DbUp>("active-validation-migration")
+    .WithReference(activeValidationDb)
+    .WaitFor(activeValidationDb);
+
+var documentManagementMigration = builder
+    .AddProject<Projects.PublicaPlus_DocumentManagement_DbUp>("document-management-migration")
+    .WithReference(documentManagementDb)
+    .WaitFor(documentManagementDb);
+
+var videoIndexingMigration = builder
+    .AddProject<Projects.PublicaPlus_VideoIndexing_DbUp>("video-indexing-migration")
+    .WithReference(videoIndexingDb)
+    .WaitFor(videoIndexingDb);
+
 var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
 
 var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.1")
     .WithEnvironment("KEYCLOAK_ADMIN", "admin")
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin")
+    .WithEnvironment("KC_HOSTNAME", "http://192.168.0.14:8080")
+    .WithEnvironment("KC_HOSTNAME_STRICT", "false")
+    .WithEnvironment("KC_HTTP_ENABLED", "true")
     .WithBindMount(
         Path.Combine(identityDirectory, "keycloak", "realm-publicaplus.json"),
         "/opt/keycloak/data/import/realm-publicaplus.json",
         isReadOnly: true)
     .WithArgs("start-dev", "--import-realm")
-    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http");
+    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http", isProxied: false);
 
 var loki = builder.AddContainer("loki", "grafana/loki", "3.4.2")
     .WithBindMount(
@@ -82,17 +129,18 @@ var grafana = builder.AddContainer("grafana", "grafana/grafana", "11.5.2")
     .WaitFor(mimir)
     .WaitFor(tempo);
 
+// --- SERVICES ---
 var reviewRemindersService = builder
     .AddProject<Projects.PublicaPlus_ReviewReminders_Service>("review-reminders")
     .WithReference(reviewRemindersDb)
-    .WaitFor(reviewRemindersDb)
+    .WaitForCompletion(reviewRemindersMigration)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
 var curriculumCatalogService = builder
     .AddProject<Projects.PublicaPlus_CurriculumCatalog_Service>("curriculum-catalog")
     .WithReference(curriculumCatalogDb)
-    .WaitFor(curriculumCatalogDb)
+    .WaitForCompletion(curriculumCatalogMigration)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -104,21 +152,21 @@ var aiOrchestrationService = builder
 var documentManagementService = builder
     .AddProject<Projects.PublicaPlus_DocumentManagement_Service>("document-management")
     .WithReference(documentManagementDb)
-    .WaitFor(documentManagementDb)
+    .WaitForCompletion(documentManagementMigration)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
 var videoIndexingService = builder
     .AddProject<Projects.PublicaPlus_VideoIndexing_Service>("video-indexing")
     .WithReference(videoIndexingDb)
-    .WaitFor(videoIndexingDb)
+    .WaitForCompletion(videoIndexingMigration)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
 var degreePlanningService = builder
     .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
     .WithReference(degreePlanningDb)
-    .WaitFor(degreePlanningDb)
+    .WaitForCompletion(degreePlanningMigration)
     .WithReference(documentManagementService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
@@ -126,7 +174,7 @@ var degreePlanningService = builder
 var courseCurationService = builder
     .AddProject<Projects.PublicaPlus_CourseCuration_Service>("course-curation")
     .WithReference(courseCurationDb)
-    .WaitFor(courseCurationDb)
+    .WaitForCompletion(courseCurationMigration)
     .WithReference(aiOrchestrationService)
     .WithReference(documentManagementService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
@@ -135,7 +183,7 @@ var courseCurationService = builder
 var studyNotebookService = builder
     .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
     .WithReference(studyNotebookDb)
-    .WaitFor(studyNotebookDb)
+    .WaitForCompletion(studyNotebookMigration)
     .WithReference(aiOrchestrationService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
@@ -143,11 +191,12 @@ var studyNotebookService = builder
 var activeValidationService = builder
     .AddProject<Projects.PublicaPlus_ActiveValidation_Service>("active-validation")
     .WithReference(activeValidationDb)
-    .WaitFor(activeValidationDb)
+    .WaitForCompletion(activeValidationMigration)
     .WithReference(aiOrchestrationService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+// --- GATEWAY ---
 builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WithReference(reviewRemindersService)
     .WaitFor(reviewRemindersService)
