@@ -107,4 +107,51 @@ public sealed class CoursePreparationController(
         var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
         return Ok(tracker.Get(studentId, courseCode));
     }
+
+    [HttpGet("{courseCode}/stream")]
+    public async Task StreamStatusAsync(string courseCode, CancellationToken cancellationToken)
+    {
+        var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
+
+        Response.Headers.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-cache";
+        Response.Headers.Connection = "keep-alive";
+
+        var jsonOptions = new System.Text.Json.JsonSerializerOptions
+        {
+            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+        };
+
+        var initial = tracker.Get(studentId, courseCode);
+        await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(initial, jsonOptions)}\n\n", cancellationToken);
+        await Response.Body.FlushAsync(cancellationToken);
+
+        if (initial.Status is "READY" or "FAILED")
+        {
+            return;
+        }
+
+        var (subId, reader) = tracker.Subscribe(studentId, courseCode);
+        try
+        {
+            await foreach (var update in reader.ReadAllAsync(cancellationToken))
+            {
+                await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(update, jsonOptions)}\n\n", cancellationToken);
+                await Response.Body.FlushAsync(cancellationToken);
+
+                if (update.Status is "READY" or "FAILED")
+                {
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Client disconnected
+        }
+        finally
+        {
+            tracker.Unsubscribe(studentId, courseCode, subId);
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 
 namespace PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 
@@ -13,9 +14,42 @@ public sealed class CoursePreparationTracker
     }
 
     private readonly ConcurrentDictionary<string, ProgressState> _states = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, Channel<CoursePreparationStatus>>> _subscribers = new(StringComparer.OrdinalIgnoreCase);
 
     private static string Key(Guid studentId, string courseCode) =>
         $"{studentId:N}:{courseCode.Trim().ToUpperInvariant()}";
+
+    public (Guid SubscriptionId, ChannelReader<CoursePreparationStatus> Reader) Subscribe(Guid studentId, string courseCode)
+    {
+        var key = Key(studentId, courseCode);
+        var subId = Guid.NewGuid();
+        var channel = Channel.CreateUnbounded<CoursePreparationStatus>();
+        var bucket = _subscribers.GetOrAdd(key, _ => new ConcurrentDictionary<Guid, Channel<CoursePreparationStatus>>());
+        bucket[subId] = channel;
+        return (subId, channel.Reader);
+    }
+
+    public void Unsubscribe(Guid studentId, string courseCode, Guid subscriptionId)
+    {
+        var key = Key(studentId, courseCode);
+        if (_subscribers.TryGetValue(key, out var bucket) && bucket.TryRemove(subscriptionId, out var channel))
+        {
+            channel.Writer.TryComplete();
+        }
+    }
+
+    private void Broadcast(Guid studentId, string courseCode)
+    {
+        var key = Key(studentId, courseCode);
+        if (_subscribers.TryGetValue(key, out var bucket) && !bucket.IsEmpty)
+        {
+            var snapshot = Get(studentId, courseCode);
+            foreach (var ch in bucket.Values)
+            {
+                ch.Writer.TryWrite(snapshot);
+            }
+        }
+    }
 
     public bool TryStart(Guid studentId, string courseCode, int totalTasks)
     {
@@ -34,6 +68,7 @@ public sealed class CoursePreparationTracker
             CurrentStep = "Iniciando preparação com IA..."
         };
 
+        Broadcast(studentId, courseCode);
         return true;
     }
 
@@ -44,6 +79,7 @@ public sealed class CoursePreparationTracker
         {
             state.CompletedTasks = Math.Min(state.TotalTasks, state.CompletedTasks + 1);
             state.CurrentStep = currentStep;
+            Broadcast(studentId, courseCode);
         }
     }
 
@@ -55,6 +91,7 @@ public sealed class CoursePreparationTracker
             state.CompletedTasks = state.TotalTasks;
             state.Status = "READY";
             state.CurrentStep = "Conteúdo pronto!";
+            Broadcast(studentId, courseCode);
         }
     }
 
@@ -65,6 +102,7 @@ public sealed class CoursePreparationTracker
         {
             state.Status = "FAILED";
             state.CurrentStep = reason;
+            Broadcast(studentId, courseCode);
         }
     }
 
