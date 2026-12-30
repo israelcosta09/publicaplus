@@ -252,9 +252,13 @@ export function NotebookPage() {
   };
 
   const handleSaveSheet = async () => {
+    if (!selectedCourse.trim() || !selectedConcept.trim()) {
+      return;
+    }
+
     const payload = {
-      courseCode: selectedCourse,
-      conceptTitle: selectedConcept,
+      courseCode: selectedCourse.trim(),
+      conceptTitle: selectedConcept.trim(),
       sceneJson,
       latexBlocksJson: JSON.stringify(latexBlocks),
       videoUrl: videoUrl.trim() || undefined,
@@ -280,9 +284,11 @@ export function NotebookPage() {
   };
 
   useEffect(() => {
-    if (!isDirtyRef.current) return;
+    if (!isDirtyRef.current || !selectedCourse.trim() || !selectedConcept.trim()) {
+      return;
+    }
     const timer = window.setTimeout(() => {
-      if (isDirtyRef.current) {
+      if (isDirtyRef.current && selectedCourse.trim() && selectedConcept.trim()) {
         void handleSaveSheet();
       }
     }, 1200);
