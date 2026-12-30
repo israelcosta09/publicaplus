@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\services\ReviewReminders.DbUp\PublicaPlus.ReviewReminders.DbUp.csproj" />
     <ProjectReference Include="..\..\src\services\ReviewReminders.Service\PublicaPlus.ReviewReminders.Service.csproj" />
     <ProjectReference Include="..\..\src\SharedKernel\PublicaPlus.SharedKernel.csproj" />
   </ItemGroup>

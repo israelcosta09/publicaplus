@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\services\DegreePlanning.DbUp\PublicaPlus.DegreePlanning.DbUp.csproj" />
     <ProjectReference Include="..\..\src\services\DegreePlanning.Service\PublicaPlus.DegreePlanning.Service.csproj" />
     <ProjectReference Include="..\..\src\SharedKernel\PublicaPlus.SharedKernel.csproj" />
   </ItemGroup>

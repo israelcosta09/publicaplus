@@ -1,4 +1,7 @@
+using System.Reflection;
+using DbUp;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 using PublicaPlus.ReviewReminders.Service.Syntactic.Persistence;
 using PublicaPlus.SharedKernel.Application.Identity;
@@ -9,44 +12,60 @@ using Xunit;
 
 namespace PublicaPlus.ReviewReminders.Tests.Integration;
 
-public sealed class ReminderRepositoryTests
+public sealed class ReminderRepositoryTests : IAsyncLifetime
 {
-    [Fact]
-    public async Task Repository_ShouldEnforceRowLevelSecurityByStudentId()
+    private PostgreSqlContainer _container = null!;
+    private string _appConnectionString = null!;
+
+    public async Task InitializeAsync()
     {
-        await using var container = new PostgreSqlBuilder()
+        _container = new PostgreSqlBuilder()
             .WithImage("postgres:17-alpine")
             .WithDatabase("review_reminders_test")
             .WithUsername("postgres")
             .WithPassword("postgres")
             .Build();
 
-        await container.StartAsync();
+        await _container.StartAsync();
 
+        var dbUpAssembly = Assembly.Load("PublicaPlus.ReviewReminders.DbUp");
+        var upgrader = DeployChanges.To
+            .PostgresqlDatabase(_container.GetConnectionString())
+            .WithScriptsEmbeddedInAssembly(dbUpAssembly)
+            .Build();
+
+        var upgradeResult = upgrader.PerformUpgrade();
+        Assert.True(upgradeResult.Successful, upgradeResult.Error?.ToString());
+
+        var builder = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Username = "publicaplus_app",
+            Password = "publicaplus_app"
+        };
+        _appConnectionString = builder.ConnectionString;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _container.DisposeAsync();
+    }
+
+    private ReviewRemindersDbContext CreateDbContext(StudentId studentId)
+    {
+        var studentContext = new StudentContext { CurrentStudentId = studentId };
+        var options = new DbContextOptionsBuilder<ReviewRemindersDbContext>()
+            .UseNpgsql(_appConnectionString)
+            .AddInterceptors(new PostgresRlsConnectionInterceptor(studentContext))
+            .Options;
+
+        return new ReviewRemindersDbContext(options);
+    }
+
+    [Fact]
+    public async Task Repository_ShouldEnforceRowLevelSecurityByStudentId()
+    {
         var ownerStudentId = StudentId.New();
         var otherStudentId = StudentId.New();
-
-        var setupOptions = new DbContextOptionsBuilder<ReviewRemindersDbContext>()
-            .UseNpgsql(container.GetConnectionString())
-            .Options;
-
-        await using (var setupContext = new ReviewRemindersDbContext(setupOptions))
-        {
-            await setupContext.Database.EnsureCreatedAsync();
-            await setupContext.Database.ExecuteSqlRawAsync("""
-                ALTER TABLE reminders ENABLE ROW LEVEL SECURITY;
-                ALTER TABLE reminders FORCE ROW LEVEL SECURITY;
-                CREATE POLICY reminders_student_isolation ON reminders
-                    USING (student_id = current_setting('app.current_student_id', true)::uuid)
-                    WITH CHECK (student_id = current_setting('app.current_student_id', true)::uuid);
-                """);
-        }
-
-        var ownerContext = new StudentContext { CurrentStudentId = ownerStudentId };
-        var ownerOptions = new DbContextOptionsBuilder<ReviewRemindersDbContext>()
-            .UseNpgsql(container.GetConnectionString())
-            .AddInterceptors(new PostgresRlsConnectionInterceptor(ownerContext))
-            .Options;
 
         var reminder = new Reminder(
             ReminderId.New(),
@@ -62,7 +81,7 @@ public sealed class ReminderRepositoryTests
 
         reminder.Launch();
 
-        await using (var ownerDbContext = new ReviewRemindersDbContext(ownerOptions))
+        await using (var ownerDbContext = CreateDbContext(ownerStudentId))
         {
             var ownerRepository = new ReminderRepository(ownerDbContext);
             await ownerRepository.AddAsync(reminder);
@@ -77,13 +96,7 @@ public sealed class ReminderRepositoryTests
             Assert.Single(ownerList);
         }
 
-        var otherContext = new StudentContext { CurrentStudentId = otherStudentId };
-        var otherOptions = new DbContextOptionsBuilder<ReviewRemindersDbContext>()
-            .UseNpgsql(container.GetConnectionString())
-            .AddInterceptors(new PostgresRlsConnectionInterceptor(otherContext))
-            .Options;
-
-        await using (var otherDbContext = new ReviewRemindersDbContext(otherOptions))
+        await using (var otherDbContext = CreateDbContext(otherStudentId))
         {
             var otherRepository = new ReminderRepository(otherDbContext);
             var retrievedByOther = await otherRepository.GetByIdAsync(reminder.Id);

@@ -1,25 +1,61 @@
+using System.Reflection;
 using System.Security.Claims;
 using System.Text;
+using DbUp;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 using PublicaPlus.DocumentManagement.Service.Application.Controllers;
 using PublicaPlus.DocumentManagement.Service.Domain.Documents;
 using PublicaPlus.DocumentManagement.Service.Semantic.Storage;
 using PublicaPlus.DocumentManagement.Service.Syntactic.Persistence;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
+using PublicaPlus.SharedKernel.Syntactic.Persistence;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace PublicaPlus.DocumentManagement.Tests.Integration;
 
-public sealed class DocumentsControllerTests : IDisposable
+public sealed class DocumentsControllerTests : IAsyncLifetime
 {
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), $"publicaplus-doc-ctrl-{Guid.NewGuid():N}");
 
-    public void Dispose()
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:17-alpine")
+        .WithDatabase("document_management_ctrl_test")
+        .WithUsername("postgres")
+        .WithPassword("postgres")
+        .Build();
+
+    private string _appConnectionString = string.Empty;
+
+    public async Task InitializeAsync()
     {
+        await _container.StartAsync();
+
+        var upgrader = DeployChanges.To
+            .PostgresqlDatabase(_container.GetConnectionString())
+            .WithScriptsEmbeddedInAssembly(Assembly.Load("PublicaPlus.DocumentManagement.DbUp"))
+            .LogToConsole()
+            .Build();
+
+        var result = upgrader.PerformUpgrade();
+        Assert.True(result.Successful, result.Error?.ToString());
+
+        var builder = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Username = "publicaplus_app",
+            Password = "publicaplus_app"
+        };
+        _appConnectionString = builder.ConnectionString;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _container.DisposeAsync();
         if (Directory.Exists(_tempRoot))
         {
             Directory.Delete(_tempRoot, recursive: true);
@@ -27,10 +63,17 @@ public sealed class DocumentsControllerTests : IDisposable
     }
 
     private (DocumentsController Controller, DocumentManagementDbContext DbContext, BlobStorage BlobStorage, StudentId StudentId)
-        CreateSut(bool authenticated = true)
+        CreateSut(bool authenticated = true, StudentId? explicitStudentId = null)
     {
+        var studentId = explicitStudentId ?? StudentId.New();
+        var studentContext = new StudentContext
+        {
+            CurrentStudentId = authenticated ? studentId : null
+        };
+
         var options = new DbContextOptionsBuilder<DocumentManagementDbContext>()
-            .UseInMemoryDatabase($"doc-ctrl-{Guid.NewGuid():N}")
+            .UseNpgsql(_appConnectionString)
+            .AddInterceptors(new PostgresRlsConnectionInterceptor(studentContext))
             .Options;
 
         var dbContext = new DocumentManagementDbContext(options);
@@ -44,12 +87,6 @@ public sealed class DocumentsControllerTests : IDisposable
             })
             .Build();
         var blobStorage = new BlobStorage(configuration);
-
-        var studentId = StudentId.New();
-        var studentContext = new StudentContext
-        {
-            CurrentStudentId = authenticated ? studentId : null
-        };
 
         var controller = new DocumentsController(repository, blobStorage, studentContext)
         {
@@ -182,9 +219,31 @@ public sealed class DocumentsControllerTests : IDisposable
         var uploaded = Assert.IsType<StoredDocument>(Assert.IsType<CreatedResult>(uploadResult.Result).Value);
         Assert.Equal("application/octet-stream", uploaded.ContentType);
 
-        // Remove underlying blob directly to simulate missing storage object.
         await blobStorage.DeleteAsync(uploaded.StorageKey);
 
         Assert.IsType<NotFoundResult>(await controller.DownloadAsync(uploaded.Id.Value, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Controller_ShouldEnforceRowLevelSecurityBetweenTwoStudents()
+    {
+        var (ownerController, ownerDb, _, _) = CreateSut();
+        await using var _ = ownerDb;
+
+        var uploadResult = await ownerController.UploadAsync(
+            CreateFormFile("SENSITIVE-LGPD-DOC", "historico_sigaa.pdf"), "SIGAA_TRANSCRIPT", null, CancellationToken.None);
+        var uploaded = Assert.IsType<StoredDocument>(Assert.IsType<CreatedResult>(uploadResult.Result).Value);
+
+        var (otherController, otherDb, _, _) = CreateSut();
+        await using var __ = otherDb;
+
+        Assert.IsType<NotFoundResult>((await otherController.GetByIdAsync(uploaded.Id.Value, CancellationToken.None)).Result);
+        Assert.IsType<NotFoundResult>(await otherController.DownloadAsync(uploaded.Id.Value, CancellationToken.None));
+        Assert.IsType<NotFoundResult>(await otherController.DeleteAsync(uploaded.Id.Value, CancellationToken.None));
+
+        var otherListResult = await otherController.ListAsync(null, CancellationToken.None);
+        var otherDocs = Assert.IsAssignableFrom<IReadOnlyList<StoredDocument>>(
+            Assert.IsType<OkObjectResult>(otherListResult.Result).Value);
+        Assert.Empty(otherDocs);
     }
 }

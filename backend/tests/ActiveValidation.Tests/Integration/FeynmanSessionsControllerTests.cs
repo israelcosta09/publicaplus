@@ -1,25 +1,76 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
+using DbUp;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PublicaPlus.ActiveValidation.Service.Application.Controllers;
 using PublicaPlus.ActiveValidation.Service.Domain.Feynman;
 using PublicaPlus.ActiveValidation.Service.Semantic.FeynmanEvaluation;
 using PublicaPlus.ActiveValidation.Service.Syntactic.Persistence;
+using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
+using PublicaPlus.SharedKernel.Syntactic.Persistence;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace PublicaPlus.ActiveValidation.Tests.Integration;
 
-public sealed class FeynmanSessionsControllerTests
+public sealed class ActiveValidationPostgresFixture : IAsyncLifetime
+{
+    private PostgreSqlContainer? _container;
+
+    public string AppConnectionString { get; private set; } = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        _container = new PostgreSqlBuilder()
+            .WithImage("postgres:17-alpine")
+            .WithDatabase("active_validation_test")
+            .WithUsername("postgres")
+            .WithPassword("postgres")
+            .Build();
+
+        await _container.StartAsync();
+
+        var adminConnectionString = _container.GetConnectionString();
+        var upgrader = DeployChanges.To
+            .PostgresqlDatabase(adminConnectionString)
+            .WithScriptsEmbeddedInAssembly(Assembly.Load("PublicaPlus.ActiveValidation.DbUp"))
+            .LogToNowhere()
+            .Build();
+
+        var result = upgrader.PerformUpgrade();
+        Assert.True(result.Successful, result.Error?.ToString());
+
+        AppConnectionString = new NpgsqlConnectionStringBuilder(adminConnectionString)
+        {
+            Username = "publicaplus_app",
+            Password = "publicaplus_app"
+        }.ConnectionString;
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_container is not null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+}
+
+public sealed class FeynmanSessionsControllerTests(ActiveValidationPostgresFixture fixture)
+    : IClassFixture<ActiveValidationPostgresFixture>
 {
     [Fact]
     public async Task CreateAndGetById_ShouldPersistAndReturnSession()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
-        var session = CreateSession("BCM0504", "Teorema Fundamental do Cálculo");
+        var session = CreateSession(studentId, "BCM0504", "Teorema Fundamental do Cálculo");
 
         var createAction = await controller.CreateAsync(session, CancellationToken.None);
         var created = Assert.IsType<CreatedResult>(createAction.Result);
@@ -37,7 +88,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task GetById_ShouldReturnNotFound_WhenSessionDoesNotExist()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
 
         var action = await controller.GetByIdAsync(Guid.NewGuid(), CancellationToken.None);
@@ -48,11 +100,12 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task List_ShouldReturnAllSessionsAndFilterByCourseCode()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
 
-        var session1 = CreateSession("BCM0504", "Derivadas");
-        var session2 = CreateSession("BCJ0204", "Leis de Newton");
+        var session1 = CreateSession(studentId, "BCM0504", "Derivadas");
+        var session2 = CreateSession(studentId, "BCJ0204", "Leis de Newton");
         await controller.CreateAsync(session1, CancellationToken.None);
         await controller.CreateAsync(session2, CancellationToken.None);
 
@@ -71,7 +124,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Evaluate_ShouldForwardAuthorizationHeaderUpdateSessionAndReturnOk()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         string? capturedAuth = null;
 
         var handler = new StubHttpMessageHandler((request, _) =>
@@ -108,7 +162,7 @@ public sealed class FeynmanSessionsControllerTests
             dbContext,
             new FeynmanEvaluator(httpClient, httpContextAccessor),
             "Bearer feynman-token");
-        var session = CreateSession("BCM0504", "Regra da Cadeia");
+        var session = CreateSession(studentId, "BCM0504", "Regra da Cadeia");
         await controller.CreateAsync(session, CancellationToken.None);
 
         var submission = new FeynmanEvaluationSubmission(
@@ -129,7 +183,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Evaluate_ShouldCapMasteredToDeveloping_WhenWithConsultationIsTrue()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var handler = new StubHttpMessageHandler((_, _) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -150,7 +205,7 @@ public sealed class FeynmanSessionsControllerTests
         };
 
         var controller = CreateController(dbContext, new FeynmanEvaluator(httpClient));
-        var session = CreateSession("BCM0504", "Teorema de Stokes");
+        var session = CreateSession(studentId, "BCM0504", "Teorema de Stokes");
         await controller.CreateAsync(session, CancellationToken.None);
 
         var submission = new FeynmanEvaluationSubmission(
@@ -170,7 +225,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Evaluate_ShouldAllowMastered_WhenWithConsultationIsFalse()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var handler = new StubHttpMessageHandler((_, _) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -191,7 +247,7 @@ public sealed class FeynmanSessionsControllerTests
         };
 
         var controller = CreateController(dbContext, new FeynmanEvaluator(httpClient));
-        var session = CreateSession("BCM0504", "Teorema de Stokes");
+        var session = CreateSession(studentId, "BCM0504", "Teorema de Stokes");
         await controller.CreateAsync(session, CancellationToken.None);
 
         var submission = new FeynmanEvaluationSubmission(
@@ -209,7 +265,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Evaluate_ShouldReturnNotFound_WhenSessionDoesNotExist()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
         var submission = new FeynmanEvaluationSubmission("Explicação com tamanho suficiente para validação.");
 
@@ -221,9 +278,10 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Delete_ShouldRemoveSessionAndReturnNoContent()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
-        var session = CreateSession("BCM0504", "Integrais");
+        var session = CreateSession(studentId, "BCM0504", "Integrais");
         await controller.CreateAsync(session, CancellationToken.None);
 
         var deleteAction = await controller.DeleteAsync(session.Id.Value, CancellationToken.None);
@@ -236,7 +294,8 @@ public sealed class FeynmanSessionsControllerTests
     [Fact]
     public async Task Delete_ShouldReturnNotFound_WhenSessionDoesNotExist()
     {
-        await using var dbContext = CreateDbContext();
+        var studentId = StudentId.New();
+        await using var dbContext = CreateDbContext(studentId);
         var controller = CreateController(dbContext, new FeynmanEvaluator());
 
         var action = await controller.DeleteAsync(Guid.NewGuid(), CancellationToken.None);
@@ -244,10 +303,58 @@ public sealed class FeynmanSessionsControllerTests
         Assert.IsType<NotFoundResult>(action);
     }
 
-    private static ActiveValidationDbContext CreateDbContext()
+    [Fact]
+    public async Task RowLevelSecurity_ShouldIsolateSessionsBetweenStudents()
     {
+        var ownerStudentId = StudentId.New();
+        var otherStudentId = StudentId.New();
+        var session = CreateSession(ownerStudentId, "BCM0504", "Teorema de Green");
+
+        await using (var ownerDbContext = CreateDbContext(ownerStudentId))
+        {
+            var ownerController = CreateController(ownerDbContext, new FeynmanEvaluator());
+            var created = await ownerController.CreateAsync(session, CancellationToken.None);
+            Assert.IsType<CreatedResult>(created.Result);
+        }
+
+        await using (var otherDbContext = CreateDbContext(otherStudentId))
+        {
+            var otherController = CreateController(otherDbContext, new FeynmanEvaluator());
+
+            var otherGet = await otherController.GetByIdAsync(session.Id.Value, CancellationToken.None);
+            Assert.IsType<NotFoundResult>(otherGet.Result);
+
+            var otherList = await otherController.ListAsync(null, null, CancellationToken.None);
+            var otherListOk = Assert.IsType<OkObjectResult>(otherList.Result);
+            var sessions = Assert.IsAssignableFrom<IReadOnlyList<FeynmanSession>>(otherListOk.Value);
+            Assert.Empty(sessions);
+
+            var otherEvaluate = await otherController.EvaluateAsync(
+                session.Id.Value,
+                new FeynmanEvaluationSubmission("Tentativa de avaliar sessão de outro estudante."),
+                CancellationToken.None);
+            Assert.IsType<NotFoundResult>(otherEvaluate.Result);
+
+            var otherDelete = await otherController.DeleteAsync(session.Id.Value, CancellationToken.None);
+            Assert.IsType<NotFoundResult>(otherDelete);
+        }
+
+        await using (var ownerVerifyDbContext = CreateDbContext(ownerStudentId))
+        {
+            var ownerController = CreateController(ownerVerifyDbContext, new FeynmanEvaluator());
+            var ownerGet = await ownerController.GetByIdAsync(session.Id.Value, CancellationToken.None);
+            var ok = Assert.IsType<OkObjectResult>(ownerGet.Result);
+            var fetched = Assert.IsType<FeynmanSession>(ok.Value);
+            Assert.Equal(session.Id, fetched.Id);
+        }
+    }
+
+    private ActiveValidationDbContext CreateDbContext(StudentId studentId)
+    {
+        var studentContext = new StudentContext { CurrentStudentId = studentId };
         var options = new DbContextOptionsBuilder<ActiveValidationDbContext>()
-            .UseInMemoryDatabase($"active-validation-tests-{Guid.NewGuid()}")
+            .UseNpgsql(fixture.AppConnectionString)
+            .AddInterceptors(new PostgresRlsConnectionInterceptor(studentContext))
             .Options;
 
         return new ActiveValidationDbContext(options);
@@ -274,10 +381,10 @@ public sealed class FeynmanSessionsControllerTests
         };
     }
 
-    private static FeynmanSession CreateSession(string courseCode, string conceptTitle) =>
+    private static FeynmanSession CreateSession(StudentId studentId, string courseCode, string conceptTitle) =>
         new(
             FeynmanSessionId.New(),
-            StudentId.New(),
+            studentId,
             courseCode,
             conceptTitle,
             studentExplanation: null,

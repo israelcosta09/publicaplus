@@ -1,26 +1,69 @@
+using System.Reflection;
 using System.Security.Claims;
+using DbUp;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
+using PublicaPlus.SharedKernel.Syntactic.Persistence;
 using PublicaPlus.VideoIndexing.Service.Application.Controllers;
 using PublicaPlus.VideoIndexing.Service.Domain.Videos;
 using PublicaPlus.VideoIndexing.Service.Syntactic.Persistence;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace PublicaPlus.VideoIndexing.Tests.Integration;
 
-public sealed class VideoIndexControllerTests
+public sealed class VideoIndexControllerTests : IAsyncLifetime
 {
-    private static (VideoIndexController Controller, VideoIndexingDbContext DbContext, StudentId StudentId) CreateSut()
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:17-alpine")
+        .WithDatabase("video_indexing_ctrl_test")
+        .WithUsername("postgres")
+        .WithPassword("postgres")
+        .Build();
+
+    private string _appConnectionString = string.Empty;
+
+    public async Task InitializeAsync()
     {
+        await _container.StartAsync();
+
+        var upgrader = DeployChanges.To
+            .PostgresqlDatabase(_container.GetConnectionString())
+            .WithScriptsEmbeddedInAssembly(Assembly.Load("PublicaPlus.VideoIndexing.DbUp"))
+            .LogToConsole()
+            .Build();
+
+        var result = upgrader.PerformUpgrade();
+        Assert.True(result.Successful, result.Error?.ToString());
+
+        var builder = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Username = "publicaplus_app",
+            Password = "publicaplus_app"
+        };
+        _appConnectionString = builder.ConnectionString;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _container.DisposeAsync();
+    }
+
+    private (VideoIndexController Controller, VideoIndexingDbContext DbContext, StudentId StudentId) CreateSut()
+    {
+        var studentId = StudentId.New();
+        var studentContext = new StudentContext { CurrentStudentId = studentId };
         var options = new DbContextOptionsBuilder<VideoIndexingDbContext>()
-            .UseInMemoryDatabase($"video-ctrl-{Guid.NewGuid():N}")
+            .UseNpgsql(_appConnectionString)
+            .AddInterceptors(new PostgresRlsConnectionInterceptor(studentContext))
             .Options;
 
         var dbContext = new VideoIndexingDbContext(options);
         var repository = new IndexedVideoRepository(dbContext);
-        var studentId = StudentId.New();
 
         var controller = new VideoIndexController(repository)
         {
@@ -96,5 +139,31 @@ public sealed class VideoIndexControllerTests
         Assert.IsType<NotFoundResult>((await controller.GetByIdAsync(missingId, CancellationToken.None)).Result);
         Assert.IsType<NotFoundResult>((await controller.UpdateAsync(missingId, payload, CancellationToken.None)).Result);
         Assert.IsType<NotFoundResult>(await controller.DeleteAsync(missingId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Controller_ShouldEnforceRowLevelSecurityBetweenTwoStudents()
+    {
+        var (ownerController, ownerDb, ownerStudentId) = CreateSut();
+        await using var _ = ownerDb;
+
+        var video = CreateVideo(ownerStudentId, "MCTA015", "Programação Dinâmica");
+        var createResult = await ownerController.CreateAsync(video, CancellationToken.None);
+        Assert.IsType<CreatedResult>(createResult.Result);
+
+        var (otherController, otherDb, otherStudentId) = CreateSut();
+        await using var __ = otherDb;
+
+        Assert.IsType<NotFoundResult>((await otherController.GetByIdAsync(video.Id.Value, CancellationToken.None)).Result);
+        Assert.IsType<NotFoundResult>((await otherController.UpdateAsync(
+            video.Id.Value,
+            CreateVideo(otherStudentId, "MCTA015", "Hijacked"),
+            CancellationToken.None)).Result);
+        Assert.IsType<NotFoundResult>(await otherController.DeleteAsync(video.Id.Value, CancellationToken.None));
+
+        var otherListResult = await otherController.ListAsync(null, null, CancellationToken.None);
+        var otherItems = Assert.IsAssignableFrom<IReadOnlyList<IndexedVideo>>(
+            Assert.IsType<OkObjectResult>(otherListResult.Result).Value);
+        Assert.Empty(otherItems);
     }
 }
