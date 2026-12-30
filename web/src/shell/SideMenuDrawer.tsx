@@ -24,11 +24,11 @@ const NAVIGATION_ITEMS = [
   { label: 'Lembretes', to: '/reminders', icon: Bell },
   { label: 'Caderno', to: '/notebook', icon: BookOpen },
   { label: 'Nova Matéria', to: '/curation', icon: PlusCircle },
-  { label: 'Configurações', to: '/settings', icon: Settings },
+  { label: 'Configurações e Metas', to: '/settings', icon: Settings },
 ] as const;
 
 export function SideMenuDrawer({ isOpen, onClose }: SideMenuDrawerProps) {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
 
   if (!isOpen) {
     return null;
@@ -93,13 +93,13 @@ export function SideMenuDrawer({ isOpen, onClose }: SideMenuDrawerProps) {
           <button
             type="button"
             onClick={() => {
-              signOut();
               onClose();
+              void logout();
             }}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition-colors"
           >
             <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Sair</span>
+            <span>Sair da conta</span>
           </button>
         </div>
       </aside>

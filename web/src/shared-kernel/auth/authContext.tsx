@@ -7,75 +7,146 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 import { setTokenProvider } from '@shared/api/httpClient';
 
+export type OidcIdentityProvider = 'google' | 'apple' | 'microsoft';
+
 export interface AuthenticatedUser {
-  id: string;
+  sub: string;
   name: string;
   email: string;
-  enrollmentCode?: string;
-  roles: string[];
+  accessToken: string;
 }
 
 export interface AuthState {
+  user: AuthenticatedUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  token: string | null;
-  user: AuthenticatedUser | null;
-  signIn: () => void;
-  signOut: () => void;
+  loginWithProvider: (provider?: OidcIdentityProvider) => Promise<void>;
+  completeLogin: () => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
-const KEYCLOAK_URL = import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8081';
-const KEYCLOAK_REALM = import.meta.env.VITE_KEYCLOAK_REALM ?? 'publicaplus';
-const KEYCLOAK_CLIENT_ID = import.meta.env.VITE_KEYCLOAK_CLIENT_ID ?? 'publicaplus-web';
+function createUserManager(): UserManager {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+  return new UserManager({
+    authority:
+      import.meta.env.VITE_OIDC_AUTHORITY ?? 'http://localhost:8080/realms/publicaplus',
+    client_id: import.meta.env.VITE_OIDC_CLIENT_ID ?? 'publicaplus-web',
+    redirect_uri: `${origin}/auth/callback`,
+    post_logout_redirect_uri: `${origin}/login`,
+    response_type: 'code',
+    scope: 'openid profile email',
+    userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+  });
+}
 
-const DEFAULT_DEV_USER: AuthenticatedUser = {
-  id: '00000000-0000-0000-0000-000000000001',
-  name: 'Estudante Publica+',
-  email: 'estudante@publicaplus.edu.br',
-  enrollmentCode: '202600123',
-  roles: ['STUDENT'],
-};
+function mapOidcUser(oidcUser: User | null): AuthenticatedUser | null {
+  if (!oidcUser || oidcUser.expired) {
+    return null;
+  }
+
+  const profile = oidcUser.profile;
+  const fullName =
+    profile.name ??
+    [profile.given_name, profile.family_name].filter(Boolean).join(' ') ??
+    profile.preferred_username ??
+    'Estudante Publica+';
+
+  return {
+    sub: profile.sub,
+    name: fullName || 'Estudante Publica+',
+    email: profile.email ?? '',
+    accessToken: oidcUser.access_token,
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem('publicaplus_token')
-  );
-  const [user, setUser] = useState<AuthenticatedUser | null>(DEFAULT_DEV_USER);
-  const [isLoading] = useState(false);
+  const userManager = useMemo(() => createUserManager(), []);
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setTokenProvider(() => token);
-  }, [token]);
+    setTokenProvider(() => user?.accessToken ?? null);
+  }, [user]);
 
-  const signIn = useCallback(() => {
-    const redirectUri = encodeURIComponent(window.location.origin);
-    const oidcUrl =
-      `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/auth` +
-      `?client_id=${encodeURIComponent(KEYCLOAK_CLIENT_ID)}` +
-      `&response_type=code&scope=openid%20profile%20email&redirect_uri=${redirectUri}`;
-    window.location.assign(oidcUrl);
-  }, []);
+  useEffect(() => {
+    let active = true;
 
-  const signOut = useCallback(() => {
-    localStorage.removeItem('publicaplus_token');
-    setToken(null);
+    const handleUserLoaded = (loadedUser: User) => {
+      if (active) {
+        setUser(mapOidcUser(loadedUser));
+      }
+    };
+
+    const handleUserUnloaded = () => {
+      if (active) {
+        setUser(null);
+      }
+    };
+
+    userManager.events.addUserLoaded(handleUserLoaded);
+    userManager.events.addUserUnloaded(handleUserUnloaded);
+    userManager.events.addAccessTokenExpired(handleUserUnloaded);
+
+    userManager
+      .getUser()
+      .then((existingUser) => {
+        if (active) {
+          setUser(mapOidcUser(existingUser));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      userManager.events.removeUserLoaded(handleUserLoaded);
+      userManager.events.removeUserUnloaded(handleUserUnloaded);
+      userManager.events.removeAccessTokenExpired(handleUserUnloaded);
+    };
+  }, [userManager]);
+
+  const loginWithProvider = useCallback(
+    async (provider?: OidcIdentityProvider) => {
+      await userManager.signinRedirect({
+        extraQueryParams: provider ? { kc_idp_hint: provider } : undefined,
+      });
+    },
+    [userManager]
+  );
+
+  const completeLogin = useCallback(async () => {
+    const oidcUser = await userManager.signinRedirectCallback();
+    setUser(mapOidcUser(oidcUser));
+  }, [userManager]);
+
+  const logout = useCallback(async () => {
     setUser(null);
-  }, []);
+    await userManager.signoutRedirect();
+  }, [userManager]);
 
   const value = useMemo<AuthState>(
     () => ({
+      user,
       isAuthenticated: Boolean(user),
       isLoading,
-      token,
-      user,
-      signIn,
-      signOut,
+      loginWithProvider,
+      completeLogin,
+      logout,
     }),
-    [isLoading, signIn, signOut, token, user]
+    [completeLogin, isLoading, loginWithProvider, logout, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

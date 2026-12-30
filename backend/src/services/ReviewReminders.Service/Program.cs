@@ -12,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.Services.AddPublicaPlusJwtAuthentication(builder.Configuration);
+builder.Services.AddAuthorization();
 builder.Services
     .AddControllers(options =>
     {
@@ -58,25 +60,31 @@ if (app.Environment.IsDevelopment())
     app.UseCors("DevFrontend");
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseStudentRlsContext();
 
-if (app.Environment.IsDevelopment())
+if (app.Configuration.GetValue("Authentication:AllowDevHeaderFallback", false))
 {
     var devDefaultStudentId = StudentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222"));
     app.Use(async (context, next) =>
     {
-        var studentContext = context.RequestServices.GetRequiredService<StudentContext>();
-        if (studentContext.CurrentStudentId is null)
+        if (context.User.Identity?.IsAuthenticated != true)
         {
-            var headerStudentId = context.Request.Headers["X-Dev-Student-Id"].FirstOrDefault();
-            studentContext.CurrentStudentId = StudentId.TryParse(headerStudentId, out var parsed)
-                ? parsed
-                : devDefaultStudentId;
+            var studentContext = context.RequestServices.GetRequiredService<StudentContext>();
+            if (studentContext.CurrentStudentId is null)
+            {
+                var headerStudentId = context.Request.Headers["X-Dev-Student-Id"].FirstOrDefault();
+                studentContext.CurrentStudentId = StudentId.TryParse(headerStudentId, out var parsed)
+                    ? parsed
+                    : devDefaultStudentId;
+            }
         }
 
         await next();
     });
 }
+
 app.MapDefaultEndpoints();
 app.MapControllers();
 

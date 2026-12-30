@@ -14,28 +14,117 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "http://localhost:5173/*",
-        "http://localhost:3000/*"
+        "http://localhost:5173/*"
       ],
       "webOrigins": [
-        "http://localhost:5173",
-        "http://localhost:3000"
+        "http://localhost:5173"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "full-name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "email",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        }
+      ]
     }
   ],
   "roles": {
     "realm": [
       {
         "name": "aluno",
-        "description": "Aluno padrão da plataforma Publica+"
+        "description": "Default student role for Publica+"
       },
       {
         "name": "administrador",
-        "description": "Administrador da plataforma Publica+"
+        "description": "Administrator role for Publica+"
       }
     ]
-  }
+  },
+  "users": [
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "student.a@ufabc.edu.br",
+      "email": "student.a@ufabc.edu.br",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Silva",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "PublicaPlus123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "aluno"
+      ]
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "username": "student.b@ufabc.edu.br",
+      "email": "student.b@ufabc.edu.br",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bruno",
+      "lastName": "Souza",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "PublicaPlus123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "aluno"
+      ]
+    }
+  ]
 }

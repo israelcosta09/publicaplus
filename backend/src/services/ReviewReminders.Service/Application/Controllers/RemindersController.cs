@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
 namespace PublicaPlus.ReviewReminders.Service.Application.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/v1/reminders")]
 public sealed class RemindersController(ReminderRepository repository) : ControllerBase

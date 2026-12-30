@@ -1,12 +1,19 @@
+import { useEffect } from 'react';
 import {
   createRootRoute,
   createRoute,
   createRouter,
   Outlet,
+  useNavigate,
   useRouterState,
 } from '@tanstack/react-router';
+import { Loader2 } from 'lucide-react';
+import { useAuth } from '@shared/auth/authContext';
 import { NotebookSheetTemplate } from '@shell/NotebookSheetTemplate';
 import type { BreadcrumbItem } from '@shell/GlobalHeader';
+import { LoginPage } from '@modules/identity/ui/pages/LoginPage';
+import { AuthCallbackPage } from '@modules/identity/ui/pages/AuthCallbackPage';
+import { SettingsPage } from '@modules/identity/ui/pages/SettingsPage';
 import { RemindersBoardPage } from '@modules/review-reminders/ui/pages/RemindersBoardPage';
 import { NewReminderPage } from '@modules/review-reminders/ui/pages/NewReminderPage';
 import { EditReminderPage } from '@modules/review-reminders/ui/pages/EditReminderPage';
@@ -14,6 +21,8 @@ import { NotebookPage } from '@modules/study-notebook/ui/pages/NotebookPage';
 import { CurriculumCatalogPage } from '@modules/curriculum-catalog/ui/pages/CurriculumCatalogPage';
 import { DegreePlanningPage } from '@modules/degree-planning/ui/pages/DegreePlanningPage';
 import { CourseCurationPage } from '@modules/course-curation/ui/pages/CourseCurationPage';
+
+const PUBLIC_ROUTES = new Set(['/login', '/auth/callback']);
 
 const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
   '/': [{ label: 'Mural de Lembretes' }],
@@ -26,7 +35,7 @@ const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
   '/curriculum': [{ label: 'Formação & Catálogo' }],
   '/planning': [{ label: 'Histórico & Integralização' }],
   '/curation': [{ label: 'Nova Matéria & Listas' }],
-  '/settings': [{ label: 'Configurações' }],
+  '/settings': [{ label: 'Configurações e Metas' }],
 };
 
 function getBreadcrumb(pathname: string): BreadcrumbItem[] {
@@ -44,6 +53,29 @@ function getBreadcrumb(pathname: string): BreadcrumbItem[] {
 
 function RootLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { isAuthenticated, isLoading } = useAuth();
+  const navigate = useNavigate();
+
+  const isPublicRoute = PUBLIC_ROUTES.has(pathname);
+
+  useEffect(() => {
+    if (!isPublicRoute && !isLoading && !isAuthenticated) {
+      void navigate({ to: '/login', replace: true });
+    }
+  }, [isAuthenticated, isLoading, isPublicRoute, navigate]);
+
+  if (isPublicRoute) {
+    return <Outlet />;
+  }
+
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-notebook-paper text-notebook-graphite">
+        <Loader2 className="h-7 w-7 animate-spin text-notebook-accent" aria-hidden="true" />
+      </div>
+    );
+  }
+
   const breadcrumb = getBreadcrumb(pathname);
 
   return (
@@ -55,6 +87,18 @@ function RootLayout() {
 
 const rootRoute = createRootRoute({
   component: RootLayout,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+});
+
+const authCallbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/auth/callback',
+  component: AuthCallbackPage,
 });
 
 const homeRoute = createRoute({
@@ -108,17 +152,12 @@ const curationRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
-  component: () => (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-bold text-notebook-ink">Configurações</h1>
-      <p className="text-sm text-notebook-graphite">
-        Preferências de conta, S Pen e integração com o Keycloak.
-      </p>
-    </section>
-  ),
+  component: SettingsPage,
 });
 
 const routeTree = rootRoute.addChildren([
+  loginRoute,
+  authCallbackRoute,
   homeRoute,
   remindersRoute,
   newReminderRoute,

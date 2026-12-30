@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ServiceDefaults\PublicaPlus.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\SharedKernel\PublicaPlus.SharedKernel.csproj" />
   </ItemGroup>
 
 </Project>
