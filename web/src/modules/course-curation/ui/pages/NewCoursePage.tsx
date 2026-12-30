@@ -219,7 +219,7 @@ export function NewCoursePage() {
               validConcepts.map((c) => c.title)
             )
             .catch(() => undefined);
-          navigate({ to: '/notebook' });
+          navigate({ to: '/' });
         },
         onError: () => {
           setFeedbackError(
