@@ -192,6 +192,8 @@ var studyNotebookService = builder
     .WaitForCompletion(studyNotebookMigration)
     .WithReference(aiOrchestrationService)
     .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
+    .WithReference(videoIndexingService)
+    .WithEnvironment("Services__VideoIndexing__BaseUrl", videoIndexingService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 

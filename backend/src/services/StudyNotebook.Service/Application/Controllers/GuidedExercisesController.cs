@@ -14,9 +14,7 @@ namespace PublicaPlus.StudyNotebook.Service.Application.Controllers;
 [Route("api/v1/notebook/exercises")]
 public sealed class GuidedExercisesController(
     GuidedExerciseRepository repository,
-    OcrDiagnosticEvaluator evaluator,
-    AiExerciseGenerator aiExerciseGenerator,
-    StudentContext studentContext) : ControllerBase
+    OcrDiagnosticEvaluator evaluator) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<GuidedExercise>>(StatusCodes.Status200OK)]
@@ -27,41 +25,6 @@ public sealed class GuidedExercisesController(
         CancellationToken cancellationToken)
     {
         var exercises = await repository.ListAsync(courseCode, concept, cancellationToken);
-        if (exercises.Count == 0 &&
-            !string.IsNullOrWhiteSpace(courseCode) &&
-            !string.IsNullOrWhiteSpace(concept))
-        {
-            var generatedItems = await aiExerciseGenerator.GenerateAsync(
-                courseCode,
-                concept,
-                maxExercises: 3,
-                cancellationToken);
-
-            var studentId = studentContext.CurrentStudentId ?? StudentId.New();
-            var createdList = new List<GuidedExercise>();
-
-            foreach (var item in generatedItems)
-            {
-                var exercise = new GuidedExercise(
-                    GuidedExerciseId.New(),
-                    studentId,
-                    courseCode,
-                    concept,
-                    item.Prompt,
-                    item.ExpectedKeySteps,
-                    null,
-                    null,
-                    null,
-                    "PENDING",
-                    DateTimeOffset.UtcNow);
-
-                await repository.AddAsync(exercise, cancellationToken);
-                createdList.Add(exercise);
-            }
-
-            return Ok(createdList);
-        }
-
         return Ok(exercises);
     }
 

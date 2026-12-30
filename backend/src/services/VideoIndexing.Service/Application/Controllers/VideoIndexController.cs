@@ -24,32 +24,48 @@ public sealed class VideoIndexController(
         CancellationToken cancellationToken)
     {
         var videos = await repository.ListAsync(courseCode, concept, cancellationToken);
-        if (videos.Count == 0 &&
-            !string.IsNullOrWhiteSpace(courseCode) &&
-            !string.IsNullOrWhiteSpace(concept))
+        return Ok(videos);
+    }
+
+    [HttpPost("auto-index")]
+    [ProducesResponseType<IndexedVideo>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IndexedVideo>> AutoIndexAsync(
+        [FromQuery] string courseCode,
+        [FromQuery] string concept,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(courseCode) || string.IsNullOrWhiteSpace(concept))
         {
-            var recommendation = await aiVideoRecommender.RecommendAsync(
-                courseCode,
-                concept,
-                cancellationToken);
-
-            var studentId = studentContext.CurrentStudentId ?? StudentId.New();
-            var generated = new IndexedVideo(
-                VideoIndexId.New(),
-                studentId,
-                courseCode,
-                concept,
-                recommendation.VideoUrl,
-                recommendation.Title,
-                recommendation.StartSeconds,
-                recommendation.Note,
-                DateTimeOffset.UtcNow);
-
-            await repository.AddAsync(generated, cancellationToken);
-            return Ok(new List<IndexedVideo> { generated });
+            return BadRequest("courseCode and concept are required.");
         }
 
-        return Ok(videos);
+        var existing = await repository.ListAsync(courseCode, concept, cancellationToken);
+        if (existing.Count > 0)
+        {
+            return Ok(existing[0]);
+        }
+
+        var recommendation = await aiVideoRecommender.RecommendAsync(
+            courseCode,
+            concept,
+            cancellationToken);
+
+        var studentId = studentContext.CurrentStudentId ?? StudentId.New();
+        var generated = new IndexedVideo(
+            VideoIndexId.New(),
+            studentId,
+            courseCode,
+            concept,
+            recommendation.VideoUrl,
+            recommendation.Title,
+            recommendation.StartSeconds,
+            recommendation.Note,
+            DateTimeOffset.UtcNow);
+
+        await repository.AddAsync(generated, cancellationToken);
+        return Created($"/api/v1/videos/index/{generated.Id.Value}", generated);
     }
 
     [HttpGet("{id:guid}")]

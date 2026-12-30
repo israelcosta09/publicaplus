@@ -10,9 +10,13 @@ using PublicaPlus.StudyNotebook.Service.Domain.Notebook;
 using PublicaPlus.StudyNotebook.Service.Domain.VideoBookmarks;
 using PublicaPlus.StudyNotebook.Service.Semantic.OcrDiagnostic;
 using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
+using PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 using Scalar.AspNetCore;
+using Wolverine;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseWolverine();
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
@@ -56,6 +60,7 @@ builder.Services.AddHttpClient("AiOrchestration", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(35);
 });
+builder.Services.AddSingleton<CoursePreparationTracker>();
 builder.Services.AddScoped<PublicaPlus.StudyNotebook.Service.Semantic.GuidedExercises.AiExerciseGenerator>();
 builder.Services.AddScoped<NotebookPageRepository>();
 builder.Services.AddScoped<VideoBookmarkRepository>();
