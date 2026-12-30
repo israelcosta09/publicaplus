@@ -11,9 +11,9 @@ const OIDC_AUTHORITY = (
 ).replace(/\/$/, '');
 
 const STUDENT_A = {
-  email: 'student.a@ufabc.edu.br',
+  email: 'israel.costa@aluno.ufabc.edu.br',
   password: 'PublicaPlus123!',
-  name: 'Ana Silva',
+  name: 'Israel Costa',
 };
 
 const STUDENT_B = {

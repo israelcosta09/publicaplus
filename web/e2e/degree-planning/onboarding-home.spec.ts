@@ -16,9 +16,9 @@ const OIDC_AUTHORITY = (
 ).replace(/\/$/, '');
 
 const STUDENT_A = {
-  email: 'student.a@ufabc.edu.br',
+  email: 'israel.costa@aluno.ufabc.edu.br',
   password: 'PublicaPlus123!',
-  name: 'Ana Silva',
+  name: 'Israel Costa',
 };
 
 const STUDENT_B = {
@@ -281,7 +281,14 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
       ).toBe(false);
     }
 
-    // 4. Failed/pending courses (e.g. BCN0407-15 FVV and BCN0404-15 GA) appear on Home (Cadernos de 2026.2)
+    // 4. Historical courses (COMPLETED/FAILED/CANCELLED) must NEVER be assigned to currentQuarter
+    expect(
+      plan.courses.some(
+        (c) => c.quarter === plan.currentQuarter && c.status !== 'PLANNED'
+      )
+    ).toBe(false);
+
+    // 5. Only PLANNED (Em andamento) courses for 2026.2 appear on Home (Cadernos de 2026.2)
     await page.waitForURL(/\/$/, { timeout: 20000 });
     await expect(
       page.getByRole('heading', { name: 'Cadernos de 2026.2' })
@@ -292,5 +299,11 @@ test.describe('Degree Planning — Onboarding & Home (Real Keycloak + API + Post
     await expect(
       page.locator('article').filter({ hasText: 'BCN0404-15' }).first()
     ).toBeVisible();
+    await expect(
+      page.locator('article').filter({ hasText: 'Aprovada' })
+    ).toHaveCount(0);
+    await expect(
+      page.locator('article').filter({ hasText: 'Reprovada' })
+    ).toHaveCount(0);
   });
 });
