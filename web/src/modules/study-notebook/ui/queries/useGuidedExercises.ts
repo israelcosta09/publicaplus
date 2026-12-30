@@ -48,3 +48,22 @@ export function useDeleteGuidedExercise() {
     },
   });
 }
+
+export function useImportExercisesPdf() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      file,
+      courseCode,
+      concept,
+    }: {
+      file: File;
+      courseCode: string;
+      concept: string;
+    }) => guidedExerciseGateway.importExercisesPdf(file, courseCode, concept),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['guided-exercises'] });
+    },
+  });
+}

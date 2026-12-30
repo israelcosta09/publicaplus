@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Brain,
   Camera,
   CheckCircle2,
   FileText,
-  Plus,
+  FileUp,
   Send,
   Sparkles,
   Trash2,
@@ -16,10 +18,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 import {
-  useCreateGuidedExercise,
   useDeleteGuidedExercise,
   useDiagnoseGuidedExercise,
   useGuidedExercises,
+  useImportExercisesPdf,
 } from '@modules/study-notebook/ui/queries/useGuidedExercises';
 
 interface GuidedExerciseWorkspaceProps {
@@ -31,10 +33,10 @@ export function GuidedExerciseWorkspace({
   courseCode,
   conceptTitle,
 }: GuidedExerciseWorkspaceProps) {
-  const [newPrompt, setNewPrompt] = useState('');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(
     null
   );
+  const [viewMode, setViewMode] = useState<'list' | 'solve'>('list');
   const [studentAnswerText, setStudentAnswerText] = useState('');
   const [ocrImageBase64, setOcrImageBase64] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
@@ -48,14 +50,13 @@ export function GuidedExerciseWorkspace({
     isError,
   } = useGuidedExercises(courseCode, conceptTitle);
 
-  const createExerciseMutation = useCreateGuidedExercise();
+  const importPdfMutation = useImportExercisesPdf();
   const diagnoseExerciseMutation = useDiagnoseGuidedExercise();
   const deleteExerciseMutation = useDeleteGuidedExercise();
 
+  const selectedIndex = exercises.findIndex((item) => item.id === selectedExerciseId);
   const selectedExercise =
-    exercises.find((item) => item.id === selectedExerciseId) ??
-    exercises[0] ??
-    null;
+    selectedIndex >= 0 ? exercises[selectedIndex] : null;
 
   useEffect(() => {
     if (selectedExercise) {
@@ -71,28 +72,28 @@ export function GuidedExerciseWorkspace({
     }
   }, [selectedExercise?.id]);
 
-  const handleCreateExercise = async (event: FormEvent) => {
-    event.preventDefault();
-    const prompt = newPrompt.trim();
-    if (!prompt) {
-      setErrorMessage('Informe o enunciado do exercício guiado.');
-      return;
-    }
+  const handleImportPdfList = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
     setErrorMessage(null);
     setFeedbackMessage(null);
 
     try {
-      const created = await createExerciseMutation.mutateAsync({
+      const imported = await importPdfMutation.mutateAsync({
+        file,
         courseCode,
-        conceptTitle,
-        prompt,
+        concept: conceptTitle,
       });
-      setNewPrompt('');
-      setSelectedExerciseId(created.id);
-      setFeedbackMessage('Exercício adicionado à lista guiada.');
+      setFeedbackMessage(
+        `${imported.length} exercícios extraídos da lista "${file.name}" pela IA.`
+      );
     } catch {
-      setErrorMessage('Não foi possível criar o exercício. Tente novamente.');
+      setErrorMessage(
+        'Não foi possível extrair os exercícios do PDF. Verifique o arquivo e tente novamente.'
+      );
+    } finally {
+      event.target.value = '';
     }
   };
 
@@ -189,7 +190,7 @@ export function GuidedExerciseWorkspace({
     <div className="space-y-4">
       {/* Cabeçalho e criação de exercício guiado */}
       <div className="rounded-xl border border-notebook-rule bg-white/90 p-4 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-notebook-ink">
               Lista Guiada &amp; Correção Diagnóstica OCR
@@ -198,36 +199,26 @@ export function GuidedExerciseWorkspace({
               Conceito ativo: <strong>{conceptTitle}</strong> ({courseCode})
             </p>
           </div>
-          <span className="rounded-md bg-notebook-paper px-2.5 py-1 text-xs font-medium text-notebook-ink">
-            {exercises.length}{' '}
-            {exercises.length === 1 ? 'exercício' : 'exercícios'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-notebook-paper px-2.5 py-1 text-xs font-medium text-notebook-ink">
+              {exercises.length}{' '}
+              {exercises.length === 1 ? 'exercício' : 'exercícios'}
+            </span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-notebook-accent px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90">
+              <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+              {importPdfMutation.isPending
+                ? 'Extraindo lista com IA...'
+                : 'Importar Lista em PDF'}
+              <input
+                type="file"
+                accept=".pdf,.txt"
+                disabled={importPdfMutation.isPending}
+                onChange={handleImportPdfList}
+                className="sr-only"
+              />
+            </label>
+          </div>
         </div>
-
-        <form onSubmit={handleCreateExercise} className="flex flex-col gap-2 sm:flex-row">
-          <label htmlFor="guided-exercise-statement" className="sr-only">
-            Enunciado do exercício guiado
-          </label>
-          <input
-            id="guided-exercise-statement"
-            type="text"
-            value={newPrompt}
-            onChange={(event) => setNewPrompt(event.target.value)}
-            placeholder="Digite o enunciado de um exercício guiado para este conceito..."
-            className="flex-1 rounded-lg border border-notebook-rule bg-white px-3 py-2 text-sm text-notebook-ink focus:border-notebook-accent focus:outline-none"
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            disabled={createExerciseMutation.isPending}
-          >
-            {createExerciseMutation.isPending
-              ? 'Adicionando...'
-              : 'Adicionar exercício'}
-          </Button>
-        </form>
       </div>
 
       {feedbackMessage && (
@@ -248,96 +239,113 @@ export function GuidedExerciseWorkspace({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_1fr]">
-        {/* Lista de exercícios do conceito */}
-        <div className="rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm h-fit space-y-2">
+      {viewMode === 'list' || !selectedExercise ? (
+        /* Visão 1: Lista limpa de exercícios do conceito */
+        <div className="rounded-xl border border-notebook-rule bg-white/90 p-4 shadow-sm space-y-3">
           <div className="flex items-center gap-2 border-b border-notebook-rule pb-2">
             <FileText
               className="h-4 w-4 text-notebook-accent"
               aria-hidden="true"
             />
             <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Exercícios do Conceito
+              Exercícios do Conceito — clique em um exercício para resolver passo a passo
             </h4>
           </div>
 
           {isLoading ? (
-            <p className="py-4 text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs text-slate-500">
               Carregando exercícios guiados...
             </p>
           ) : isError ? (
-            <p className="py-4 text-center text-xs text-red-600">
+            <p className="py-6 text-center text-xs text-red-600">
               Erro ao carregar a lista guiada.
             </p>
           ) : exercises.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-500">
-              Nenhum exercício cadastrado para este conceito. Adicione o primeiro
-              acima.
+            <p className="py-6 text-center text-xs text-slate-500">
+              Nenhum exercício disponível ainda. Importe uma lista em PDF acima ou aguarde a preparação automática por IA.
             </p>
           ) : (
-            <ul className="space-y-2">
-              {exercises.map((exercise, index) => {
-                const isSelected = selectedExercise?.id === exercise.id;
-                return (
-                  <li
-                    key={exercise.id}
-                    className={`rounded-lg border p-2.5 transition-colors ${
-                      isSelected
-                        ? 'border-notebook-accent bg-notebook-accent/10'
-                        : 'border-notebook-rule bg-notebook-paper/40 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedExerciseId(exercise.id)}
-                        className="flex-1 text-left"
-                      >
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase text-slate-500">
-                            Exercício {index + 1}
-                          </span>
-                          {exercise.renderStatusBadge()}
-                        </div>
-                        <p className="line-clamp-3 text-xs font-medium text-notebook-ink">
-                          {exercise.prompt}
-                        </p>
-                      </button>
+            <ul className="space-y-2.5">
+              {exercises.map((exercise, index) => (
+                <li
+                  key={exercise.id}
+                  className="rounded-xl border border-notebook-rule bg-notebook-paper/40 p-3.5 transition-colors hover:border-notebook-accent hover:bg-notebook-accent/5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedExerciseId(exercise.id);
+                        setViewMode('solve');
+                      }}
+                      className="flex-1 text-left"
+                    >
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase text-notebook-accent">
+                          Exercício {index + 1}
+                        </span>
+                        {exercise.renderStatusBadge()}
+                      </div>
+                      <p className="text-sm font-medium text-notebook-ink">
+                        {exercise.prompt}
+                      </p>
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-notebook-accent">
+                        Resolver passo a passo
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExercise(exercise.id)}
-                        disabled={deleteExerciseMutation.isPending}
-                        aria-label={`Remover exercício ${index + 1}`}
-                        className="rounded p-1 text-slate-400 hover:bg-white hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteExercise(exercise.id)}
+                      disabled={deleteExerciseMutation.isPending}
+                      aria-label={`Remover exercício ${index + 1}`}
+                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
         </div>
-
-        {/* Área de resolução escrita / upload manuscrito OCR + feedback diagnóstico */}
+      ) : (
+        /* Visão 2: Modo Foco Passo a Passo do Exercício Selecionado */
         <div className="rounded-xl border border-notebook-rule bg-white/90 p-4 shadow-sm space-y-4">
-          {!selectedExercise ? (
-            <div className="py-10 text-center">
-              <Sparkles
-                className="mx-auto h-8 w-8 text-slate-400"
-                aria-hidden="true"
-              />
-              <p className="mt-2 text-sm font-medium text-notebook-ink">
-                Selecione ou crie um exercício guiado
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Envie sua resolução por escrito ou uma foto manuscrita para
-                receber correção diagnóstica.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-notebook-rule pb-3">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-notebook-rule bg-white px-3 py-1.5 text-xs font-semibold text-notebook-ink hover:bg-notebook-paper"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Voltar para a lista
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-600">
+                Exercício {selectedIndex + 1} de {exercises.length}
+              </span>
+              <button
+                type="button"
+                disabled={selectedIndex <= 0}
+                onClick={() => setSelectedExerciseId(exercises[selectedIndex - 1].id)}
+                className="rounded-lg border border-notebook-rule px-2.5 py-1 text-xs font-medium text-notebook-ink disabled:opacity-40 hover:bg-notebook-paper"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={selectedIndex >= exercises.length - 1}
+                onClick={() => setSelectedExerciseId(exercises[selectedIndex + 1].id)}
+                className="rounded-lg border border-notebook-rule px-2.5 py-1 text-xs font-medium text-notebook-ink disabled:opacity-40 hover:bg-notebook-paper"
+              >
+                Próximo
+              </button>
             </div>
-          ) : (
+          </div>
+          {selectedExercise && (
             <>
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-notebook-rule pb-3">
                 <div>
@@ -536,7 +544,7 @@ export function GuidedExerciseWorkspace({
             </>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
