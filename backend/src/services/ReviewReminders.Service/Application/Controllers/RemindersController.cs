@@ -55,8 +55,8 @@ public sealed class RemindersController(ReminderRepository repository) : Control
         [FromBody] Reminder reminder,
         CancellationToken cancellationToken)
     {
-        var updated = await repository.UpdateAsync(reminder, cancellationToken);
-        if (!updated)
+        var result = await repository.UpdateAsync(reminder, cancellationToken);
+        if (result.IsFailure)
         {
             return NotFound();
         }
@@ -71,7 +71,7 @@ public sealed class RemindersController(ReminderRepository repository) : Control
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var deleted = await repository.DeleteAsync(ReminderId.From(id), cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        var result = await repository.DeleteAsync(ReminderId.From(id), cancellationToken);
+        return result.IsFailure ? NotFound() : NoContent();
     }
 }

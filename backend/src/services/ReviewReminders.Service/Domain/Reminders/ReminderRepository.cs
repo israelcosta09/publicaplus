@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PublicaPlus.ReviewReminders.Service.Syntactic.Persistence;
+using PublicaPlus.SharedKernel.Domain.Results;
 
 namespace PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
@@ -41,7 +42,7 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> UpdateAsync(
+    public async Task<Result> UpdateAsync(
         Reminder reminder,
         CancellationToken cancellationToken = default)
     {
@@ -50,7 +51,7 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
 
         if (existing is null)
         {
-            return false;
+            return Result.NotFound($"Reminder '{reminder.Id}' was not found.");
         }
 
         existing.Update(
@@ -62,10 +63,10 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
             reminder.Completed);
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return Result.Success();
     }
 
-    public async Task<bool> DeleteAsync(
+    public async Task<Result> DeleteAsync(
         ReminderId id,
         CancellationToken cancellationToken = default)
     {
@@ -74,11 +75,11 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
 
         if (existing is null)
         {
-            return false;
+            return Result.NotFound($"Reminder '{id}' was not found.");
         }
 
         dbContext.Reminders.Remove(existing);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return Result.Success();
     }
 }

@@ -36,6 +36,7 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 - Infraestrutura de observabilidade com **Grafana Alloy** + **Loki** (logs) + **Mimir** (métricas) + **Tempo** (traces) + **Grafana** com dashboard inicial provisionado e **Exemplars** habilitados (cada métrica com amostragem de requests ligada ao `trace_id` no Tempo).
 
 ## 6. Restrições Rígidas de Design Orientado a Objetos
+- **CQS nos Repositórios (Command-Query Separation):** queries (`Get*`, `List*`) retornam dados sem efeitos colaterais; commands (`AddAsync`, `UpdateAsync`, `DeleteAsync`) **nunca** retornam `Task<bool>` — devem retornar **`Task`** ou **`Task<Result>`** (`SharedKernel/Domain/Results/Result.cs`).
 - **Não utilizar `interface`:** sempre que considerar criar uma interface, **perguntar ao usuário antes**.
 - **Não utilizar métodos `private`:** sempre que considerar criar um método privado, **pedir permissão ao usuário antes** — o padrão é segregar responsabilidades em outras classes. *(Exceção aprovada: construtor `private` sem parâmetros é liberado **exclusivamente** para o EF Core nas entidades/agregados.)*
 - **IDs de entidades:** sempre objetos tipados (Strongly Typed IDs), nunca `Guid`/`int`/`string` crus.
