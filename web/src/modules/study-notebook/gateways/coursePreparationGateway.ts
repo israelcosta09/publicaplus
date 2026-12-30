@@ -7,7 +7,7 @@ export interface CoursePreparationStep {
 
 export interface CoursePreparationStatus {
   courseCode: string;
-  status: 'PREPARING' | 'READY' | 'FAILED';
+  status: 'NOT_STARTED' | 'PREPARING' | 'READY' | 'FAILED';
   completedTasks: number;
   totalTasks: number;
   percentage: number;

@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
+using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
 using Wolverine;
 
 namespace PublicaPlus.StudyNotebook.Service.Application.Controllers;
@@ -13,6 +15,7 @@ namespace PublicaPlus.StudyNotebook.Service.Application.Controllers;
 public sealed class CoursePreparationController(
     IMessageBus messageBus,
     CoursePreparationTracker tracker,
+    StudyNotebookDbContext dbContext,
     StudentContext studentContext) : ControllerBase
 {
     [HttpPost]
@@ -102,16 +105,23 @@ public sealed class CoursePreparationController(
     [HttpGet("{courseCode}")]
     [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public ActionResult<CoursePreparationStatus> GetStatus(string courseCode)
+    public async Task<ActionResult<CoursePreparationStatus>> GetStatusAsync(
+        string courseCode,
+        CancellationToken cancellationToken)
     {
         var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
-        return Ok(tracker.Get(studentId, courseCode));
+        var normalizedCode = courseCode.Trim().ToUpperInvariant();
+        var hasExistingContent = await dbContext.NotebookPages
+            .AsNoTracking()
+            .AnyAsync(p => p.CourseCode == normalizedCode, cancellationToken);
+        return Ok(tracker.Get(studentId, normalizedCode, hasExistingContent));
     }
 
     [HttpGet("{courseCode}/stream")]
     public async Task StreamStatusAsync(string courseCode, CancellationToken cancellationToken)
     {
         var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
+        var normalizedCode = courseCode.Trim().ToUpperInvariant();
 
         Response.Headers.ContentType = "text/event-stream";
         Response.Headers.CacheControl = "no-cache";
@@ -122,13 +132,21 @@ public sealed class CoursePreparationController(
             PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
         };
 
-        var initial = tracker.Get(studentId, courseCode);
-        await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(initial, jsonOptions)}\n\n", cancellationToken);
-        await Response.Body.FlushAsync(cancellationToken);
-
-        var (subId, reader) = tracker.Subscribe(studentId, courseCode);
+        var (subId, reader) = tracker.Subscribe(studentId, normalizedCode);
         try
         {
+            var hasExistingContent = await dbContext.NotebookPages
+                .AsNoTracking()
+                .AnyAsync(p => p.CourseCode == normalizedCode, cancellationToken);
+            var initial = tracker.Get(studentId, normalizedCode, hasExistingContent);
+            await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(initial, jsonOptions)}\n\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+
+            if (initial.Status is "READY" or "FAILED")
+            {
+                return;
+            }
+
             await foreach (var update in reader.ReadAllAsync(cancellationToken))
             {
                 await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(update, jsonOptions)}\n\n", cancellationToken);
@@ -146,7 +164,7 @@ public sealed class CoursePreparationController(
         }
         finally
         {
-            tracker.Unsubscribe(studentId, courseCode, subId);
+            tracker.Unsubscribe(studentId, normalizedCode, subId);
         }
     }
 }

@@ -150,19 +150,31 @@ public sealed class CoursePreparationTracker
         }
     }
 
-    public CoursePreparationStatus Get(Guid studentId, string courseCode)
+    public CoursePreparationStatus Get(Guid studentId, string courseCode, bool hasExistingContent = false)
     {
         var normalizedCode = courseCode.Trim().ToUpperInvariant();
         var key = Key(studentId, normalizedCode);
         if (!_states.TryGetValue(key, out var state))
         {
+            if (hasExistingContent)
+            {
+                return new CoursePreparationStatus(
+                    normalizedCode,
+                    "READY",
+                    0,
+                    0,
+                    100,
+                    "Pronto",
+                    []);
+            }
+
             return new CoursePreparationStatus(
                 normalizedCode,
-                "READY",
+                "NOT_STARTED",
                 0,
                 0,
-                100,
-                "Pronto",
+                0,
+                "Aguardando início da preparação...",
                 []);
         }
 
