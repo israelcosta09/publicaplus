@@ -46,7 +46,8 @@ public sealed class DocumentStorageClient(
                 Content = form
             };
 
-            var resolvedAuthorization = ResolveAuthorizationHeader(authorizationHeader);
+            var resolvedAuthorization = authorizationHeader
+                ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(resolvedAuthorization))
             {
                 request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorization);
@@ -105,7 +106,8 @@ public sealed class DocumentStorageClient(
                 HttpMethod.Delete,
                 $"api/v1/documents/{documentId:D}");
 
-            var resolvedAuthorization = ResolveAuthorizationHeader(authorizationHeader);
+            var resolvedAuthorization = authorizationHeader
+                ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(resolvedAuthorization))
             {
                 request.Headers.TryAddWithoutValidation("Authorization", resolvedAuthorization);
@@ -128,7 +130,4 @@ public sealed class DocumentStorageClient(
                 documentId);
         }
     }
-
-    private string? ResolveAuthorizationHeader(string? authorizationHeader) =>
-        authorizationHeader ?? httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
 }
