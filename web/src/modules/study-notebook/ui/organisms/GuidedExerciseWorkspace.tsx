@@ -1,5 +1,6 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
+import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import {
   AlertCircle,
   Brain,
@@ -39,6 +40,7 @@ export function GuidedExerciseWorkspace({
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const canvasExporterRef = useRef<(() => Promise<string | null>) | null>(null);
 
   const {
     data: exercises = [],
@@ -138,11 +140,26 @@ export function GuidedExerciseWorkspace({
     setFeedbackMessage(null);
 
     try {
+      let resolvedImage = ocrImageBase64 || undefined;
+      if (!resolvedImage && canvasExporterRef.current) {
+        const exported = await canvasExporterRef.current();
+        if (exported) {
+          resolvedImage = exported;
+        }
+      }
+
+      if (!trimmedText && !resolvedImage) {
+        setErrorMessage(
+          'Desenhe sua resolução no quadro ou escreva seu raciocínio antes de enviar.'
+        );
+        return;
+      }
+
       await diagnoseExerciseMutation.mutateAsync({
         id: selectedExercise.id,
         payload: {
           studentAnswerText: trimmedText || undefined,
-          ocrImageBase64: ocrImageBase64 || undefined,
+          ocrImageBase64: resolvedImage,
         },
       });
       setFeedbackMessage('Correção diagnóstica OCR concluída com sucesso.');
@@ -334,26 +351,42 @@ export function GuidedExerciseWorkspace({
                 {selectedExercise.renderStatusBadge()}
               </div>
 
-              {/* Resolução por escrito */}
+              {/* Resolução direta no Quadro (S Pen / Excalidraw) */}
+              <div className="space-y-2">
+                <NotebookCanvas
+                  key={`exercise-canvas-${selectedExercise.id}`}
+                  title="Resolução no Quadro — S Pen"
+                  heightClass="h-[340px]"
+                  onExportImageReady={(exporter) => {
+                    canvasExporterRef.current = exporter;
+                  }}
+                />
+              </div>
+
+              {/* Resolução por escrito (opcional) */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="guided-exercise-resolution"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Resolução por escrito (opcional se enviar foto manuscrita)
+                  Observações ou resolução em texto (opcional)
                 </label>
                 <textarea
                   id="guided-exercise-resolution"
-                  rows={4}
+                  rows={2}
                   value={studentAnswerText}
                   onChange={(event) => setStudentAnswerText(event.target.value)}
-                  placeholder="Escreva seu raciocínio passo a passo, fórmulas e conclusão..."
-                  className="w-full rounded-lg border border-notebook-rule bg-notebook-paper/40 p-3 text-sm text-notebook-ink focus:border-notebook-accent focus:outline-none"
+                  placeholder="Opcional: adicione passos em texto ou conclusão..."
+                  className="w-full rounded-lg border border-notebook-rule bg-notebook-paper/40 p-2.5 text-sm text-notebook-ink focus:border-notebook-accent focus:outline-none"
                 />
               </div>
 
-              {/* Upload de foto manuscrita para OCR */}
-              <div className="space-y-2">
+              {/* Upload alternativo de foto manuscrita (recolhido) */}
+              <details className="rounded-lg border border-notebook-rule/70 bg-notebook-paper/30 p-2">
+                <summary className="cursor-pointer text-xs font-medium text-slate-600 hover:text-notebook-ink">
+                  Ou anexar foto externa da resolução (PNG/JPG)
+                </summary>
+                <div className="mt-2 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                     <Camera className="h-4 w-4 text-notebook-accent" aria-hidden="true" />
@@ -394,7 +427,8 @@ export function GuidedExerciseWorkspace({
                     />
                   </div>
                 )}
-              </div>
+                </div>
+              </details>
 
               <div className="flex justify-end">
                 <Button
@@ -407,7 +441,7 @@ export function GuidedExerciseWorkspace({
                 >
                   {diagnoseExerciseMutation.isPending
                     ? 'Analisando resolução...'
-                    : 'Enviar para Correção Diagnóstica OCR'}
+                    : 'Enviar resolução do quadro para Correção OCR'}
                 </Button>
               </div>
 

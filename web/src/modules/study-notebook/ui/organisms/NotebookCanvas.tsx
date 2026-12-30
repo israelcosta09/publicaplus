@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Excalidraw } from '@excalidraw/excalidraw';
+import { useMemo, useRef, useState } from 'react';
+import { Excalidraw, exportToBlob } from '@excalidraw/excalidraw';
 import { Highlighter, PenTool, Sigma } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 
@@ -11,6 +11,7 @@ export interface NotebookCanvasProps {
   initialSceneJson?: string;
   onOpenLatex?: () => void;
   onSceneChange?: (sceneJson: string) => void;
+  onExportImageReady?: (exporter: () => Promise<string | null>) => void;
 }
 
 /**
@@ -23,8 +24,10 @@ export function NotebookCanvas({
   initialSceneJson,
   onOpenLatex,
   onSceneChange,
+  onExportImageReady,
 }: NotebookCanvasProps) {
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
+  const excalidrawApiRef = useRef<any>(null);
 
   const initialElements = useMemo(() => {
     if (!initialSceneJson) {
@@ -38,9 +41,74 @@ export function NotebookCanvas({
     }
   }, [initialSceneJson]);
 
+  const applyPenTool = () => {
+    setActiveTool('pen');
+    const api = excalidrawApiRef.current;
+    if (api) {
+      api.setActiveTool({ type: 'freedraw' });
+      api.updateScene({
+        appState: {
+          currentItemStrokeColor: '#1E293B',
+          currentItemStrokeWidth: 2,
+          currentItemOpacity: 100,
+        },
+      });
+    }
+  };
+
+  const applyHighlighterTool = () => {
+    setActiveTool('highlighter');
+    const api = excalidrawApiRef.current;
+    if (api) {
+      api.setActiveTool({ type: 'freedraw' });
+      api.updateScene({
+        appState: {
+          currentItemStrokeColor: '#FACC15',
+          currentItemStrokeWidth: 16,
+          currentItemOpacity: 40,
+        },
+      });
+    }
+  };
+
   const handleLatexClick = () => {
     setActiveTool('latex');
     onOpenLatex?.();
+  };
+
+  const handleApiReady = (api: any) => {
+    excalidrawApiRef.current = api;
+    api.setActiveTool({ type: 'freedraw' });
+    api.updateScene({
+      appState: {
+        currentItemStrokeColor: '#1E293B',
+        currentItemStrokeWidth: 2,
+        currentItemOpacity: 100,
+      },
+    });
+
+    if (onExportImageReady) {
+      onExportImageReady(async () => {
+        const elements = api.getSceneElements?.() ?? [];
+        if (!elements.length) return null;
+        const blob = await exportToBlob({
+          elements,
+          appState: {
+            ...api.getAppState?.(),
+            exportBackground: true,
+            viewBackgroundColor: '#FDF8EC',
+          },
+          files: api.getFiles?.() ?? null,
+          mimeType: 'image/png',
+        });
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result ?? ''));
+          reader.onerror = () => reject(new Error('Failed to export canvas'));
+          reader.readAsDataURL(blob);
+        });
+      });
+    }
   };
 
   return (
@@ -65,7 +133,7 @@ export function NotebookCanvas({
             size="sm"
             icon={PenTool}
             title="Caneta (botão S Pen = borracha)"
-            onClick={() => setActiveTool('pen')}
+            onClick={applyPenTool}
           >
             Caneta
           </Button>
@@ -73,7 +141,7 @@ export function NotebookCanvas({
             variant={activeTool === 'highlighter' ? 'primary' : 'secondary'}
             size="sm"
             icon={Highlighter}
-            onClick={() => setActiveTool('highlighter')}
+            onClick={applyHighlighterTool}
           >
             Marca-texto
           </Button>
@@ -90,13 +158,15 @@ export function NotebookCanvas({
 
       <div className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}>
         <Excalidraw
+          excalidrawAPI={handleApiReady}
           langCode="pt-BR"
           initialData={{
             elements: initialElements,
             appState: {
               viewBackgroundColor: '#FDF8EC',
-              currentItemStrokeColor:
-                activeTool === 'highlighter' ? '#FACC15' : '#1E293B',
+              currentItemStrokeColor: '#1E293B',
+              currentItemStrokeWidth: 2,
+              currentItemOpacity: 100,
             },
           }}
           onChange={(elements) => {
