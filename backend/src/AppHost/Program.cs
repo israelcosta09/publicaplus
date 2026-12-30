@@ -168,11 +168,24 @@ var videoIndexingService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var studyNotebookService = builder
+    .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
+    .WithReference(studyNotebookDb)
+    .WaitForCompletion(studyNotebookMigration)
+    .WithReference(aiOrchestrationService)
+    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
+    .WithReference(videoIndexingService)
+    .WithEnvironment("Services__VideoIndexing__BaseUrl", videoIndexingService.GetEndpoint("http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
 var degreePlanningService = builder
     .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
     .WithReference(degreePlanningDb)
     .WaitForCompletion(degreePlanningMigration)
     .WithReference(documentManagementService)
+    .WithReference(studyNotebookService)
+    .WithEnvironment("Services__StudyNotebook__BaseUrl", studyNotebookService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -183,17 +196,6 @@ var courseCurationService = builder
     .WithReference(aiOrchestrationService)
     .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
     .WithReference(documentManagementService)
-    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
-
-var studyNotebookService = builder
-    .AddProject<Projects.PublicaPlus_StudyNotebook_Service>("study-notebook")
-    .WithReference(studyNotebookDb)
-    .WaitForCompletion(studyNotebookMigration)
-    .WithReference(aiOrchestrationService)
-    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
-    .WithReference(videoIndexingService)
-    .WithEnvironment("Services__VideoIndexing__BaseUrl", videoIndexingService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 

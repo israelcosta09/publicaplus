@@ -10,6 +10,9 @@ public sealed record CoursePreparationRequest(
     string CourseCode,
     IReadOnlyList<string> Concepts);
 
+public sealed record DegreePlanPreparationRequest(
+    IReadOnlyList<CoursePreparationRequest> Courses);
+
 public sealed record CoursePreparationStatus(
     string CourseCode,
     string Status,

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.DegreePlanning.Service.Domain.Planning;
@@ -18,7 +20,10 @@ public sealed class DegreePlansController(
     AcademicCoefficientsCalculator coefficientsCalculator,
     ChainReallocationService chainReallocationService,
     DocumentStorageClient documentStorageClient,
-    StudentContext studentContext) : ControllerBase
+    StudentContext studentContext,
+    IHttpClientFactory httpClientFactory,
+    IConfiguration configuration,
+    ILogger<DegreePlansController> logger) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<DegreePlan>(StatusCodes.Status200OK)]
@@ -202,6 +207,51 @@ public sealed class DegreePlansController(
                 extracted.Content);
 
             await repository.ReplaceAsync(plan, cancellationToken);
+
+            // Publish batch course preparation event to StudyNotebook.Service (Wolverine)
+            var studyNotebookBaseUrl = configuration["Services:StudyNotebook:BaseUrl"];
+            var plannedCourses = plan.Courses
+                .Where(c => c.Quarter == plan.CurrentQuarter && c.Status == CourseStatus.Planned)
+                .ToList();
+
+            if (!string.IsNullOrWhiteSpace(studyNotebookBaseUrl) && plannedCourses.Count > 0)
+            {
+                try
+                {
+                    var client = httpClientFactory.CreateClient();
+                    var endpoint = $"{studyNotebookBaseUrl.TrimEnd('/')}/api/v1/notebook/preparations/batch";
+                    using var prepReq = new HttpRequestMessage(HttpMethod.Post, endpoint);
+                    var authHeader = Request.Headers.Authorization.FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(authHeader))
+                    {
+                        prepReq.Headers.TryAddWithoutValidation("Authorization", authHeader);
+                    }
+
+                    var payload = new
+                    {
+                        courses = plannedCourses.Select(c => new
+                        {
+                            courseCode = c.CourseCode.Value,
+                            concepts = new[]
+                            {
+                                $"Fundamentos de {c.CourseName}",
+                                $"Aplicações de {c.CourseName}"
+                            }
+                        }).ToList()
+                    };
+
+                    prepReq.Content = new StringContent(
+                        JsonSerializer.Serialize(payload),
+                        Encoding.UTF8,
+                        "application/json");
+
+                    using var prepRes = await client.SendAsync(prepReq, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogWarning(ex, "Failed to notify StudyNotebook.Service for async batch course preparation.");
+                }
+            }
 
             return Created("/api/v1/degree-plan", plan);
         }
