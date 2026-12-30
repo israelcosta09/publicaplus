@@ -309,7 +309,6 @@ export function NotebookPage() {
   };
 
   const handleSaveSheet = async () => {
-    setSaveFeedback(null);
     const payload = {
       courseCode: selectedCourse,
       conceptTitle: selectedConcept,
@@ -609,15 +608,6 @@ export function NotebookPage() {
             </div>
           )}
 
-          {saveFeedback && (
-            <div
-              role="status"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
-            >
-              {saveFeedback}
-            </div>
-          )}
-
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
@@ -632,6 +622,7 @@ export function NotebookPage() {
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onSceneChange={(nextJson) => {
+                    if (nextJson === sceneJson) return;
                     isDirtyRef.current = true;
                     setSceneJson(nextJson);
                   }}
