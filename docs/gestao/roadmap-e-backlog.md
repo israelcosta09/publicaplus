@@ -18,9 +18,9 @@ Mantido pelo **Project Manager** (`.agent/workflows/project-manager.md`).
 | **5** | **Sistema de Formação (Matriz, CR/CA/CP, Realocação em Cadeia e Histórico)** | `DegreePlanning.Service` + `05`, `05b`, `11` | Concluída (`4/4` E2E reais) |
 | **6** | **Nova Matéria & Curadoria de Conceitos (IA / PDF)** | `CourseCuration.Service` + `CourseCuration.DbUp` + `03c` | Concluída (`2/2` E2E reais) |
 | **7** | **Workspace do Caderno (Excalidraw + LaTeX + Videoaula no minuto)** | `StudyNotebook.Service` + `StudyNotebook.DbUp` + `06`, `06b` | Concluída (`3/3` E2E reais) |
-| **8** | **Lista Guiada & Correção Diagnóstica OCR (Multimodal)** | `StudyNotebook.Service` + `AiOrchestration.Service` + `07a`, `07` | Pendente |
-| **9** | **Validação Ativa (Método Feynman)** | `ActiveValidation.Service` + `AiOrchestration.Service` + `08a`, `08b`, `08`, `10` | Pendente |
-| **10** | **Mapa Mental Dinâmico & Modo Revisão de Prova** | `ReviewReminders.Service` (Consolidação) + `09`, `09b` | Pendente |
+| **8** | **Lista Guiada & Correção Diagnóstica OCR (Multimodal)** | `StudyNotebook.Service` + `StudyNotebook.DbUp` + `07a`, `07` | Concluída (`2/2` E2E reais) |
+| **9** | **Validação Ativa (Método Feynman)** | `ActiveValidation.Service` + `ActiveValidation.DbUp` + `08a`, `08b`, `08`, `10` | Concluída (`2/2` E2E reais) |
+| **10** | **Mapa Mental Dinâmico & Modo Revisão de Prova** | `ReviewReminders.Service` + `ReviewReminders.DbUp` + `09`, `09b` | Concluída (`3/3` E2E reais) |
 
 ---
 

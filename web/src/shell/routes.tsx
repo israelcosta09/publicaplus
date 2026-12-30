@@ -26,6 +26,9 @@ import { HomePage } from '@modules/degree-planning/ui/pages/HomePage';
 import { OnboardingPage } from '@modules/degree-planning/ui/pages/OnboardingPage';
 import { CourseCurationPage } from '@modules/course-curation/ui/pages/CourseCurationPage';
 import { NewCoursePage } from '@modules/course-curation/ui/pages/NewCoursePage';
+import { FeynmanValidationPage } from '@modules/active-validation/ui/pages/FeynmanValidationPage';
+import { MindMapPage } from '@modules/review-reminders/ui/pages/MindMapPage';
+import { ExamReviewPage } from '@modules/review-reminders/ui/pages/ExamReviewPage';
 
 const PUBLIC_ROUTES = new Set(['/login', '/auth/callback']);
 
@@ -53,6 +56,12 @@ const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
   '/curation/new': [
     { label: 'Nova Matéria & Listas', to: '/curation' },
     { label: 'Nova Matéria' },
+  ],
+  '/feynman': [{ label: 'Validação Ativa (Feynman)' }],
+  '/mindmap': [{ label: 'Mapa Mental Dinâmico' }],
+  '/exam-review': [
+    { label: 'Mapa Mental Dinâmico', to: '/mindmap' },
+    { label: 'Modo Revisão de Prova' },
   ],
   '/settings': [{ label: 'Configurações e Metas' }],
 };
@@ -198,6 +207,24 @@ const newCourseRoute = createRoute({
   component: NewCoursePage,
 });
 
+const feynmanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/feynman',
+  component: FeynmanValidationPage,
+});
+
+const mindMapRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/mindmap',
+  component: MindMapPage,
+});
+
+const examReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exam-review',
+  component: ExamReviewPage,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -220,6 +247,9 @@ const routeTree = rootRoute.addChildren([
   planningHistoryRoute,
   curationRoute,
   newCourseRoute,
+  feynmanRoute,
+  mindMapRoute,
+  examReviewRoute,
   settingsRoute,
 ]);
 

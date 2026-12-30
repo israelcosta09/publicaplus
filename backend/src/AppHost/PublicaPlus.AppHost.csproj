@@ -23,6 +23,7 @@
     <ProjectReference Include="..\services\DegreePlanning.Service\PublicaPlus.DegreePlanning.Service.csproj" />
     <ProjectReference Include="..\services\CourseCuration.Service\PublicaPlus.CourseCuration.Service.csproj" />
     <ProjectReference Include="..\services\StudyNotebook.Service\PublicaPlus.StudyNotebook.Service.csproj" />
+    <ProjectReference Include="..\services\ActiveValidation.Service\PublicaPlus.ActiveValidation.Service.csproj" />
   </ItemGroup>
 
 </Project>

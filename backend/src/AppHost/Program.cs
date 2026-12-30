@@ -11,6 +11,7 @@ var curriculumCatalogDb = postgres.AddDatabase("curriculum-catalog-db");
 var degreePlanningDb = postgres.AddDatabase("degree-planning-db");
 var courseCurationDb = postgres.AddDatabase("course-curation-db");
 var studyNotebookDb = postgres.AddDatabase("study-notebook-db");
+var activeValidationDb = postgres.AddDatabase("active-validation-db");
 
 var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
 
@@ -114,6 +115,13 @@ var studyNotebookService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var activeValidationService = builder
+    .AddProject<Projects.PublicaPlus_ActiveValidation_Service>("active-validation")
+    .WithReference(activeValidationDb)
+    .WaitFor(activeValidationDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
 builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WithReference(reviewRemindersService)
     .WaitFor(reviewRemindersService)
@@ -125,6 +133,8 @@ builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WaitFor(courseCurationService)
     .WithReference(studyNotebookService)
     .WaitFor(studyNotebookService)
+    .WithReference(activeValidationService)
+    .WaitFor(activeValidationService)
     .WaitFor(keycloak)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
