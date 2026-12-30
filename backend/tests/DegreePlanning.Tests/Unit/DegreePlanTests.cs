@@ -152,4 +152,32 @@ public sealed class DegreePlanTests
         Assert.NotEmpty(currentQuarterCourses);
         Assert.All(currentQuarterCourses, c => Assert.Equal(CourseStatus.Planned, c.Status));
     }
+
+    [Fact]
+    public void SigaaTranscriptParser_IgnoresHeaderQuartersAndExtractsExactCourseQuarters()
+    {
+        var parser = new SigaaTranscriptParser();
+        var studentId = StudentId.New();
+        var rawTranscript = """
+            Curriculo: BCT 2022 - 2023.1
+            Periodo Letivo Atual: 2026.3
+            Trancamentos: 2025.3
+            Componentes Curriculares Cursados/Cursando
+            2023.2 BASE EXPERIMENTAL APR BCS0001-15 OBR 3 36 0 B
+            2023.3 FENOMENOS MECANICOS APR BCJ0204-15 OBR 5 60 0 C
+            2024.1 FENOMENOS TERMICOS APR BCJ0205-15 OBR 4 48 0 C
+            """;
+
+        var plan = parser.ParseToDegreePlan(
+            studentId,
+            InterdisciplinaryDegree.Bct,
+            "Engenharia Aeroespacial",
+            AcademicQuarter.From("2027.1"),
+            rawTranscript);
+
+        Assert.Equal("2023.2", plan.Courses.Single(c => c.CourseCode.Value == "BCS0001-15").Quarter.Value);
+        Assert.Equal("2023.3", plan.Courses.Single(c => c.CourseCode.Value == "BCJ0204-15").Quarter.Value);
+        Assert.Equal("2024.1", plan.Courses.Single(c => c.CourseCode.Value == "BCJ0205-15").Quarter.Value);
+        Assert.DoesNotContain(plan.Courses, c => c.Quarter.Value == "2025.3");
+    }
 }

@@ -106,7 +106,14 @@ public sealed class SigaaTranscriptParser
             []);
 
         var completedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var pdfMatches = SigaaPdfCoursePattern.Matches(normalizedText);
+        var coursesSectionStart = normalizedText.IndexOf(
+            "Componentes Curriculares Cursados",
+            StringComparison.OrdinalIgnoreCase);
+        var coursesText = coursesSectionStart >= 0
+            ? normalizedText[coursesSectionStart..]
+            : normalizedText;
+
+        var pdfMatches = SigaaPdfCoursePattern.Matches(coursesText);
         var fallbackHistoricalQuarter = currentQuarter.Previous();
 
         if (pdfMatches.Count > 0)
@@ -126,7 +133,7 @@ public sealed class SigaaTranscriptParser
                     _ => CourseStatus.Planned
                 };
 
-                var precedingSlice = normalizedText.Substring(lastMatchEnd, match.Index - lastMatchEnd);
+                var precedingSlice = coursesText.Substring(lastMatchEnd, match.Index - lastMatchEnd);
                 lastMatchEnd = match.Index + match.Length;
 
                 var quarterMatches = QuarterTokenPattern.Matches(precedingSlice);
