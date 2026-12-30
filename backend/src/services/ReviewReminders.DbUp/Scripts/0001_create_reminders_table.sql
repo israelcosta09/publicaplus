@@ -17,3 +17,9 @@ CREATE INDEX IF NOT EXISTS ix_reminders_student_id
 
 CREATE INDEX IF NOT EXISTS ix_reminders_scheduled_for
     ON reminders (scheduled_for);
+
+ALTER TABLE reminders ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY reminders_student_isolation ON reminders
+    USING (student_id = current_setting('app.current_student_id', true)::uuid)
+    WITH CHECK (student_id = current_setting('app.current_student_id', true)::uuid);

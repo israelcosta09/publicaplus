@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using PublicaPlus.ReviewReminders.Service.Domain.Reminders;
-using PublicaPlus.SharedKernel.Domain.Identity;
 
 namespace PublicaPlus.ReviewReminders.Service.Application.Controllers;
 
@@ -9,12 +7,6 @@ namespace PublicaPlus.ReviewReminders.Service.Application.Controllers;
 [Route("api/v1/reminders")]
 public sealed class RemindersController(ReminderRepository repository) : ControllerBase
 {
-    public static StudentId? ResolveStudentId(ClaimsPrincipal user)
-    {
-        var subClaim = user.FindFirst("sub")?.Value;
-        return StudentId.TryParse(subClaim, out var studentId) ? studentId : null;
-    }
-
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<Reminder>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -23,13 +15,7 @@ public sealed class RemindersController(ReminderRepository repository) : Control
         [FromQuery] bool? completed,
         CancellationToken cancellationToken)
     {
-        var studentId = ResolveStudentId(User);
-        if (studentId is null)
-        {
-            return Unauthorized();
-        }
-
-        var reminders = await repository.ListByStudentAsync(studentId.Value, type, completed, cancellationToken);
+        var reminders = await repository.ListAsync(type, completed, cancellationToken);
         return Ok(reminders);
     }
 
@@ -39,13 +25,7 @@ public sealed class RemindersController(ReminderRepository repository) : Control
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Reminder>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        var studentId = ResolveStudentId(User);
-        if (studentId is null)
-        {
-            return Unauthorized();
-        }
-
-        var reminder = await repository.GetByIdAsync(ReminderId.From(id), studentId.Value, cancellationToken);
+        var reminder = await repository.GetByIdAsync(ReminderId.From(id), cancellationToken);
         return reminder is null ? NotFound() : Ok(reminder);
     }
 
@@ -75,19 +55,13 @@ public sealed class RemindersController(ReminderRepository repository) : Control
         [FromBody] Reminder reminder,
         CancellationToken cancellationToken)
     {
-        var studentId = ResolveStudentId(User);
-        if (studentId is null)
-        {
-            return Unauthorized();
-        }
-
-        var updated = await repository.UpdateAsync(reminder, studentId.Value, cancellationToken);
+        var updated = await repository.UpdateAsync(reminder, cancellationToken);
         if (!updated)
         {
             return NotFound();
         }
 
-        var updatedReminder = await repository.GetByIdAsync(ReminderId.From(id), studentId.Value, cancellationToken);
+        var updatedReminder = await repository.GetByIdAsync(ReminderId.From(id), cancellationToken);
         return Ok(updatedReminder);
     }
 
@@ -97,13 +71,7 @@ public sealed class RemindersController(ReminderRepository repository) : Control
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var studentId = ResolveStudentId(User);
-        if (studentId is null)
-        {
-            return Unauthorized();
-        }
-
-        var deleted = await repository.DeleteAsync(ReminderId.From(id), studentId.Value, cancellationToken);
+        var deleted = await repository.DeleteAsync(ReminderId.From(id), cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
 }

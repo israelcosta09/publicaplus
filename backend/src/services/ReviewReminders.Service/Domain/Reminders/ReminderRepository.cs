@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using PublicaPlus.ReviewReminders.Service.Syntactic.Persistence;
-using PublicaPlus.SharedKernel.Domain.Identity;
 
 namespace PublicaPlus.ReviewReminders.Service.Domain.Reminders;
 
@@ -8,21 +7,17 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
 {
     public async Task<Reminder?> GetByIdAsync(
         ReminderId id,
-        StudentId studentId,
         CancellationToken cancellationToken = default)
         => await dbContext.Reminders
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id && r.StudentId == studentId, cancellationToken);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<Reminder>> ListByStudentAsync(
-        StudentId studentId,
+    public async Task<IReadOnlyList<Reminder>> ListAsync(
         string? typeCode = null,
         bool? completed = null,
         CancellationToken cancellationToken = default)
     {
-        var query = dbContext.Reminders
-            .AsNoTracking()
-            .Where(r => r.StudentId == studentId);
+        var query = dbContext.Reminders.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(typeCode))
         {
@@ -48,11 +43,10 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
 
     public async Task<bool> UpdateAsync(
         Reminder reminder,
-        StudentId studentId,
         CancellationToken cancellationToken = default)
     {
         var existing = await dbContext.Reminders
-            .FirstOrDefaultAsync(r => r.Id == reminder.Id && r.StudentId == studentId, cancellationToken);
+            .FirstOrDefaultAsync(r => r.Id == reminder.Id, cancellationToken);
 
         if (existing is null)
         {
@@ -73,11 +67,10 @@ public sealed class ReminderRepository(ReviewRemindersDbContext dbContext)
 
     public async Task<bool> DeleteAsync(
         ReminderId id,
-        StudentId studentId,
         CancellationToken cancellationToken = default)
     {
         var existing = await dbContext.Reminders
-            .FirstOrDefaultAsync(r => r.Id == id && r.StudentId == studentId, cancellationToken);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (existing is null)
         {

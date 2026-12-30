@@ -11,7 +11,7 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 - **Controllers ASP.NET Core (`[ApiController]`):** usar Controllers em vez de Minimal APIs (`RouteGroupBuilder`).
 - **Sem DTOs:** não criar DTOs (há apenas uma interface de contato por endpoint). Os objetos de domínio devem ser marcados com **`[AggregateRoot]`**, **`[Entity]`** ou **`[ValueObject]`** (`SharedKernel/Domain/Attributes/`), e entram/saem automaticamente via **`EntityInputFormatter` / `EntityOutputFormatter`** registrados no MVC (`[FromBody] Reminder reminder` já chega construído, validado e com `Id`/`StudentId` preenchidos — **não recriar a entidade no controller**; as validações vivem no construtor e o evento de domínio é disparado por um método de ação dentro da própria entidade, ex.: `reminder.Launch()`):
   - **VOs de valor único no JSON:** serializados e desserializados como **scalar puro** (ex.: `"type": "EXAM"`, `"id": "uuid"`), nunca como `{ "code": "EXAM" }`.
-  - **Row-Based Access (`StudentId`):** todo repositório e endpoint de dados do aluno deve filtrar obrigatoriamente pelo `StudentId` extraído da claim `sub` do JWT.
+  - **Row Level Security (RLS) por `StudentId`:** todo repositório/endpoint de dados do aluno aplica isolamento por `StudentId` (extraído da claim `sub` do JWT) combinado com **Row Level Security (RLS)** no PostgreSQL (`current_setting('app.current_student_id')`).
   - **Contrato Único:** antes de o Dev Frontend implementar um `gateway`, o contrato exato da entidade/OpenAPI do Backend é a fonte da verdade única.
   - **Estrutura do Monorepo:** `backend/` (`PublicaPlus.sln`, `src/`, `tests/`), `infra/`, `web/`.
   - `POST`: não recebe `id` no payload.

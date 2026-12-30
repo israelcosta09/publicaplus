@@ -26,3 +26,4 @@ Mandatory rules for data modeling, `DbContext`, `IEntityTypeConfiguration<T>`, a
 - Keep `DbContext`, `IEntityTypeConfiguration<T>`, and `Migrations/` inside `Syntactic/Persistence/`.
 - Use `OwnsOne` / `ComplexProperty` for composite VOs and `HasConversion` for single-value VOs.
 - Apply schema changes via each microservice's dedicated **DbUp** project (never auto-migrate on service startup).
+- **Row Level Security (RLS):** all student-owned tables must enable PostgreSQL RLS (`ALTER TABLE <table> ENABLE ROW LEVEL SECURITY`) with policies scoped to `student_id = current_setting('app.current_student_id', true)::uuid`.

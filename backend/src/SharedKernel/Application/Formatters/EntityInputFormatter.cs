@@ -4,7 +4,9 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
+using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Attributes;
 using PublicaPlus.SharedKernel.Domain.Identity;
 
@@ -167,6 +169,13 @@ public sealed class EntityInputFormatter : TextInputFormatter
         var studentIdProp = targetType.GetProperty("StudentId", BindingFlags.Public | BindingFlags.Instance);
         if (studentIdProp is null || !studentIdProp.CanWrite || studentIdProp.PropertyType != typeof(StudentId))
         {
+            return;
+        }
+
+        var contextStudentId = httpContext.RequestServices?.GetService<StudentContext>()?.CurrentStudentId;
+        if (contextStudentId is not null)
+        {
+            studentIdProp.SetValue(entity, contextStudentId.Value);
             return;
         }
 
