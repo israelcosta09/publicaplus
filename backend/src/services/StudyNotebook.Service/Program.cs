@@ -51,7 +51,17 @@ builder.Services.AddDbContext<StudyNotebookDbContext>((serviceProvider, options)
 builder.Services.AddScoped<NotebookPageRepository>();
 builder.Services.AddScoped<VideoBookmarkRepository>();
 builder.Services.AddScoped<GuidedExerciseRepository>();
-builder.Services.AddSingleton<OcrDiagnosticEvaluator>();
+var aiOrchestrationBaseUrl = builder.Configuration["Services:AiOrchestration:BaseUrl"];
+builder.Services.AddHttpClient<OcrDiagnosticEvaluator>(client =>
+{
+    if (!string.IsNullOrWhiteSpace(aiOrchestrationBaseUrl) &&
+        Uri.TryCreate(aiOrchestrationBaseUrl, UriKind.Absolute, out var baseUri))
+    {
+        client.BaseAddress = baseUri;
+    }
+
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 var app = builder.Build();
 

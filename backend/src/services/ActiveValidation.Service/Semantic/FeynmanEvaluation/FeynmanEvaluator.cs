@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using PublicaPlus.ActiveValidation.Service.Domain.Feynman;
 using PublicaPlus.ActiveValidation.Service.Semantic.FeynmanEvaluation.Models;
 
@@ -5,6 +8,117 @@ namespace PublicaPlus.ActiveValidation.Service.Semantic.FeynmanEvaluation;
 
 public sealed class FeynmanEvaluator
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly HttpClient? _httpClient;
+    private readonly ILogger<FeynmanEvaluator>? _logger;
+
+    public FeynmanEvaluator()
+    {
+    }
+
+    public FeynmanEvaluator(HttpClient httpClient, ILogger<FeynmanEvaluator>? logger = null)
+    {
+        _httpClient = httpClient;
+        _logger = logger;
+    }
+
+    public async Task<FeynmanEvaluationResult> EvaluateAsync(
+        string conceptTitle,
+        string studentExplanation,
+        string? authorizationHeader = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (_httpClient is null || _httpClient.BaseAddress is null)
+        {
+            return Evaluate(conceptTitle, studentExplanation);
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/ai/feynman/evaluate")
+            {
+                Content = JsonContent.Create(
+                    new AiFeynmanInferenceRequest(conceptTitle, studentExplanation),
+                    options: JsonOptions)
+            };
+
+            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+            {
+                request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+            }
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger?.LogWarning(
+                    "AiOrchestration Feynman evaluation returned status {StatusCode}; falling back to local evaluator.",
+                    (int)response.StatusCode);
+                return Evaluate(conceptTitle, studentExplanation);
+            }
+
+            var aiResponse = await response.Content.ReadFromJsonAsync<AiFeynmanInferenceResponse>(
+                JsonOptions,
+                cancellationToken);
+
+            if (aiResponse is null)
+            {
+                return Evaluate(conceptTitle, studentExplanation);
+            }
+
+            var clarityScore = Math.Clamp(aiResponse.Score, 0, 100);
+            var mastery = MasteryLevel.FromClarityScore(clarityScore);
+
+            var feedbackParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(aiResponse.Summary))
+            {
+                feedbackParts.Add(aiResponse.Summary.Trim());
+            }
+
+            if (aiResponse.Strengths is { Count: > 0 })
+            {
+                feedbackParts.Add($"Pontos fortes: {string.Join("; ", aiResponse.Strengths)}.");
+            }
+
+            if (aiResponse.Gaps is { Count: > 0 })
+            {
+                feedbackParts.Add($"Lacunas a refinar: {string.Join("; ", aiResponse.Gaps)}.");
+            }
+
+            var feedbackSummary = feedbackParts.Count > 0
+                ? string.Join(" ", feedbackParts)
+                : Evaluate(conceptTitle, studentExplanation).FeedbackSummary;
+
+            var guidingQuestion = !string.IsNullOrWhiteSpace(aiResponse.NextPrompt)
+                ? aiResponse.NextPrompt.Trim()
+                : Evaluate(conceptTitle, studentExplanation).GuidingQuestion;
+
+            return new FeynmanEvaluationResult(
+                clarityScore,
+                mastery.Value,
+                feedbackSummary,
+                guidingQuestion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger?.LogWarning(
+                ex,
+                "AiOrchestration Feynman evaluation failed; falling back to local evaluator.");
+            return Evaluate(conceptTitle, studentExplanation);
+        }
+    }
+
+    private sealed record AiFeynmanInferenceRequest(
+        string ConceptTitle,
+        string StudentExplanation);
+
+    private sealed record AiFeynmanInferenceResponse(
+        int Score,
+        string? Summary,
+        IReadOnlyList<string>? Strengths,
+        IReadOnlyList<string>? Gaps,
+        string? NextPrompt,
+        string? Provider);
     private static readonly string[] CausalConnectors =
     [
         "porque", "portanto", "logo", "assim", "ou seja", "significa",

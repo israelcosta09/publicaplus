@@ -1,0 +1,55 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PublicaPlus.AiOrchestration.Service.Semantic.Orchestration;
+using PublicaPlus.AiOrchestration.Service.Semantic.Orchestration.Models;
+
+namespace PublicaPlus.AiOrchestration.Service.Application.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/v1/ai")]
+public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : ControllerBase
+{
+    [HttpPost("feynman/evaluate")]
+    public async Task<ActionResult<FeynmanInferenceResponse>> EvaluateFeynman(
+        [FromBody] FeynmanInferenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.ConceptTitle) ||
+            string.IsNullOrWhiteSpace(request.StudentExplanation))
+        {
+            return BadRequest("ConceptTitle and StudentExplanation are required.");
+        }
+
+        var response = await orchestrator.EvaluateFeynmanAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpPost("ocr/diagnose")]
+    public async Task<ActionResult<OcrDiagnosticInferenceResponse>> DiagnoseOcr(
+        [FromBody] OcrDiagnosticInferenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.ImageBase64))
+        {
+            return BadRequest("ImageBase64 is required.");
+        }
+
+        var response = await orchestrator.DiagnoseOcrAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpPost("concepts/extract")]
+    public async Task<ActionResult<ConceptExtractionInferenceResponse>> ExtractConcepts(
+        [FromBody] ConceptExtractionInferenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SourceText))
+        {
+            return BadRequest("SourceText is required.");
+        }
+
+        var response = await orchestrator.ExtractConceptsAsync(request, cancellationToken);
+        return Ok(response);
+    }
+}

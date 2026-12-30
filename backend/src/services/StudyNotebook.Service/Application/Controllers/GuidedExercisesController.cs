@@ -54,13 +54,17 @@ public sealed class GuidedExercisesController(
             return NotFound();
         }
 
-        var diagnostic = evaluator.Evaluate(new OcrDiagnosticInput(
-            existing.CourseCode,
-            existing.ConceptTitle,
-            existing.Prompt,
-            existing.ExpectedKeySteps,
-            submission.StudentAnswerText,
-            submission.OcrImageBase64));
+        var authorizationHeader = Request.Headers.Authorization.FirstOrDefault();
+        var diagnostic = await evaluator.EvaluateAsync(
+            new OcrDiagnosticInput(
+                existing.CourseCode,
+                existing.ConceptTitle,
+                existing.Prompt,
+                existing.ExpectedKeySteps,
+                submission.StudentAnswerText,
+                submission.OcrImageBase64),
+            authorizationHeader,
+            cancellationToken);
 
         var result = await repository.ApplyDiagnosticAsync(
             exerciseId,

@@ -47,7 +47,17 @@ builder.Services.AddDbContext<ActiveValidationDbContext>((serviceProvider, optio
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
 
 builder.Services.AddScoped<FeynmanSessionRepository>();
-builder.Services.AddSingleton<FeynmanEvaluator>();
+var aiOrchestrationBaseUrl = builder.Configuration["Services:AiOrchestration:BaseUrl"];
+builder.Services.AddHttpClient<FeynmanEvaluator>(client =>
+{
+    if (!string.IsNullOrWhiteSpace(aiOrchestrationBaseUrl) &&
+        Uri.TryCreate(aiOrchestrationBaseUrl, UriKind.Absolute, out var baseUri))
+    {
+        client.BaseAddress = baseUri;
+    }
+
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 var app = builder.Build();
 
