@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
+  AlertCircle,
   Award,
   BookOpen,
   CalendarDays,
@@ -9,14 +10,25 @@ import {
   History,
   Layers,
   Loader2,
+  RefreshCw,
   TrendingUp,
 } from 'lucide-react';
 import { useDegreePlan, useDegreeSummary } from '../queries/useDegreePlan';
 import type { PlannedCourse } from '../../entities/PlannedCourse';
 
 export function DegreeMatrixPage() {
-  const { data: plan, isLoading: isPlanLoading, isError: isPlanError } = useDegreePlan();
-  const { data: summary, isLoading: isSummaryLoading } = useDegreeSummary();
+  const {
+    data: plan,
+    isLoading: isPlanLoading,
+    isError: isPlanError,
+    refetch: refetchPlan,
+  } = useDegreePlan();
+  const {
+    data: summary,
+    isLoading: isSummaryLoading,
+    isError: isSummaryError,
+    refetch: refetchSummary,
+  } = useDegreeSummary();
 
   const groupedByQuarter = useMemo(() => {
     if (!plan) return [];
@@ -39,7 +51,32 @@ export function DegreeMatrixPage() {
     );
   }
 
-  if (isPlanError || !plan) {
+  if (isPlanError || isSummaryError) {
+    return (
+      <section className="rounded-xl border border-red-200 bg-white/90 p-6 text-notebook-ink shadow-xs">
+        <div className="flex items-center gap-2 text-red-600">
+          <AlertCircle className="h-5 w-5" aria-hidden="true" />
+          <h1 className="text-xl font-bold">Erro ao conectar ao servidor</h1>
+        </div>
+        <p className="mt-2 text-sm text-notebook-graphite">
+          Não foi possível carregar sua matriz curricular porque o serviço de planejamento acadêmico está indisponível ou recusou a conexão.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            void refetchPlan();
+            void refetchSummary();
+          }}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-notebook-accent px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Tentar novamente
+        </button>
+      </section>
+    );
+  }
+
+  if (!plan) {
     return (
       <section className="rounded-xl border border-amber-300 bg-amber-50/80 p-6 text-notebook-ink">
         <h1 className="text-xl font-bold">Plano de Formação não encontrado</h1>
