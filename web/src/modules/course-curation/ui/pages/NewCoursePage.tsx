@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { videoIndexingGateway } from '@modules/study-notebook/gateways/videoIndexingGateway';
 import { guidedExerciseGateway } from '@modules/study-notebook/gateways/guidedExerciseGateway';
+import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
+import { useCatalogCourses } from '@modules/curriculum-catalog/ui/queries/useCatalogCourses';
+import type { OfferedQuarter } from '@modules/curriculum-catalog/entities/CatalogCourse';
 import {
   ArrowRight,
   BookPlus,
@@ -35,16 +38,47 @@ const AVAILABLE_COURSES: CourseOption[] = [
   { code: 'AL', name: 'Álgebra Linear' },
 ];
 
-const QUARTER_OPTIONS = ['2026.1', '2026.2', '2026.3'];
-
 export function NewCoursePage() {
   const navigate = useNavigate();
+  const { data: degreePlan } = useDegreePlan();
+
+  const quarter = degreePlan?.currentQuarter || '2027.1';
+  const quarterNumber = (Number(quarter.split('.')[1]) || 1) as OfferedQuarter;
+
+  const { data: catalogCourses = [] } = useCatalogCourses();
+
+  const availableCourses = useMemo<CourseOption[]>(() => {
+    const completedCodes = new Set(
+      (degreePlan?.completedCourses() ?? []).map((c) =>
+        c.courseCode.toUpperCase()
+      )
+    );
+    const fromCatalog = catalogCourses
+      .filter((c) => {
+        if (completedCodes.has(c.code.toUpperCase())) return false;
+        if (quarterNumber === 1) return c.offeredQ1;
+        if (quarterNumber === 2) return c.offeredQ2;
+        return c.offeredQ3;
+      })
+      .map((c) => ({ code: c.code, name: c.name }));
+
+    return fromCatalog.length > 0 ? fromCatalog : AVAILABLE_COURSES;
+  }, [catalogCourses, degreePlan, quarterNumber]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCourse, setSelectedCourse] = useState<CourseOption>(
     AVAILABLE_COURSES[0]
   );
-  const [quarter, setQuarter] = useState(QUARTER_OPTIONS[0]);
+
+  useEffect(() => {
+    if (
+      availableCourses.length > 0 &&
+      !availableCourses.some((c) => c.code === selectedCourse.code)
+    ) {
+      setSelectedCourse(availableCourses[0]);
+    }
+  }, [availableCourses, selectedCourse.code]);
+
   const [syllabusSource, setSyllabusSource] =
     useState<SyllabusSource>('AI');
   const [syllabusFileName, setSyllabusFileName] = useState<string | null>(null);
@@ -59,13 +93,13 @@ export function NewCoursePage() {
 
   const filteredCourses = useMemo(() => {
     const normalized = searchTerm.trim().toLowerCase();
-    if (!normalized) return AVAILABLE_COURSES;
-    return AVAILABLE_COURSES.filter(
+    if (!normalized) return availableCourses;
+    return availableCourses.filter(
       (course) =>
         course.code.toLowerCase().includes(normalized) ||
         course.name.toLowerCase().includes(normalized)
     );
-  }, [searchTerm]);
+  }, [searchTerm, availableCourses]);
 
   const handleSyllabusFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -235,21 +269,9 @@ export function NewCoursePage() {
               <h2 className="text-base font-semibold text-notebook-ink">
                 1. Selecionar Disciplina
               </h2>
-              <label className="flex items-center gap-2 text-xs text-notebook-graphite">
-                <span>Quadrimestre</span>
-                <select
-                  aria-label="Quadrimestre"
-                  value={quarter}
-                  onChange={(event) => setQuarter(event.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-notebook-ink focus:border-notebook-accent focus:outline-none"
-                >
-                  {QUARTER_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <span className="rounded-md border border-notebook-rule bg-notebook-paper px-2.5 py-1 text-xs font-semibold text-notebook-ink">
+                Quadrimestre {quarter}
+              </span>
             </div>
 
             <div className="relative">
@@ -266,7 +288,11 @@ export function NewCoursePage() {
               />
             </div>
 
-            <ul className="space-y-2" role="listbox" aria-label="Disciplinas">
+            <ul
+              className="max-h-72 space-y-2 overflow-y-auto pr-1"
+              role="listbox"
+              aria-label="Disciplinas"
+            >
               {filteredCourses.map((course) => {
                 const isSelected = selectedCourse.code === course.code;
                 return (
