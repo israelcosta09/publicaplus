@@ -8,6 +8,7 @@ var postgres = builder.AddPostgres("postgres")
 
 var reviewRemindersDb = postgres.AddDatabase("review-reminders-db");
 var curriculumCatalogDb = postgres.AddDatabase("curriculum-catalog-db");
+var degreePlanningDb = postgres.AddDatabase("degree-planning-db");
 
 var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
 
@@ -90,11 +91,20 @@ var curriculumCatalogService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var degreePlanningService = builder
+    .AddProject<Projects.PublicaPlus_DegreePlanning_Service>("degree-planning")
+    .WithReference(degreePlanningDb)
+    .WaitFor(degreePlanningDb)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+
 builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WithReference(reviewRemindersService)
     .WaitFor(reviewRemindersService)
     .WithReference(curriculumCatalogService)
     .WaitFor(curriculumCatalogService)
+    .WithReference(degreePlanningService)
+    .WaitFor(degreePlanningService)
     .WaitFor(keycloak)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")

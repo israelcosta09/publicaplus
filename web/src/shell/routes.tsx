@@ -20,12 +20,15 @@ import { EditReminderPage } from '@modules/review-reminders/ui/pages/EditReminde
 import { NotebookPage } from '@modules/study-notebook/ui/pages/NotebookPage';
 import { CurriculumCatalogPage } from '@modules/curriculum-catalog/ui/pages/CurriculumCatalogPage';
 import { DegreePlanningPage } from '@modules/degree-planning/ui/pages/DegreePlanningPage';
+import { HomePage } from '@modules/degree-planning/ui/pages/HomePage';
+import { OnboardingPage } from '@modules/degree-planning/ui/pages/OnboardingPage';
 import { CourseCurationPage } from '@modules/course-curation/ui/pages/CourseCurationPage';
 
 const PUBLIC_ROUTES = new Set(['/login', '/auth/callback']);
 
 const BREADCRUMB_BY_ROUTE: Record<string, BreadcrumbItem[]> = {
-  '/': [{ label: 'Mural de Lembretes' }],
+  '/': [{ label: 'Cadernos do Quadrimestre' }],
+  '/onboarding': [{ label: 'Onboarding' }],
   '/reminders': [{ label: 'Mural de Lembretes' }],
   '/reminders/new': [
     { label: 'Lembretes', to: '/reminders' },
@@ -105,7 +108,13 @@ const authCallbackRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: RemindersBoardPage,
+  component: HomePage,
+});
+
+const onboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/onboarding',
+  component: OnboardingPage,
 });
 
 const remindersRoute = createRoute({
@@ -166,6 +175,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   authCallbackRoute,
   homeRoute,
+  onboardingRoute,
   remindersRoute,
   newReminderRoute,
   editReminderRoute,

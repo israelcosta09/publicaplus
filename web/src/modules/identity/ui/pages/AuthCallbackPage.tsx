@@ -17,7 +17,7 @@ export function AuthCallbackPage() {
 
     completeLogin()
       .then(() => {
-        void navigate({ to: '/reminders', replace: true });
+        void navigate({ to: '/', replace: true });
       })
       .catch(() => {
         setErrorMessage(

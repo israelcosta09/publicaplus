@@ -68,7 +68,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      void navigate({ to: '/reminders', replace: true });
+      void navigate({ to: '/', replace: true });
     }
   }, [isAuthenticated, isLoading, navigate]);
 

@@ -1,0 +1,147 @@
+import { useEffect } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import {
+  ArrowRight,
+  BookOpen,
+  FileUp,
+  Loader2,
+  NotebookPen,
+  Plus,
+} from 'lucide-react';
+import { useDegreePlan } from '../queries/useDegreePlan';
+
+export function HomePage() {
+  const navigate = useNavigate();
+  const { data: degreePlan, isLoading } = useDegreePlan();
+
+  useEffect(() => {
+    if (!isLoading && !degreePlan) {
+      void navigate({ to: '/onboarding', replace: true });
+    }
+  }, [degreePlan, isLoading, navigate]);
+
+  if (isLoading || !degreePlan) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Loader2
+          className="h-7 w-7 animate-spin text-notebook-accent"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
+  if (degreePlan.isEmptyCurrentQuarter()) {
+    return (
+      <section className="mx-auto flex max-w-xl flex-col items-center justify-center py-12 text-center">
+        <div className="w-full space-y-6 rounded-2xl border border-notebook-rule bg-white/80 p-8 shadow-xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-notebook-accent/10 text-notebook-accent">
+            <NotebookPen className="h-7 w-7" aria-hidden="true" />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold text-notebook-ink">
+              Seu caderno de {degreePlan.currentQuarter} ainda está em branco
+            </h1>
+            <p className="text-sm text-notebook-graphite">
+              {degreePlan.getInterdisciplinaryLabel()} •{' '}
+              {degreePlan.specificDegree}. Adicione suas matérias do
+              quadrimestre ou importe seu histórico do SIGAA para começar.
+            </p>
+          </div>
+
+          <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
+            <Link
+              to="/curation"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nova Matéria
+            </Link>
+
+            <Link
+              to="/onboarding"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-notebook-rule bg-white px-5 py-3 text-sm font-semibold text-notebook-ink transition-colors hover:bg-notebook-paper"
+            >
+              <FileUp className="h-4 w-4" aria-hidden="true" />
+              Importar Histórico SIGAA
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const quarterCourses = degreePlan.currentQuarterCourses();
+
+  return (
+    <section className="space-y-6 pb-8">
+      <header className="flex flex-col gap-4 border-b border-notebook-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <BookOpen
+              className="h-6 w-6 text-notebook-accent"
+              aria-hidden="true"
+            />
+            <h1 className="text-2xl font-bold text-notebook-ink">
+              Cadernos de {degreePlan.currentQuarter}
+            </h1>
+          </div>
+          <p className="text-sm text-notebook-graphite">
+            {degreePlan.getInterdisciplinaryLabel()} •{' '}
+            {degreePlan.specificDegree}
+          </p>
+        </div>
+
+        <Link
+          to="/curation"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Nova Matéria
+        </Link>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {quarterCourses.map((course) => (
+          <article
+            key={course.id || course.courseCode}
+            className="flex flex-col justify-between gap-4 rounded-2xl border border-notebook-rule bg-white/85 p-5 shadow-xs transition-colors hover:border-notebook-accent"
+          >
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-md bg-notebook-paper px-2 py-0.5 font-mono text-xs font-semibold text-notebook-graphite">
+                  {course.courseCode}
+                </span>
+                {course.renderStatusBadge()}
+              </div>
+
+              <h2 className="text-base font-bold text-notebook-ink">
+                {course.courseName}
+              </h2>
+
+              <p className="text-xs text-notebook-graphite">
+                Créditos T-P-E-I: {course.credits.theory}-
+                {course.credits.practice}-{course.credits.extension}-
+                {course.credits.individual}
+                {course.credits.cpCredits > 0
+                  ? ` • ${course.credits.cpCredits} CP`
+                  : ''}
+              </p>
+            </div>
+
+            <div className="border-t border-notebook-rule/70 pt-3">
+              <Link
+                to="/notebook"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-notebook-accent hover:underline"
+              >
+                Abrir caderno
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
