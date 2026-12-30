@@ -13,9 +13,21 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins("http://localhost:5173", "http://192.168.0.14:5173")
-            .AllowAnyHeader()
-            .AllowAnyMethod());
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(_ => true)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }
+        else
+        {
+            policy.WithOrigins("http://localhost:5173", "http://192.168.0.14:5173")
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+    });
 });
 builder.Services
     .AddReverseProxy()

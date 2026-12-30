@@ -1,6 +1,9 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1';
+const DEFAULT_API_HOST =
+  typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? `http://${DEFAULT_API_HOST}:5080/api/v1`;
 
 let tokenProvider: () => string | null = () => null;
 
