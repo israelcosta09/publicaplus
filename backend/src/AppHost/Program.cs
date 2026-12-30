@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var rootDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."));
+var rootDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", ".."));
 var observabilityDirectory = Path.Combine(rootDirectory, "infra", "observability");
 
 var postgres = builder.AddPostgres(
@@ -64,7 +64,7 @@ var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, 
 var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.1")
     .WithEnvironment("KEYCLOAK_ADMIN", "admin")
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin")
-    .WithEnvironment("KC_HOSTNAME", "http://192.168.0.14:8080")
+    // .WithEnvironment("KC_HOSTNAME", "http://192.168.0.14:8080")
     .WithEnvironment("KC_HOSTNAME_STRICT", "false")
     .WithEnvironment("KC_HTTP_ENABLED", "true")
     .WithBindMount(
@@ -144,8 +144,11 @@ var curriculumCatalogService = builder
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
+var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true);
+
 var aiOrchestrationService = builder
     .AddProject<Projects.PublicaPlus_AiOrchestration_Service>("ai-orchestration")
+    .WithEnvironment("Ai__ApiKey", geminiApiKey)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -160,6 +163,8 @@ var videoIndexingService = builder
     .AddProject<Projects.PublicaPlus_VideoIndexing_Service>("video-indexing")
     .WithReference(videoIndexingDb)
     .WaitForCompletion(videoIndexingMigration)
+    .WithReference(aiOrchestrationService)
+    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -176,6 +181,7 @@ var courseCurationService = builder
     .WithReference(courseCurationDb)
     .WaitForCompletion(courseCurationMigration)
     .WithReference(aiOrchestrationService)
+    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
     .WithReference(documentManagementService)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
@@ -185,6 +191,7 @@ var studyNotebookService = builder
     .WithReference(studyNotebookDb)
     .WaitForCompletion(studyNotebookMigration)
     .WithReference(aiOrchestrationService)
+    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
@@ -193,32 +200,22 @@ var activeValidationService = builder
     .WithReference(activeValidationDb)
     .WaitForCompletion(activeValidationMigration)
     .WithReference(aiOrchestrationService)
+    .WithEnvironment("Services__AiOrchestration__BaseUrl", aiOrchestrationService.GetEndpoint("http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
 // --- GATEWAY ---
 builder.AddProject<Projects.PublicaPlus_Gateway>("gateway")
     .WithReference(reviewRemindersService)
-    .WaitFor(reviewRemindersService)
     .WithReference(curriculumCatalogService)
-    .WaitFor(curriculumCatalogService)
     .WithReference(degreePlanningService)
-    .WaitFor(degreePlanningService)
     .WithReference(courseCurationService)
-    .WaitFor(courseCurationService)
     .WithReference(studyNotebookService)
-    .WaitFor(studyNotebookService)
     .WithReference(activeValidationService)
-    .WaitFor(activeValidationService)
     .WithReference(aiOrchestrationService)
-    .WaitFor(aiOrchestrationService)
     .WithReference(documentManagementService)
-    .WaitFor(documentManagementService)
     .WithReference(videoIndexingService)
-    .WaitFor(videoIndexingService)
-    .WaitFor(keycloak)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", alloy.GetEndpoint("otlp-http"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
-    .WithExternalHttpEndpoints();
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
 builder.Build().Run();

@@ -5,7 +5,7 @@ var connectionString = args.FirstOrDefault()
     ?? Environment.GetEnvironmentVariable("ConnectionStrings__video-indexing-db")
     ?? "Host=localhost;Port=5432;Database=video_indexing_db;Username=postgres;Password=postgres";
 
-EnsureDatabase.For.PostgresqlDatabase(connectionString);
+for (var attempt = 1; attempt <= 5; attempt++) { try { EnsureDatabase.For.PostgresqlDatabase(connectionString); break; } catch when (attempt < 5) { Thread.Sleep(attempt * 1000); } }
 
 var upgrader = DeployChanges.To
     .PostgresqlDatabase(connectionString)
@@ -26,4 +26,5 @@ if (!result.Successful)
 Console.ForegroundColor = ConsoleColor.Green;
 Console.WriteLine("Video Indexing migrations applied successfully.");
 Console.ResetColor();
+Environment.Exit(0);
 return 0;
