@@ -1,44 +1,564 @@
-import { useState } from 'react';
-import { BookOpen, Brain, FileText, Network } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Bookmark,
+  Brain,
+  CheckCircle2,
+  Clock,
+  Eye,
+  EyeOff,
+  FileText,
+  Network,
+  Play,
+  Plus,
+  Save,
+  Sigma,
+  Trash2,
+  Video,
+} from 'lucide-react';
+import { Button } from '@shared/ui/atoms/Button';
+import { NotebookPageEntity } from '@modules/study-notebook/entities/NotebookPageEntity';
+import {
+  useCreateNotebookPage,
+  useNotebookPages,
+  useUpdateNotebookPage,
+} from '@modules/study-notebook/ui/queries/useNotebookPages';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
+import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 
-const WORKSPACE_TABS = [
-  { id: 'notes', label: 'Anotações & Vídeo', icon: BookOpen },
-  { id: 'list', label: 'Lista Guiada & OCR', icon: FileText },
-  { id: 'feynman', label: 'Validação Feynman', icon: Brain },
-  { id: 'mindmap', label: 'Mapa Mental', icon: Network },
+const COURSE_TABS = [
+  { code: 'FVV', name: 'Funções de Várias Variáveis' },
+  { code: 'GA', name: 'Geometria Analítica' },
+  { code: 'FEMEC', name: 'Fenômenos Mecânicos' },
+  { code: 'AL', name: 'Álgebra Linear' },
 ] as const;
 
-type WorkspaceTab = (typeof WORKSPACE_TABS)[number]['id'];
+type CourseCode = (typeof COURSE_TABS)[number]['code'];
+
+const DEFAULT_CONCEPTS: Record<CourseCode, string[]> = {
+  FVV: [
+    'Derivadas Parciais e Gradiente',
+    'Plano Tangente e Diferenciabilidade',
+    'Regra da Cadeia em ℝⁿ',
+  ],
+  GA: [
+    'Produto Escalar e Projeção Ortogonal',
+    'Equação Vetorial da Reta e do Plano',
+  ],
+  FEMEC: [
+    'Leis de Newton e Diagrama de Corpo Livre',
+    'Trabalho e Energia Mecânica',
+  ],
+  AL: [
+    'Espaços Vetoriais e Base',
+    'Autovalores e Autovetores',
+  ],
+};
+
+const STUDY_CYCLE_TABS = [
+  { id: 'notes', label: '1. Anotações & Vídeo', icon: BookOpen },
+  { id: 'list', label: '2. Lista Guiada & OCR', icon: FileText },
+  { id: 'feynman', label: '3. Validação (Feynman)', icon: Brain },
+  { id: 'mindmap', label: '4. Mapa Mental', icon: Network },
+] as const;
+
+type StudyCycleTab = (typeof STUDY_CYCLE_TABS)[number]['id'];
+
+const DEFAULT_VIDEO_URL = 'https://www.youtube.com/watch?v=publicaplus-fvv-01';
+const DEFAULT_TIMESTAMP_SECONDS = 14 * 60 + 22; // 14:22
+
+const DEFAULT_VIDEO_BOOKMARKS = [
+  { label: 'Definição', seconds: 3 * 60 + 15 },
+  { label: 'Exemplo guiado', seconds: 14 * 60 + 22 },
+  { label: 'Resumo final', seconds: 26 * 60 + 40 },
+] as const;
+
+function parseTimestampInput(value: string): number | null {
+  const parts = value
+    .trim()
+    .split(':')
+    .map((part) => Number(part));
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) {
+    return null;
+  }
+  if (parts.length === 1) {
+    return Math.floor(parts[0]);
+  }
+  if (parts.length === 2) {
+    return Math.floor(parts[0] * 60 + parts[1]);
+  }
+  if (parts.length === 3) {
+    return Math.floor(parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  }
+  return null;
+}
 
 export function NotebookPage() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('notes');
+  const [selectedCourse, setSelectedCourse] = useState<CourseCode>('FVV');
+  const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
+  const [selectedConcept, setSelectedConcept] = useState<string>(
+    DEFAULT_CONCEPTS.FVV[0]
+  );
+  const [activePageId, setActivePageId] = useState<string | null>(null);
+  const [sceneJson, setSceneJson] = useState<string>('{}');
+  const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string>(DEFAULT_VIDEO_URL);
+  const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(
+    DEFAULT_TIMESTAMP_SECONDS
+  );
+  const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
+  const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+
+  const { data: savedPages = [], isLoading } = useNotebookPages(selectedCourse);
+  const createPageMutation = useCreateNotebookPage();
+  const updatePageMutation = useUpdateNotebookPage();
+
+  const conceptItems = useMemo(() => {
+    const defaults = DEFAULT_CONCEPTS[selectedCourse];
+    const fromApi = savedPages.map((page) => page.conceptTitle);
+    const merged = Array.from(new Set([...defaults, ...fromApi]));
+    return merged;
+  }, [selectedCourse, savedPages]);
+
+  const currentPageEntity = useMemo(() => {
+    return new NotebookPageEntity({
+      id: activePageId ?? '',
+      courseCode: selectedCourse,
+      conceptTitle: selectedConcept,
+      sceneJson,
+      latexBlocks,
+      videoUrl,
+      videoTimestampSeconds,
+    });
+  }, [
+    activePageId,
+    selectedCourse,
+    selectedConcept,
+    sceneJson,
+    latexBlocks,
+    videoUrl,
+    videoTimestampSeconds,
+  ]);
+
+  useEffect(() => {
+    const matched = savedPages.find(
+      (page) => page.conceptTitle === selectedConcept
+    );
+    if (matched) {
+      setActivePageId(matched.id);
+      setSceneJson(matched.sceneJson);
+      setLatexBlocks(matched.latexBlocks);
+      setVideoUrl(matched.videoUrl ?? DEFAULT_VIDEO_URL);
+      setVideoTimestampSeconds(
+        matched.videoTimestampSeconds || DEFAULT_TIMESTAMP_SECONDS
+      );
+    } else {
+      setActivePageId(null);
+      setSceneJson('{}');
+      setLatexBlocks([]);
+      setVideoUrl(DEFAULT_VIDEO_URL);
+      setVideoTimestampSeconds(DEFAULT_TIMESTAMP_SECONDS);
+    }
+  }, [selectedConcept, savedPages]);
+
+  const handleSelectCourse = (courseCode: CourseCode) => {
+    setSelectedCourse(courseCode);
+    setSelectedConcept(DEFAULT_CONCEPTS[courseCode][0]);
+    setSaveFeedback(null);
+  };
+
+  const handleInsertLatex = (formula: string) => {
+    setLatexBlocks((prev) => [...prev, formula]);
+    setSaveFeedback(null);
+  };
+
+  const handleRemoveLatex = (indexToRemove: number) => {
+    setLatexBlocks((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+    setSaveFeedback(null);
+  };
+
+  const handleSaveSheet = async () => {
+    setSaveFeedback(null);
+    const payload = {
+      courseCode: selectedCourse,
+      conceptTitle: selectedConcept,
+      sceneJson,
+      latexBlocksJson: JSON.stringify(latexBlocks),
+      videoUrl: videoUrl.trim() || undefined,
+      videoTimestampSeconds,
+    };
+
+    try {
+      if (activePageId) {
+        const updated = await updatePageMutation.mutateAsync({
+          id: activePageId,
+          payload,
+        });
+        setActivePageId(updated.id);
+      } else {
+        const created = await createPageMutation.mutateAsync(payload);
+        setActivePageId(created.id);
+      }
+      setSaveFeedback('Folha salva no caderno com sucesso.');
+    } catch {
+      setSaveFeedback('Não foi possível salvar a folha. Tente novamente.');
+    }
+  };
+
+  const isSaving = createPageMutation.isPending || updatePageMutation.isPending;
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 border-b border-notebook-rule pb-3">
-        {WORKSPACE_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const isSelected = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                isSelected
-                  ? 'bg-notebook-accent text-white shadow-sm'
-                  : 'bg-white/80 text-notebook-ink hover:bg-slate-100 border border-notebook-rule'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Abas das Matérias no topo */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-notebook-rule pb-3"
+        role="tablist"
+        aria-label="Matérias do Caderno"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {COURSE_TABS.map((course) => {
+            const isActive = course.code === selectedCourse;
+            return (
+              <button
+                key={course.code}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelectCourse(course.code)}
+                className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-notebook-ink text-white shadow-sm'
+                    : 'border border-notebook-rule bg-white/80 text-notebook-ink hover:bg-slate-100'
+                }`}
+              >
+                {course.code}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={isVideoVisible ? EyeOff : Eye}
+            onClick={() => setIsVideoVisible((prev) => !prev)}
+          >
+            {isVideoVisible ? 'Ocultar vídeo' : 'Mostrar vídeo'}
+          </Button>
+
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Save}
+            disabled={isSaving}
+            onClick={handleSaveSheet}
+          >
+            {isSaving ? 'Salvando...' : 'Salvar Folha'}
+          </Button>
+        </div>
       </div>
 
-      <NotebookCanvas title="Cálculo I — Limites Fundamentais" />
+      {/* Workspace Integrado: Índice de Conceitos fixo à esquerda + Área do Ciclo */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+        {/* Índice de Conceitos fixo à esquerda */}
+        <aside
+          aria-label="Índice de Conceitos"
+          className="rounded-xl border border-notebook-rule bg-white/85 p-3 shadow-sm h-fit"
+        >
+          <div className="mb-2 flex items-center justify-between border-b border-notebook-rule pb-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Índice de Conceitos
+            </h2>
+            <span className="rounded bg-notebook-paper px-1.5 py-0.5 text-[11px] font-semibold text-notebook-ink">
+              {selectedCourse}
+            </span>
+          </div>
+
+          {isLoading ? (
+            <p className="py-3 text-xs text-slate-500">Carregando conceitos...</p>
+          ) : (
+            <ul className="space-y-1">
+              {conceptItems.map((concept) => {
+                const isSelected = concept === selectedConcept;
+                const isSaved = savedPages.some(
+                  (page) => page.conceptTitle === concept
+                );
+                return (
+                  <li key={concept}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedConcept(concept);
+                        setSaveFeedback(null);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                        isSelected
+                          ? 'bg-notebook-accent/15 text-notebook-accent font-semibold'
+                          : 'text-notebook-ink hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="line-clamp-2">{concept}</span>
+                      {isSaved && (
+                        <CheckCircle2
+                          className="ml-1.5 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                          aria-label="Salvo"
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              const nextIndex = conceptItems.length + 1;
+              setSelectedConcept(`Conceito ${nextIndex} — ${selectedCourse}`);
+              setActivePageId(null);
+              setSaveFeedback(null);
+            }}
+            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-notebook-rule px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-notebook-paper hover:text-notebook-ink"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Novo conceito
+          </button>
+        </aside>
+
+        {/* Área principal do Ciclo de Estudos */}
+        <div className="space-y-4">
+          {/* 4 abas do Ciclo de Estudos */}
+          <div
+            className="flex flex-wrap items-center gap-2 border-b border-notebook-rule pb-3"
+            role="tablist"
+            aria-label="Ciclo de Estudos"
+          >
+            {STUDY_CYCLE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isSelected = tab.id === activeCycleTab;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveCycleTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    isSelected
+                      ? 'bg-notebook-accent text-white shadow-sm'
+                      : 'border border-notebook-rule bg-white/80 text-notebook-ink hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {saveFeedback && (
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
+            >
+              {saveFeedback}
+            </div>
+          )}
+
+          {activeCycleTab === 'notes' ? (
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                isVideoVisible ? 'xl:grid-cols-[1fr_320px]' : ''
+              }`}
+            >
+              {/* Folha Excalidraw + Blocos LaTeX */}
+              <div className="space-y-3">
+                <NotebookCanvas
+                  key={`${selectedCourse}-${selectedConcept}-${activePageId ?? 'new'}`}
+                  title={`${selectedCourse} — ${selectedConcept}`}
+                  initialSceneJson={sceneJson}
+                  onOpenLatex={() => setIsLatexModalOpen(true)}
+                  onSceneChange={setSceneJson}
+                />
+
+                {/* Blocos LaTeX inseridos na folha */}
+                <div className="rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sigma
+                        className="h-4 w-4 text-notebook-accent"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-sm font-semibold text-notebook-ink">
+                        Blocos LaTeX na Folha
+                      </h3>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Sigma}
+                      onClick={() => setIsLatexModalOpen(true)}
+                    >
+                      Adicionar fórmula
+                    </Button>
+                  </div>
+
+                  {latexBlocks.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      Nenhuma fórmula inserida ainda. Clique em &quot;LaTeX&quot; na
+                      barra da S Pen para adicionar.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {latexBlocks.map((formula, index) => (
+                        <li
+                          key={`${formula}-${index}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-notebook-rule bg-notebook-paper/70 px-3 py-2"
+                        >
+                          <code className="break-all font-mono text-sm font-semibold text-notebook-ink">
+                            {formula}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLatex(index)}
+                            aria-label="Remover fórmula LaTeX"
+                            className="rounded p-1 text-slate-500 hover:bg-white hover:text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              {/* Painel lateral retrátil de Videoaula no minuto exato */}
+              {isVideoVisible && (
+                <aside
+                  aria-label="Painel de Videoaula"
+                  className="rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm h-fit space-y-3"
+                >
+                  <div className="flex items-center justify-between border-b border-notebook-rule pb-2">
+                    <div className="flex items-center gap-2">
+                      <Video
+                        className="h-4 w-4 text-notebook-accent"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-sm font-semibold text-notebook-ink">
+                        Videoaula
+                      </h3>
+                    </div>
+                    {currentPageEntity.renderTimestampBadge()}
+                  </div>
+
+                  <div className="relative flex aspect-video w-full flex-col items-center justify-center rounded-lg bg-slate-900 text-white overflow-hidden">
+                    <Play
+                      className="h-10 w-10 text-white/90"
+                      aria-hidden="true"
+                    />
+                    <span className="mt-2 text-xs font-medium text-slate-200">
+                      Reproduzindo a partir de{' '}
+                      {currentPageEntity.formattedTimestamp()}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="notebook-video-url"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      URL da videoaula
+                    </label>
+                    <input
+                      id="notebook-video-url"
+                      type="url"
+                      value={videoUrl}
+                      onChange={(event) => setVideoUrl(event.target.value)}
+                      className="w-full rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="notebook-video-timestamp"
+                      className="flex items-center gap-1 text-xs font-medium text-slate-600"
+                    >
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      Minuto marcado (mm:ss)
+                    </label>
+                    <input
+                      id="notebook-video-timestamp"
+                      type="text"
+                      defaultValue={currentPageEntity.formattedTimestamp()}
+                      key={videoTimestampSeconds}
+                      onBlur={(event) => {
+                        const parsed = parseTimestampInput(event.target.value);
+                        if (parsed !== null) {
+                          setVideoTimestampSeconds(parsed);
+                        }
+                      }}
+                      placeholder="14:22"
+                      className="w-full rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 font-mono text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="flex items-center gap-1 text-xs font-medium text-slate-600">
+                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                      Marcadores rápidos
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DEFAULT_VIDEO_BOOKMARKS.map((bookmark) => {
+                        const mm = String(
+                          Math.floor(bookmark.seconds / 60)
+                        ).padStart(2, '0');
+                        const ss = String(bookmark.seconds % 60).padStart(2, '0');
+                        const isActive =
+                          videoTimestampSeconds === bookmark.seconds;
+                        return (
+                          <button
+                            key={bookmark.label}
+                            type="button"
+                            onClick={() =>
+                              setVideoTimestampSeconds(bookmark.seconds)
+                            }
+                            className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                              isActive
+                                ? 'border-notebook-accent bg-notebook-accent/15 text-notebook-accent'
+                                : 'border-notebook-rule bg-notebook-paper/60 text-notebook-ink hover:bg-slate-100'
+                            }`}
+                          >
+                            {bookmark.label} ({mm}:{ss})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </aside>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-notebook-rule bg-white/90 p-6 text-center shadow-sm">
+              <p className="font-handwritten text-xl font-bold text-notebook-ink">
+                {STUDY_CYCLE_TABS.find((t) => t.id === activeCycleTab)?.label}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                Conceito ativo: <strong>{selectedConcept}</strong> ({selectedCourse})
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <LatexEditorModal
+        isOpen={isLatexModalOpen}
+        onClose={() => setIsLatexModalOpen(false)}
+        onInsert={handleInsertLatex}
+      />
     </section>
   );
 }

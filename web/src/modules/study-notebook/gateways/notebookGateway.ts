@@ -1,14 +1,46 @@
 import { httpClient } from '@shared/api/httpClient';
-import {
-  NotebookNote,
-  type NotebookNoteDTO,
-} from '@modules/study-notebook/entities/NotebookNote';
+import { NotebookPageEntity } from '@modules/study-notebook/entities/NotebookPageEntity';
+
+export interface SaveNotebookPageInput {
+  courseCode: string;
+  conceptTitle: string;
+  sceneJson: string;
+  latexBlocksJson: string;
+  videoUrl?: string;
+  videoTimestampSeconds: number;
+}
 
 export const notebookGateway = {
-  async listNotes(courseId: string): Promise<NotebookNote[]> {
-    const dtos = await httpClient.get<NotebookNoteDTO[]>(
-      `/notebook/courses/${encodeURIComponent(courseId)}/notes`
+  async listNotebookPages(courseCode?: string): Promise<NotebookPageEntity[]> {
+    const params = courseCode ? { courseCode } : undefined;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rawList = await httpClient.get<any[]>('/notebook/pages', params);
+    return (Array.isArray(rawList) ? rawList : []).map(
+      (item) => new NotebookPageEntity(item)
     );
-    return dtos.map((dto) => new NotebookNote(dto));
+  },
+
+  async createNotebookPage(
+    payload: SaveNotebookPageInput
+  ): Promise<NotebookPageEntity> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw = await httpClient.post<any, SaveNotebookPageInput>(
+      '/notebook/pages',
+      payload
+    );
+    return new NotebookPageEntity(raw);
+  },
+
+  async updateNotebookPage(
+    id: string,
+    payload: SaveNotebookPageInput
+  ): Promise<NotebookPageEntity> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw = await httpClient.put<any, SaveNotebookPageInput>(
+      '/notebook/pages',
+      id,
+      payload
+    );
+    return new NotebookPageEntity(raw);
   },
 };
