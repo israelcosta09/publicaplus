@@ -12,7 +12,28 @@ import {
 } from 'lucide-react';
 import { useDegreePlan } from '../queries/useDegreePlan';
 import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCuratedCourses';
+import { useCoursePreparationStatus } from '@modules/study-notebook/ui/queries/useCoursePreparation';
 import { PlannedCourse } from '../../entities/PlannedCourse';
+
+function CoursePreparationIndicator({ courseCode }: { courseCode: string }) {
+  const { data: prep } = useCoursePreparationStatus(courseCode);
+  if (!prep || prep.status !== 'PREPARING') return null;
+
+  return (
+    <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/90 p-2.5">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-900">
+        <span className="truncate">{prep.currentStep}</span>
+        <span>{prep.percentage}%</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-200">
+        <div
+          className="h-full rounded-full bg-notebook-accent transition-all duration-500"
+          style={{ width: `${prep.percentage}%` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -189,11 +210,13 @@ export function HomePage() {
                   ? ` • ${course.credits.cpCredits} CP`
                   : ''}
               </p>
+              <CoursePreparationIndicator courseCode={course.courseCode} />
             </div>
 
             <div className="border-t border-notebook-rule/70 pt-3">
               <Link
                 to="/notebook"
+                search={{ course: course.courseCode } as never}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-notebook-accent hover:underline"
               >
                 Abrir caderno

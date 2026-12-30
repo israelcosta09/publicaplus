@@ -150,7 +150,15 @@ export function NotebookPage() {
     return Array.from(merged.values());
   }, [degreePlan, curatedCourses]);
 
-  const [selectedCourse, setSelectedCourse] = useState<string>('FVV');
+  const urlCourseCode = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('course')?.trim() || null;
+  }, []);
+
+  const [selectedCourse, setSelectedCourse] = useState<string>(
+    urlCourseCode || 'FVV'
+  );
   const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
   const [selectedConcept, setSelectedConcept] = useState<string>(
     DEFAULT_CONCEPTS.FVV[0]
@@ -287,15 +295,6 @@ export function NotebookPage() {
     }
   }, [selectedConcept, savedPages]);
 
-  const handleSelectCourse = (courseCode: string) => {
-    setSelectedCourse(courseCode);
-    const nextDefaults = DEFAULT_CONCEPTS[courseCode as CourseCode] ?? [
-      `Fundamentos de ${courseCode}`,
-    ];
-    setSelectedConcept(nextDefaults[0]);
-    setSaveFeedback(null);
-  };
-
   const handleInsertLatex = (formula: string) => {
     isDirtyRef.current = true;
     setLatexBlocks((prev) => [...prev, formula]);
@@ -386,33 +385,24 @@ export function NotebookPage() {
 
   return (
     <section className="space-y-4">
-      {/* Abas das Matérias no topo */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-notebook-rule pb-3"
-        role="tablist"
-        aria-label="Matérias do Caderno"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          {dynamicCourseTabs.map((course) => {
-            const isActive = course.code === selectedCourse;
-            return (
-              <button
-                key={course.code}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                title={course.name}
-                onClick={() => handleSelectCourse(course.code as CourseCode)}
-                className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-notebook-ink text-white shadow-sm'
-                    : 'border border-notebook-rule bg-white/80 text-notebook-ink hover:bg-slate-100'
-                }`}
-              >
-                {course.code}
-              </button>
-            );
-          })}
+      {/* Cabeçalho limpo específico da disciplina (sem switch de matérias) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-notebook-rule pb-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-notebook-rule bg-white/85 px-3 py-1.5 text-xs font-semibold text-notebook-ink hover:bg-notebook-paper"
+          >
+            ← Voltar aos Cadernos
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-notebook-ink px-2.5 py-1 font-mono text-xs font-bold text-white">
+              {selectedCourse}
+            </span>
+            <h1 className="text-base font-bold text-notebook-ink">
+              {dynamicCourseTabs.find((c) => c.code === selectedCourse)?.name ??
+                selectedCourse}
+            </h1>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

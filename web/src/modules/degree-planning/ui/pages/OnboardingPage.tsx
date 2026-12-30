@@ -15,6 +15,7 @@ import {
   useCreateManualDegreePlan,
   useImportSigaaPdf,
 } from '../queries/useDegreePlan';
+import { coursePreparationGateway } from '@modules/study-notebook/gateways/coursePreparationGateway';
 
 const SPECIFIC_DEGREES: Record<InterdisciplinaryDegree, string[]> = {
   BCT: [
@@ -108,7 +109,7 @@ export function OnboardingPage() {
 
     setErrorMessage(null);
     try {
-      await importSigaaMutation.mutateAsync({
+      const plan = await importSigaaMutation.mutateAsync({
         file: selectedFile,
         meta: {
           interdisciplinaryDegree,
@@ -116,6 +117,15 @@ export function OnboardingPage() {
           currentQuarter,
         },
       });
+      // Trigger async Wolverine preparation for all planned courses in the current quarter
+      for (const course of plan.currentQuarterCourses()) {
+        void coursePreparationGateway
+          .startPreparation(course.courseCode, [
+            `Fundamentos de ${course.courseName}`,
+            `Aplicações de ${course.courseName}`,
+          ])
+          .catch(() => undefined);
+      }
       void navigate({ to: '/', replace: true });
     } catch {
       setErrorMessage(
