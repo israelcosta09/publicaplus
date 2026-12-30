@@ -11,6 +11,10 @@ export function setTokenProvider(fn: () => string | null): void {
   tokenProvider = fn;
 }
 
+export function getAuthToken(): string | null {
+  return tokenProvider();
+}
+
 export class HttpError extends Error {
   constructor(
     public readonly status: number,

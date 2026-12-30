@@ -4,7 +4,7 @@ import {
   coursePreparationGateway,
   type CoursePreparationStatus,
 } from '@modules/study-notebook/gateways/coursePreparationGateway';
-import { axiosInstance } from '@shared/api/httpClient';
+import { axiosInstance, getAuthToken } from '@shared/api/httpClient';
 
 export function useCoursePreparationStatus(courseCode: string) {
   const queryClient = useQueryClient();
@@ -23,16 +23,14 @@ export function useCoursePreparationStatus(courseCode: string) {
     const controller = new AbortController();
     const baseUrl = (axiosInstance.defaults.baseURL ?? '').replace(/\/$/, '');
     const streamUrl = `${baseUrl}/notebook/preparations/${encodeURIComponent(courseCode)}/stream`;
-    const authHeader = String(
-      axiosInstance.defaults.headers.common['Authorization'] ?? ''
-    );
+    const token = getAuthToken();
 
     void (async () => {
       try {
         const res = await fetch(streamUrl, {
           headers: {
             Accept: 'text/event-stream',
-            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           signal: controller.signal,
         });
