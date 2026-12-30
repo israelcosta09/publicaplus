@@ -8,11 +8,13 @@ var postgres = builder.AddPostgres("postgres")
 
 var reviewRemindersDb = postgres.AddDatabase("review-reminders-db");
 
+var identityDirectory = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "infra", "identity"));
+
 var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.1")
     .WithEnvironment("KEYCLOAK_ADMIN", "admin")
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin")
     .WithBindMount(
-        Path.Combine(observabilityDirectory, "keycloak", "realm-publicaplus.json"),
+        Path.Combine(identityDirectory, "keycloak", "realm-publicaplus.json"),
         "/opt/keycloak/data/import/realm-publicaplus.json",
         isReadOnly: true)
     .WithArgs("start-dev", "--import-realm")
