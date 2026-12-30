@@ -66,10 +66,6 @@ public sealed class DegreePlanImportedHandler(
                 var client = httpClientFactory.CreateClient("AiOrchestration");
                 var endpoint = $"{aiBaseUrl.TrimEnd('/')}/api/v1/ai/concepts/extractions";
                 using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
-                if (!string.IsNullOrWhiteSpace(authHeader))
-                {
-                    req.Headers.TryAddWithoutValidation("Authorization", authHeader);
-                }
 
                 req.Content = new StringContent(
                     JsonSerializer.Serialize(new

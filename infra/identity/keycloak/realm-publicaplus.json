@@ -77,6 +77,17 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "publicaplus-s2s",
+      "name": "Publica+ Service-to-Service",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "publicaplus-s2s-secret"
     }
   ],
   "roles": {

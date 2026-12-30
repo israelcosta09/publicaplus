@@ -71,10 +71,11 @@ builder.Services.AddDbContext<StudyNotebookDbContext>((serviceProvider, options)
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddPublicaPlusServiceToServiceAuth();
 builder.Services.AddHttpClient("AiOrchestration", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(35);
-});
+}).AddHttpMessageHandler<ServiceToServiceAuthHandler>();
 builder.Services.AddSingleton<CoursePreparationTracker>();
 builder.Services.AddScoped<PublicaPlus.StudyNotebook.Service.Semantic.GuidedExercises.AiExerciseGenerator>();
 builder.Services.AddScoped<NotebookPageRepository>();

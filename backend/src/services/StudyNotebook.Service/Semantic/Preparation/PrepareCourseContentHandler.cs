@@ -80,10 +80,7 @@ public sealed class PrepareCourseContentHandler(
                         var client = httpClientFactory.CreateClient("AiOrchestration");
                         var url = $"{videoBaseUrl.TrimEnd('/')}/api/v1/videos/index/auto-index?courseCode={Uri.EscapeDataString(command.CourseCode)}&concept={Uri.EscapeDataString(concept)}";
                         using var req = new HttpRequestMessage(HttpMethod.Post, url);
-                        if (!string.IsNullOrWhiteSpace(command.AuthorizationHeader))
-                        {
-                            req.Headers.TryAddWithoutValidation("Authorization", command.AuthorizationHeader);
-                        }
+                        req.Headers.TryAddWithoutValidation("X-Student-Id", command.StudentId.ToString());
                         using var res = await client.SendAsync(req, cancellationToken);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)

@@ -30,14 +30,6 @@ public sealed class AiExerciseGenerator(
                 var endpoint = $"{baseUrl.TrimEnd('/')}/api/v1/ai/exercises/generations";
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
 
-                var authHeader = !string.IsNullOrWhiteSpace(authorizationHeader)
-                    ? authorizationHeader
-                    : httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(authHeader))
-                {
-                    request.Headers.TryAddWithoutValidation("Authorization", authHeader);
-                }
-
                 request.Content = new StringContent(
                     JsonSerializer.Serialize(new
                     {
