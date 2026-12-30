@@ -1,9 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Excalidraw, exportToBlob } from '@excalidraw/excalidraw';
+import {
+  convertToExcalidrawElements,
+  Excalidraw,
+  exportToBlob,
+} from '@excalidraw/excalidraw';
 import { Highlighter, PenTool, Sigma } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 
 export type NotebookTool = 'pen' | 'highlighter' | 'latex';
+
+function formatLatexForCanvas(raw: string): string {
+  return raw
+    .replace(/\\nabla/g, '∇')
+    .replace(/\\partial/g, '∂')
+    .replace(/\\int/g, '∫')
+    .replace(/\\sum/g, '∑')
+    .replace(/\\sqrt/g, '√')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\pi/g, 'π')
+    .replace(/\\lambda/g, 'λ')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\times/g, '×')
+    .replace(/\\le/g, '≤')
+    .replace(/\\ge/g, '≥')
+    .replace(/\\neq/g, '≠')
+    .replace(/\\approx/g, '≈')
+    .replace(/\\in/g, '∈')
+    .replace(/\\mathbb\{R\}/g, 'ℝ')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)');
+}
 
 export interface NotebookCanvasProps {
   title?: string;
@@ -12,6 +41,7 @@ export interface NotebookCanvasProps {
   onOpenLatex?: () => void;
   onSceneChange?: (sceneJson: string) => void;
   onExportImageReady?: (exporter: () => Promise<string | null>) => void;
+  onInsertLatexReady?: (inserter: (formula: string) => void) => void;
 }
 
 /**
@@ -25,6 +55,7 @@ export function NotebookCanvas({
   onOpenLatex,
   onSceneChange,
   onExportImageReady,
+  onInsertLatexReady,
 }: NotebookCanvasProps) {
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const excalidrawApiRef = useRef<any>(null);
@@ -95,6 +126,30 @@ export function NotebookCanvas({
         currentItemOpacity: 100,
       },
     });
+
+    if (onInsertLatexReady) {
+      onInsertLatexReady((formula: string) => {
+        const current = api.getSceneElements?.() ?? [];
+        const existingTextCount = current.filter(
+          (el: any) => el.type === 'text' && !el.isDeleted
+        ).length;
+        const pretty = formatLatexForCanvas(formula);
+        const newElements = convertToExcalidrawElements([
+          {
+            type: 'text',
+            x: 80,
+            y: 80 + existingTextCount * 48,
+            text: pretty,
+            fontSize: 24,
+            fontFamily: 3,
+            strokeColor: '#1E293B',
+          },
+        ]);
+        const merged = [...current, ...newElements];
+        api.updateScene({ elements: merged });
+        onSceneChange?.(JSON.stringify({ elements: merged }));
+      });
+    }
 
     if (onExportImageReady) {
       onExportImageReady(async () => {

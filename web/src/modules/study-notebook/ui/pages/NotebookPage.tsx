@@ -141,6 +141,9 @@ export function NotebookPage() {
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
   const isDirtyRef = useRef(false);
+  const insertLatexOnCanvasRef = useRef<((formula: string) => void) | null>(
+    null
+  );
 
   const { data: savedPages = [], isLoading } = useNotebookPages(selectedCourse);
   const createPageMutation = useCreateNotebookPage();
@@ -242,6 +245,7 @@ export function NotebookPage() {
   const handleInsertLatex = (formula: string) => {
     isDirtyRef.current = true;
     setLatexBlocks((prev) => [...prev, formula]);
+    insertLatexOnCanvasRef.current?.(formula);
     setSaveFeedback(null);
   };
 
@@ -622,6 +626,9 @@ export function NotebookPage() {
                   title={`${selectedCourse} — ${selectedConcept}`}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
+                  onInsertLatexReady={(fn) => {
+                    insertLatexOnCanvasRef.current = fn;
+                  }}
                   onSceneChange={(nextJson) => {
                     if (nextJson === sceneJson) return;
                     isDirtyRef.current = true;
