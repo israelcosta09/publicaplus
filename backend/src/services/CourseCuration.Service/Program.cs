@@ -5,6 +5,7 @@ using PublicaPlus.CourseCuration.Service.Semantic.Documents;
 using PublicaPlus.CourseCuration.Service.Syntactic.Persistence;
 using PublicaPlus.ServiceDefaults;
 using PublicaPlus.SharedKernel.Application.Formatters;
+using PublicaPlus.SharedKernel.Application.Http;
 using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
@@ -14,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.Services.AddPublicaPlusProblemDetails();
 builder.Services.AddPublicaPlusJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
 builder.Services.AddHttpContextAccessor();
@@ -35,7 +37,7 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("DevFrontend", policy =>
-            policy.WithOrigins("http://localhost:5173")
+            policy.WithOrigins("http://localhost:5173", "http://192.168.0.14:5173")
                 .AllowAnyHeader()
                 .AllowAnyMethod());
     });
@@ -75,6 +77,8 @@ builder.Services.AddSingleton<DeterministicConceptExtractor>();
 builder.Services.AddScoped<SyllabusConceptExtractor>();
 
 var app = builder.Build();
+
+app.UsePublicaPlusProblemDetails();
 
 app.MapOpenApi();
 app.MapScalarApiReference("/scalar", options =>

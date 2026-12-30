@@ -43,3 +43,14 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 - **IDs de entidades:** sempre objetos tipados (Strongly Typed IDs), nunca `Guid`/`int`/`string` crus.
 - **Value Objects:** sempre `record struct` ou `struct`.
 - **Entidades / Agregados:** sempre `class`.
+
+## 7. Padronização de Erros HTTP (RFC 9457 — Problem Details for HTTP APIs)
+- Todas as respostas de erro HTTP (`4xx` e `5xx`) de todos os microsserviços e do `Gateway` devem seguir estritamente a **RFC 9457** (sucessora da RFC 7807 — *Problem Details for HTTP APIs*) com `Content-Type: application/problem+json`.
+- **Campos obrigatórios no retorno:**
+  - `type`: URI estável identificando a categoria do erro (ex.: `https://publicaplus.dev/problems/validation-error`, `not-found`, `unauthorized`, `conflict`, `internal-server-error`).
+  - `title`: resumo curto e estável do tipo de erro.
+  - `status`: código de status HTTP numérico (`400`, `401`, `403`, `404`, `409`, `500`).
+  - `detail`: explicação específica da ocorrência (nunca expor stack trace ou detalhes internos em `500` fora de `Development`).
+  - `instance`: caminho da requisição (`HttpContext.Request.Path`).
+  - Extensões padronizadas: `traceId` (correlacionado ao OpenTelemetry/Tempo) e `errors` (para falhas de validação `400`).
+- **Middleware obrigatório:** todo microsserviço e o `Gateway` devem registrar `builder.Services.AddPublicaPlusProblemDetails()` e `app.UsePublicaPlusProblemDetails()` (`SharedKernel/Application/Http/`), garantindo que exceções não tratadas (`ArgumentException` → `400`, `UnauthorizedAccessException` → `401`, `KeyNotFoundException` → `404`, `InvalidOperationException` → `409`, demais → `500`) e status codes de erro sejam sempre formatados como `application/problem+json`.

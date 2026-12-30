@@ -1,4 +1,5 @@
 using PublicaPlus.ServiceDefaults;
+using PublicaPlus.SharedKernel.Application.Http;
 using PublicaPlus.SharedKernel.Application.Identity;
 using Scalar.AspNetCore;
 
@@ -6,12 +7,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.Services.AddPublicaPlusProblemDetails();
 builder.Services.AddPublicaPlusJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:5173", "http://192.168.0.14:5173")
             .AllowAnyHeader()
             .AllowAnyMethod());
 });
@@ -21,6 +23,8 @@ builder.Services
     .AddServiceDiscoveryDestinationResolver();
 
 var app = builder.Build();
+
+app.UsePublicaPlusProblemDetails();
 
 app.MapOpenApi();
 app.MapScalarApiReference("/scalar", options =>
