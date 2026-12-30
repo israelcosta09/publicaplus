@@ -1,0 +1,525 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import {
+  ArrowRight,
+  BookPlus,
+  CheckCircle2,
+  FileUp,
+  Loader2,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { Button } from '@shared/ui/atoms/Button';
+import type {
+  CuratedConcept,
+  SyllabusSource,
+} from '@modules/course-curation/entities/CuratedCourse';
+import {
+  useCreateCuratedCourse,
+  useSuggestConcepts,
+} from '@modules/course-curation/ui/queries/useCuratedCourses';
+
+interface CourseOption {
+  code: string;
+  name: string;
+}
+
+const AVAILABLE_COURSES: CourseOption[] = [
+  { code: 'BCN0407-15', name: 'Funções de Várias Variáveis' },
+  { code: 'BCN0404-15', name: 'Geometria Analítica' },
+  { code: 'BCJ0204-15', name: 'Fenômenos Mecânicos' },
+  { code: 'AL', name: 'Álgebra Linear' },
+];
+
+const QUARTER_OPTIONS = ['2026.1', '2026.2', '2026.3'];
+
+export function NewCoursePage() {
+  const navigate = useNavigate();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCourse, setSelectedCourse] = useState<CourseOption>(
+    AVAILABLE_COURSES[0]
+  );
+  const [quarter, setQuarter] = useState(QUARTER_OPTIONS[0]);
+  const [syllabusSource, setSyllabusSource] =
+    useState<SyllabusSource>('AI');
+  const [syllabusFileName, setSyllabusFileName] = useState<string | null>(null);
+  const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
+  const [syllabusText, setSyllabusText] = useState('');
+  const [concepts, setConcepts] = useState<CuratedConcept[]>([]);
+  const [newConceptTitle, setNewConceptTitle] = useState('');
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
+  const suggestMutation = useSuggestConcepts();
+  const createMutation = useCreateCuratedCourse();
+
+  const filteredCourses = useMemo(() => {
+    const normalized = searchTerm.trim().toLowerCase();
+    if (!normalized) return AVAILABLE_COURSES;
+    return AVAILABLE_COURSES.filter(
+      (course) =>
+        course.code.toLowerCase().includes(normalized) ||
+        course.name.toLowerCase().includes(normalized)
+    );
+  }, [searchTerm]);
+
+  const handleSyllabusFileChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setSyllabusFileName(null);
+      setSyllabusFile(null);
+      return;
+    }
+    setSyllabusFileName(file.name);
+    setSyllabusFile(file);
+    if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setSyllabusText(reader.result);
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const handleSuggestConcepts = () => {
+    setFeedbackError(null);
+    suggestMutation.mutate(
+      {
+        courseCode: selectedCourse.code,
+        courseName: selectedCourse.name,
+        syllabusText:
+          syllabusSource === 'PDF' && syllabusText.trim().length > 0
+            ? syllabusText
+            : undefined,
+        syllabusFile: syllabusSource === 'PDF' ? syllabusFile : null,
+      },
+      {
+        onSuccess: (suggested) => {
+          setConcepts(
+            suggested.map((title, index) => ({
+              title,
+              orderIndex: index + 1,
+              confirmed: true,
+            }))
+          );
+        },
+        onError: () => {
+          setFeedbackError(
+            'Não foi possível gerar os conceitos sugeridos. Tente novamente.'
+          );
+        },
+      }
+    );
+  };
+
+  const handleUpdateConceptTitle = (index: number, title: string) => {
+    setConcepts((prev) =>
+      prev.map((concept, idx) =>
+        idx === index ? { ...concept, title } : concept
+      )
+    );
+  };
+
+  const handleRemoveConcept = (index: number) => {
+    setConcepts((prev) =>
+      prev
+        .filter((_, idx) => idx !== index)
+        .map((concept, idx) => ({ ...concept, orderIndex: idx + 1 }))
+    );
+  };
+
+  const handleAddConcept = () => {
+    const trimmed = newConceptTitle.trim();
+    if (!trimmed) return;
+    setConcepts((prev) => [
+      ...prev,
+      {
+        title: trimmed,
+        orderIndex: prev.length + 1,
+        confirmed: true,
+      },
+    ]);
+    setNewConceptTitle('');
+  };
+
+  const handleConfirmCreate = () => {
+    const validConcepts = concepts
+      .map((concept) => ({ ...concept, title: concept.title.trim() }))
+      .filter((concept) => concept.title.length > 0)
+      .map((concept, index) => ({
+        ...concept,
+        orderIndex: index + 1,
+        confirmed: true,
+      }));
+
+    if (validConcepts.length === 0) {
+      setFeedbackError(
+        'Adicione ou gere ao menos um conceito antes de criar o caderno.'
+      );
+      return;
+    }
+
+    setFeedbackError(null);
+    createMutation.mutate(
+      {
+        courseCode: selectedCourse.code,
+        courseName: selectedCourse.name,
+        quarter,
+        syllabusSource,
+        concepts: validConcepts,
+      },
+      {
+        onSuccess: () => {
+          navigate({ to: '/notebook' });
+        },
+        onError: () => {
+          setFeedbackError(
+            'Não foi possível salvar a nova matéria. Verifique sua conexão e tente novamente.'
+          );
+        },
+      }
+    );
+  };
+
+  return (
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-notebook-rule/80 pb-4">
+        <div className="flex items-center gap-3">
+          <BookPlus
+            className="h-6 w-6 text-notebook-accent shrink-0"
+            aria-hidden="true"
+          />
+          <div>
+            <h1 className="text-2xl font-bold text-notebook-ink">
+              Nova Matéria
+            </h1>
+            <p className="text-sm text-notebook-graphite">
+              Selecione a disciplina, escolha a origem da ementa e confirme a
+              divisão de conceitos para montar seu caderno.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {feedbackError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {feedbackError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Left column: Course selection & syllabus source */}
+        <div className="space-y-6">
+          <div className="rounded-xl border border-notebook-rule bg-white/85 p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-notebook-ink">
+                1. Selecionar Disciplina
+              </h2>
+              <label className="flex items-center gap-2 text-xs text-notebook-graphite">
+                <span>Quadrimestre</span>
+                <select
+                  aria-label="Quadrimestre"
+                  value={quarter}
+                  onChange={(event) => setQuarter(event.target.value)}
+                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-notebook-ink focus:border-notebook-accent focus:outline-none"
+                >
+                  {QUARTER_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Buscar por código ou nome da disciplina..."
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-notebook-ink placeholder:text-slate-400 focus:border-notebook-accent focus:outline-none focus:ring-2 focus:ring-notebook-accent/20"
+              />
+            </div>
+
+            <ul className="space-y-2" role="listbox" aria-label="Disciplinas">
+              {filteredCourses.map((course) => {
+                const isSelected = selectedCourse.code === course.code;
+                return (
+                  <li key={course.code}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => setSelectedCourse(course)}
+                      className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                        isSelected
+                          ? 'border-notebook-accent bg-blue-50/80 text-notebook-ink font-medium'
+                          : 'border-slate-200 bg-white text-notebook-ink hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>
+                        <span className="font-semibold">{course.code}</span>
+                        {' — '}
+                        {course.name}
+                      </span>
+                      {isSelected && (
+                        <CheckCircle2
+                          className="h-4 w-4 shrink-0 text-notebook-accent"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+              {filteredCourses.length === 0 && (
+                <li className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-notebook-graphite">
+                  Nenhuma disciplina encontrada para "{searchTerm}".
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-notebook-rule bg-white/85 p-5 shadow-sm space-y-4">
+            <h2 className="text-base font-semibold text-notebook-ink">
+              2. Origem da Ementa
+            </h2>
+
+            <div className="space-y-2.5">
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors ${
+                  syllabusSource === 'AI'
+                    ? 'border-notebook-accent bg-blue-50/70'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="syllabusSource"
+                  value="AI"
+                  checked={syllabusSource === 'AI'}
+                  onChange={() => setSyllabusSource('AI')}
+                  className="mt-1 accent-notebook-accent"
+                />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-notebook-ink">
+                    <Sparkles
+                      className="h-4 w-4 text-notebook-accent"
+                      aria-hidden="true"
+                    />
+                    <span>Busca automática por IA (Ementa Oficial UFABC)</span>
+                  </div>
+                  <p className="text-xs text-notebook-graphite">
+                    Gera automaticamente os tópicos principais com base na
+                    ementa oficial da disciplina.
+                  </p>
+                </div>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors ${
+                  syllabusSource === 'PDF'
+                    ? 'border-notebook-accent bg-blue-50/70'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="syllabusSource"
+                  value="PDF"
+                  checked={syllabusSource === 'PDF'}
+                  onChange={() => setSyllabusSource('PDF')}
+                  className="mt-1 accent-notebook-accent"
+                />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-notebook-ink">
+                    <FileUp
+                      className="h-4 w-4 text-purple-600"
+                      aria-hidden="true"
+                    />
+                    <span>Enviar Plano de Ensino em PDF</span>
+                  </div>
+                  <p className="text-xs text-notebook-graphite">
+                    Extrai os conceitos a partir do plano de ensino fornecido
+                    pelo docente.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {syllabusSource === 'PDF' && (
+              <div className="space-y-3 rounded-lg border border-dashed border-purple-300 bg-purple-50/40 p-3.5">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="syllabus-file-upload"
+                    className="block text-xs font-medium text-notebook-ink"
+                  >
+                    Arquivo do Plano de Ensino (PDF ou TXT)
+                  </label>
+                  <input
+                    id="syllabus-file-upload"
+                    type="file"
+                    accept=".pdf,.txt,application/pdf,text/plain"
+                    onChange={handleSyllabusFileChange}
+                    className="block w-full text-xs text-notebook-graphite file:mr-3 file:rounded-md file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-purple-800 hover:file:bg-purple-200"
+                  />
+                  {syllabusFileName && (
+                    <p className="text-xs text-purple-800">
+                      Arquivo selecionado: <strong>{syllabusFileName}</strong>
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="syllabus-text-input"
+                    className="block text-xs font-medium text-notebook-ink"
+                  >
+                    Ou cole o texto da ementa / tópicos
+                  </label>
+                  <textarea
+                    id="syllabus-text-input"
+                    rows={4}
+                    value={syllabusText}
+                    onChange={(event) => setSyllabusText(event.target.value)}
+                    placeholder="Cole aqui o conteúdo programático do plano de ensino..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-notebook-ink placeholder:text-slate-400 focus:border-notebook-accent focus:outline-none focus:ring-2 focus:ring-notebook-accent/20"
+                  />
+                </div>
+              </div>
+            )}
+
+            <Button
+              variant="primary"
+              className="w-full"
+              icon={suggestMutation.isPending ? Loader2 : Sparkles}
+              disabled={suggestMutation.isPending}
+              onClick={handleSuggestConcepts}
+            >
+              {suggestMutation.isPending
+                ? 'Gerando conceitos...'
+                : 'Gerar Conceitos Sugeridos'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Right column: Concept division confirmation */}
+        <div className="flex flex-col justify-between rounded-xl border border-notebook-rule bg-white/85 p-5 shadow-sm space-y-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-notebook-ink">
+                3. Confirmar Divisão de Conceitos
+              </h2>
+              <span className="text-xs font-medium text-notebook-graphite">
+                {concepts.length}{' '}
+                {concepts.length === 1 ? 'conceito' : 'conceitos'}
+              </span>
+            </div>
+
+            {concepts.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-notebook-rule bg-notebook-paper/60 px-4 py-8 text-center text-sm text-notebook-graphite">
+                Clique em <strong>Gerar Conceitos Sugeridos</strong> ou adicione
+                conceitos manualmente abaixo para organizar o caderno de{' '}
+                <strong>
+                  {selectedCourse.code} — {selectedCourse.name}
+                </strong>
+                .
+              </div>
+            ) : (
+              <ol className="space-y-2.5">
+                {concepts.map((concept, index) => (
+                  <li
+                    key={`${concept.orderIndex}-${index}`}
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-notebook-accent">
+                      {index + 1}
+                    </span>
+                    <input
+                      type="text"
+                      aria-label={`Conceito ${index + 1}`}
+                      value={concept.title}
+                      onChange={(event) =>
+                        handleUpdateConceptTitle(index, event.target.value)
+                      }
+                      className="flex-1 bg-transparent text-sm text-notebook-ink focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveConcept(index)}
+                      aria-label={`Excluir conceito ${concept.title || index + 1}`}
+                      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={newConceptTitle}
+                onChange={(event) => setNewConceptTitle(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    handleAddConcept();
+                  }
+                }}
+                placeholder="Digite o título de um novo conceito..."
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-notebook-ink placeholder:text-slate-400 focus:border-notebook-accent focus:outline-none focus:ring-2 focus:ring-notebook-accent/20"
+              />
+              <Button
+                variant="secondary"
+                size="md"
+                icon={Plus}
+                onClick={handleAddConcept}
+                disabled={newConceptTitle.trim().length === 0}
+              >
+                + Adicionar conceito
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-notebook-rule/70 pt-4">
+            <Button
+              variant="secondary"
+              onClick={() => navigate({ to: '/notebook' })}
+              disabled={createMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleConfirmCreate}
+              disabled={createMutation.isPending || concepts.length === 0}
+            >
+              <span>
+                {createMutation.isPending
+                  ? 'Criando Caderno...'
+                  : 'Confirmar e Criar Caderno →'}
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
