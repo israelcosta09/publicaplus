@@ -11,10 +11,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useDegreePlan } from '../queries/useDegreePlan';
+import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCuratedCourses';
+import { PlannedCourse } from '../../entities/PlannedCourse';
 
 export function HomePage() {
   const navigate = useNavigate();
   const { data: degreePlan, isLoading, isError, refetch } = useDegreePlan();
+  const { data: curatedCourses = [] } = useCuratedCourses();
 
   useEffect(() => {
     if (!isLoading && !isError && degreePlan === null) {
@@ -67,7 +70,31 @@ export function HomePage() {
     return null;
   }
 
-  if (degreePlan.isEmptyCurrentQuarter()) {
+  const plannedCourses = degreePlan.currentQuarterCourses();
+  const existingCodes = new Set(
+    plannedCourses.map((c) => c.courseCode.toUpperCase())
+  );
+  const extraCurated = curatedCourses
+    .filter(
+      (c) =>
+        c.quarter === degreePlan.currentQuarter &&
+        !existingCodes.has(c.courseCode.toUpperCase())
+    )
+    .map(
+      (c) =>
+        new PlannedCourse(
+          c.id,
+          c.courseCode,
+          c.courseName,
+          c.quarter,
+          'PLANNED',
+          null,
+          { theory: 4, practice: 0, extension: 0, individual: 4, cpCredits: 4 }
+        )
+    );
+  const quarterCourses = [...plannedCourses, ...extraCurated];
+
+  if (quarterCourses.length === 0) {
     return (
       <section className="mx-auto flex max-w-xl flex-col items-center justify-center py-12 text-center">
         <div className="w-full space-y-6 rounded-2xl border border-notebook-rule bg-white/80 p-8 shadow-xs">
@@ -107,8 +134,6 @@ export function HomePage() {
       </section>
     );
   }
-
-  const quarterCourses = degreePlan.currentQuarterCourses();
 
   return (
     <section className="space-y-6 pb-8">

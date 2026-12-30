@@ -120,11 +120,34 @@ export function NotebookPage() {
   const { data: curatedCourses = [] } = useCuratedCourses();
   const dynamicCourseTabs = useMemo(() => {
     const planned = degreePlan?.currentQuarterCourses() ?? [];
-    if (planned.length === 0) {
-      return COURSE_TABS.map((c) => ({ code: c.code as string, name: c.name as string }));
+    const currentQuarter = degreePlan?.currentQuarter;
+    const merged = new Map<string, { code: string; name: string }>();
+
+    for (const c of planned) {
+      merged.set(c.courseCode.toUpperCase(), {
+        code: c.courseCode,
+        name: c.courseName,
+      });
     }
-    return planned.map((c) => ({ code: c.courseCode, name: c.courseName }));
-  }, [degreePlan]);
+    for (const c of curatedCourses) {
+      if (!currentQuarter || c.quarter === currentQuarter) {
+        if (!merged.has(c.courseCode.toUpperCase())) {
+          merged.set(c.courseCode.toUpperCase(), {
+            code: c.courseCode,
+            name: c.courseName,
+          });
+        }
+      }
+    }
+
+    if (merged.size === 0) {
+      return COURSE_TABS.map((c) => ({
+        code: c.code as string,
+        name: c.name as string,
+      }));
+    }
+    return Array.from(merged.values());
+  }, [degreePlan, curatedCourses]);
 
   const [selectedCourse, setSelectedCourse] = useState<string>('FVV');
   const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
