@@ -6,6 +6,7 @@ using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.SharedKernel.Syntactic.Persistence;
 using PublicaPlus.VideoIndexing.Service.Domain.Videos;
+using PublicaPlus.VideoIndexing.Service.Semantic;
 using PublicaPlus.VideoIndexing.Service.Syntactic.Persistence;
 using Scalar.AspNetCore;
 
@@ -47,6 +48,12 @@ builder.Services.AddDbContext<VideoIndexingDbContext>((serviceProvider, options)
     options.UseNpgsql(connectionString)
         .AddInterceptors(serviceProvider.GetRequiredService<PostgresRlsConnectionInterceptor>()));
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient("AiOrchestration", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(35);
+});
+builder.Services.AddScoped<AiVideoRecommender>();
 builder.Services.AddScoped<IndexedVideoRepository>();
 
 var app = builder.Build();

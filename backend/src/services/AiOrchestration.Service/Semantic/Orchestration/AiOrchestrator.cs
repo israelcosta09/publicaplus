@@ -199,4 +199,120 @@ public sealed class AiOrchestrator(
             return fallbackGenerator.BuildConceptExtractionFallback(request);
         }
     }
+
+    public async Task<VideoRecommendationInferenceResponse> RecommendVideoAsync(
+        VideoRecommendationInferenceRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var systemInstruction = """
+            Você é um curador de videoaulas públicas do YouTube para estudantes da UFABC (BC&T e Engenharias).
+            Recomende 1 videoaula pública real e relevante do YouTube (ex.: professores da UFABC, USP, Unicamp, Grings, Me Salva, 3Blue1Brown, Khan Academy) já posicionada no minuto exato do conceito.
+            Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
+            {
+              "title": "título claro da videoaula",
+              "videoUrl": "https://www.youtube.com/watch?v=...",
+              "startSeconds": 120
+            }
+            """;
+
+        var userPrompt = $"""
+            Disciplina: {request.CourseCode} ({request.CourseName ?? "UFABC"})
+            Conceito: {request.ConceptTitle}
+            """;
+
+        var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        if (string.IsNullOrWhiteSpace(rawJson))
+        {
+            return fallbackGenerator.BuildVideoRecommendationFallback(request);
+        }
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<VideoRecommendationInferenceResponse>(rawJson, JsonOptions);
+            if (parsed is null ||
+                string.IsNullOrWhiteSpace(parsed.Title) ||
+                string.IsNullOrWhiteSpace(parsed.VideoUrl) ||
+                !parsed.VideoUrl.Contains("youtube.com/watch?v=", StringComparison.OrdinalIgnoreCase))
+            {
+                return fallbackGenerator.BuildVideoRecommendationFallback(request);
+            }
+
+            return parsed with
+            {
+                StartSeconds = Math.Max(0, parsed.StartSeconds),
+                Provider = GeminiProviderName
+            };
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Failed to deserialize Gemini video recommendation response. Using deterministic fallback.");
+            return fallbackGenerator.BuildVideoRecommendationFallback(request);
+        }
+    }
+
+    public async Task<ExerciseGenerationInferenceResponse> GenerateExercisesAsync(
+        ExerciseGenerationInferenceRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var maxExercises = Math.Clamp(request.MaxExercises <= 0 ? 3 : request.MaxExercises, 1, 5);
+
+        var systemInstruction = """
+            Você é um professor universitário da UFABC criando uma lista guiada de exercícios para um conceito específico.
+            Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
+            {
+              "exercises": [
+                {
+                  "prompt": "enunciado completo e claro do exercício em pt-BR",
+                  "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
+                }
+              ]
+            }
+            """;
+
+        var userPrompt = $"""
+            Disciplina: {request.CourseCode}
+            Conceito: {request.ConceptTitle}
+            Quantidade de exercícios: {maxExercises}
+            """;
+
+        var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        if (string.IsNullOrWhiteSpace(rawJson))
+        {
+            return fallbackGenerator.BuildExerciseGenerationFallback(request);
+        }
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<ExerciseGenerationInferenceResponse>(rawJson, JsonOptions);
+            if (parsed is null || parsed.Exercises is null || parsed.Exercises.Count == 0)
+            {
+                return fallbackGenerator.BuildExerciseGenerationFallback(request);
+            }
+
+            var normalized = parsed.Exercises
+                .Where(e => !string.IsNullOrWhiteSpace(e.Prompt))
+                .Take(maxExercises)
+                .Select(e => e with
+                {
+                    ExpectedKeySteps = string.IsNullOrWhiteSpace(e.ExpectedKeySteps)
+                        ? "Apresentar desenvolvimento algébrico completo e resposta final."
+                        : e.ExpectedKeySteps.Trim()
+                })
+                .ToList();
+
+            if (normalized.Count == 0)
+            {
+                return fallbackGenerator.BuildExerciseGenerationFallback(request);
+            }
+
+            return new ExerciseGenerationInferenceResponse(
+                Exercises: normalized,
+                Provider: GeminiProviderName);
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Failed to deserialize Gemini exercise generation response. Using deterministic fallback.");
+            return fallbackGenerator.BuildExerciseGenerationFallback(request);
+        }
+    }
 }

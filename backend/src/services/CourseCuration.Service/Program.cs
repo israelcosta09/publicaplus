@@ -57,7 +57,7 @@ builder.Services.AddHttpClient("SyllabusAi", client =>
 
 builder.Services.AddHttpClient("AiOrchestration", client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(15);
+    client.Timeout = TimeSpan.FromSeconds(35);
 });
 
 builder.Services.AddHttpClient<DocumentStorageClient>(client =>

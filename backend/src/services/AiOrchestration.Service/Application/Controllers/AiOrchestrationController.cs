@@ -52,4 +52,34 @@ public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : Con
         var response = await orchestrator.ExtractConceptsAsync(request, cancellationToken);
         return Ok(response);
     }
+
+    [HttpPost("videos/recommendations")]
+    public async Task<ActionResult<VideoRecommendationInferenceResponse>> RecommendVideo(
+        [FromBody] VideoRecommendationInferenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.CourseCode) ||
+            string.IsNullOrWhiteSpace(request.ConceptTitle))
+        {
+            return BadRequest("CourseCode and ConceptTitle are required.");
+        }
+
+        var response = await orchestrator.RecommendVideoAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpPost("exercises/generations")]
+    public async Task<ActionResult<ExerciseGenerationInferenceResponse>> GenerateExercises(
+        [FromBody] ExerciseGenerationInferenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.CourseCode) ||
+            string.IsNullOrWhiteSpace(request.ConceptTitle))
+        {
+            return BadRequest("CourseCode and ConceptTitle are required.");
+        }
+
+        var response = await orchestrator.GenerateExercisesAsync(request, cancellationToken);
+        return Ok(response);
+    }
 }

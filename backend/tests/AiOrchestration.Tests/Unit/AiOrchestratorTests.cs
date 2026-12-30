@@ -211,7 +211,6 @@ public sealed class AiOrchestratorTests
         Assert.Equal(1, handler.CallCount);
         Assert.NotNull(handler.LastRequestUri);
         Assert.Contains("gemini-2.5-flash:generateContent", handler.LastRequestUri!.ToString());
-        Assert.Contains("key=my-secret-key", handler.LastRequestUri.ToString());
 
         Assert.Equal(AiOrchestrator.GeminiProviderName, response.Provider);
         Assert.Equal(100, response.Score);

@@ -1,13 +1,19 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PublicaPlus.SharedKernel.Application.Identity;
+using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.VideoIndexing.Service.Domain.Videos;
+using PublicaPlus.VideoIndexing.Service.Semantic;
 
 namespace PublicaPlus.VideoIndexing.Service.Application.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/v1/videos/index")]
-public sealed class VideoIndexController(IndexedVideoRepository repository) : ControllerBase
+public sealed class VideoIndexController(
+    IndexedVideoRepository repository,
+    AiVideoRecommender aiVideoRecommender,
+    StudentContext studentContext) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<IndexedVideo>>(StatusCodes.Status200OK)]
@@ -18,6 +24,31 @@ public sealed class VideoIndexController(IndexedVideoRepository repository) : Co
         CancellationToken cancellationToken)
     {
         var videos = await repository.ListAsync(courseCode, concept, cancellationToken);
+        if (videos.Count == 0 &&
+            !string.IsNullOrWhiteSpace(courseCode) &&
+            !string.IsNullOrWhiteSpace(concept))
+        {
+            var recommendation = await aiVideoRecommender.RecommendAsync(
+                courseCode,
+                concept,
+                cancellationToken);
+
+            var studentId = studentContext.CurrentStudentId ?? StudentId.New();
+            var generated = new IndexedVideo(
+                VideoIndexId.New(),
+                studentId,
+                courseCode,
+                concept,
+                recommendation.VideoUrl,
+                recommendation.Title,
+                recommendation.StartSeconds,
+                recommendation.Note,
+                DateTimeOffset.UtcNow);
+
+            await repository.AddAsync(generated, cancellationToken);
+            return Ok(new List<IndexedVideo> { generated });
+        }
+
         return Ok(videos);
     }
 

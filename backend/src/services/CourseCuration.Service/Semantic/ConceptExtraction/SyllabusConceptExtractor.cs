@@ -53,11 +53,16 @@ public sealed class SyllabusConceptExtractor(
         string? authorizationHeader = null)
     {
         var aiOrchestrationBaseUrl = configuration["Services:AiOrchestration:BaseUrl"];
-        if (!string.IsNullOrWhiteSpace(aiOrchestrationBaseUrl) && !string.IsNullOrWhiteSpace(syllabusText))
+        if (!string.IsNullOrWhiteSpace(aiOrchestrationBaseUrl) &&
+            (!string.IsNullOrWhiteSpace(syllabusText) || !string.IsNullOrWhiteSpace(courseName)))
         {
+            var effectiveText = string.IsNullOrWhiteSpace(syllabusText)
+                ? $"Gere a lista consolidada dos principais conceitos da ementa oficial da disciplina {courseName} na UFABC."
+                : syllabusText;
+
             var orchestratedResult = await TryExtractWithAiOrchestrationAsync(
                 aiOrchestrationBaseUrl,
-                syllabusText,
+                effectiveText,
                 courseName,
                 authorizationHeader,
                 cancellationToken);

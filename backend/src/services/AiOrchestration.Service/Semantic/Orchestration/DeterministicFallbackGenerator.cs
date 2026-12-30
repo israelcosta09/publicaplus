@@ -124,4 +124,60 @@ public sealed class DeterministicFallbackGenerator
             Concepts: concepts,
             Provider: ProviderName);
     }
+
+    public VideoRecommendationInferenceResponse BuildVideoRecommendationFallback(
+        VideoRecommendationInferenceRequest request)
+    {
+        var course = request.CourseCode.Trim().ToUpperInvariant();
+        var concept = request.ConceptTitle.Trim();
+
+        return course switch
+        {
+            "FVV" or "BCN0407-15" => new VideoRecommendationInferenceResponse(
+                Title: $"UFABC / Exatas — {concept} (Aula Completa)",
+                VideoUrl: "https://www.youtube.com/watch?v=TrcCbdWwCBc",
+                StartSeconds: 185,
+                Provider: ProviderName),
+            "GA" or "BCN0404-15" => new VideoRecommendationInferenceResponse(
+                Title: $"Geometria Analítica — {concept}",
+                VideoUrl: "https://www.youtube.com/watch?v=fNk_zzaMoSs",
+                StartSeconds: 120,
+                Provider: ProviderName),
+            "FEMEC" or "BCJ0204-15" => new VideoRecommendationInferenceResponse(
+                Title: $"Fenômenos Mecânicos — {concept}",
+                VideoUrl: "https://www.youtube.com/watch?v=kKKM8Y-u7ds",
+                StartSeconds: 95,
+                Provider: ProviderName),
+            _ => new VideoRecommendationInferenceResponse(
+                Title: $"{course} — {concept} (Explicação Guiada)",
+                VideoUrl: "https://www.youtube.com/watch?v=kjBOesZCoqc",
+                StartSeconds: 140,
+                Provider: ProviderName)
+        };
+    }
+
+    public ExerciseGenerationInferenceResponse BuildExerciseGenerationFallback(
+        ExerciseGenerationInferenceRequest request)
+    {
+        var course = request.CourseCode.Trim().ToUpperInvariant();
+        var concept = request.ConceptTitle.Trim();
+        var count = Math.Clamp(request.MaxExercises <= 0 ? 3 : request.MaxExercises, 1, 5);
+
+        var items = new List<GeneratedExerciseItem>
+        {
+            new(
+                Prompt: $"[{course}] Defina formalmente {concept} e apresente um exemplo prático aplicado à engenharia ou ciências exatas.",
+                ExpectedKeySteps: $"1. Definir {concept} com notação matemática correta.\n2. Identificar hipóteses e domínio.\n3. Resolver um exemplo numérico passo a passo."),
+            new(
+                Prompt: $"[{course}] Resolva um problema típico de prova da UFABC envolvendo {concept}, explicitando cada passagem algébrica.",
+                ExpectedKeySteps: $"1. Modelar o enunciado usando {concept}.\n2. Aplicar a regra/teorema principal.\n3. Verificar a consistência dimensional ou geométrica do resultado."),
+            new(
+                Prompt: $"[{course}] Identifique um erro conceitual comum ao aplicar {concept} e demonstre a forma correta de evitá-lo.",
+                ExpectedKeySteps: $"1. Apontar a hipótese violada no erro comum.\n2. Mostrar contraexemplo ou correção.\n3. Concluir com a condição correta de aplicação.")
+        };
+
+        return new ExerciseGenerationInferenceResponse(
+            Exercises: items.Take(count).ToList(),
+            Provider: ProviderName);
+    }
 }

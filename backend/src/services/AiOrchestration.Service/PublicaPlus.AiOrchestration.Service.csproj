@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>PublicaPlus.AiOrchestration.Service</RootNamespace>
+    <UserSecretsId>29d3aba7-d380-4d63-b664-960b9843cdbb</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

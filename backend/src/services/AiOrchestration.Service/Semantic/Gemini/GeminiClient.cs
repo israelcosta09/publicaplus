@@ -9,7 +9,7 @@ public sealed class GeminiClient(
     ILogger<GeminiClient> logger)
 {
     public const string HttpClientName = "Gemini";
-    public const string DefaultModel = "gemini-2.5-flash";
+    public const string DefaultModel = "gemini-3.5-flash-lite";
 
     public string? ResolveApiKey()
     {
@@ -113,12 +113,18 @@ public sealed class GeminiClient(
         }
 
         var model = ResolveModel();
-        var endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+        var endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
 
         try
         {
             var client = httpClientFactory.CreateClient(HttpClientName);
-            using var response = await client.PostAsJsonAsync(endpoint, payload, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+
+            using var response = await client.SendAsync(request, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
