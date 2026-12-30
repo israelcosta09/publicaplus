@@ -24,7 +24,7 @@ builder.Host.UseWolverine(opts =>
     {
         opts.AutoBuildMessageStorageOnStartup = JasperFx.AutoCreate.All;
         opts.PersistMessagesWithPostgresql(wolverineConnectionString, "wolverine_degree_planning")
-            .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues"));
+            .EnableMessageTransport(t => t.TransportSchemaName("wolverine_queues").AutoProvision());
         opts.PublishMessage<DegreePlanCreated>().ToPostgresqlQueue("degree-plan-created");
     }
 });
