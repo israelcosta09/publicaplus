@@ -1,3 +1,5 @@
+import axios, { AxiosError, type AxiosInstance } from 'axios';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1';
 
 let tokenProvider: () => string | null = () => null;
@@ -17,79 +19,72 @@ export class HttpError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export const axiosInstance: AxiosInstance = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+axiosInstance.interceptors.request.use((config) => {
   const token = tokenProvider();
-  const headers = new Headers(options.headers);
-
-  if (!headers.has('Content-Type') && options.body !== undefined) {
-    headers.set('Content-Type', 'application/json');
-  }
-
   if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+    config.headers.set('Authorization', `Bearer ${token}`);
   }
+  return config;
+});
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    let details: unknown;
-    try {
-      details = await response.json();
-    } catch {
-      details = await response.text();
-    }
-    throw new HttpError(
-      response.status,
-      `HTTP ${response.status} error requesting ${path}`,
-      details
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError) => {
+    const status = error.response?.status ?? 0;
+    const path = error.config?.url ?? '';
+    return Promise.reject(
+      new HttpError(
+        status,
+        `HTTP ${status} error requesting ${path}`,
+        error.response?.data
+      )
     );
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
-}
+);
 
 /**
  * REST HTTP client aligned with Publica+ backend contract:
  * - POST /resource without `id` in body
  * - PUT /resource/{id} with `id` in route
- * - Authorization: Bearer <token>
+ * - Authorization: Bearer <token> injected automatically by Axios request interceptor
  */
 export const httpClient = {
-  get<T>(path: string): Promise<T> {
-    return request<T>(path, { method: 'GET' });
+  async get<T>(path: string, params?: Record<string, unknown>): Promise<T> {
+    const response = await axiosInstance.get<T>(path, { params });
+    return response.data;
   },
 
-  post<TResponse, TBody extends Record<string, unknown>>(
+  async post<TResponse, TBody extends object>(
     path: string,
     body: Omit<TBody, 'id'>
   ): Promise<TResponse> {
-    return request<TResponse>(path, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const response = await axiosInstance.post<TResponse>(path, body);
+    return response.data;
   },
 
-  put<TResponse, TBody extends Record<string, unknown>>(
+  async put<TResponse, TBody extends object>(
     resource: string,
     id: string,
     body: Omit<TBody, 'id'>
   ): Promise<TResponse> {
-    return request<TResponse>(`${resource}/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    });
+    const response = await axiosInstance.put<TResponse>(
+      `${resource}/${encodeURIComponent(id)}`,
+      body
+    );
+    return response.data;
   },
 
-  delete<T = void>(resource: string, id: string): Promise<T> {
-    return request<T>(`${resource}/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
+  async delete<T = void>(resource: string, id: string): Promise<T> {
+    const response = await axiosInstance.delete<T>(
+      `${resource}/${encodeURIComponent(id)}`
+    );
+    return response.data;
   },
 };

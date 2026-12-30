@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@shared/auth/authContext';
 import {
   reminderGateway,
   type CreateReminderPayload,
@@ -9,48 +8,35 @@ import {
 
 export const REMINDERS_QUERY_KEY = ['reminders'] as const;
 
-export function useReminders(
-  filters?: ReminderFilters,
-  token?: string | null
-) {
-  const { user } = useAuth();
-  const effectiveToken = token ?? user?.accessToken ?? null;
-
+export function useReminders(filters?: ReminderFilters) {
   return useQuery({
-    queryKey: [...REMINDERS_QUERY_KEY, filters ?? {}, effectiveToken],
-    queryFn: () => reminderGateway.listReminders(effectiveToken, filters),
+    queryKey: [...REMINDERS_QUERY_KEY, filters ?? {}],
+    queryFn: () => reminderGateway.listReminders(filters),
   });
 }
 
-export function useReminder(id: string, token?: string | null) {
-  const { user } = useAuth();
-  const effectiveToken = token ?? user?.accessToken ?? null;
-
+export function useReminder(id: string) {
   return useQuery({
-    queryKey: [...REMINDERS_QUERY_KEY, id, effectiveToken],
-    queryFn: () => reminderGateway.getReminderById(effectiveToken, id),
+    queryKey: [...REMINDERS_QUERY_KEY, id],
+    queryFn: () => reminderGateway.getReminderById(id),
     enabled: Boolean(id),
   });
 }
 
-export function useCreateReminder(token?: string | null) {
+export function useCreateReminder() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const effectiveToken = token ?? user?.accessToken ?? null;
 
   return useMutation({
     mutationFn: (payload: CreateReminderPayload) =>
-      reminderGateway.createReminder(effectiveToken, payload),
+      reminderGateway.createReminder(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: REMINDERS_QUERY_KEY });
     },
   });
 }
 
-export function useUpdateReminder(token?: string | null) {
+export function useUpdateReminder() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const effectiveToken = token ?? user?.accessToken ?? null;
 
   return useMutation({
     mutationFn: ({
@@ -59,21 +45,18 @@ export function useUpdateReminder(token?: string | null) {
     }: {
       id: string;
       payload: UpdateReminderPayload;
-    }) => reminderGateway.updateReminder(effectiveToken, id, payload),
+    }) => reminderGateway.updateReminder(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: REMINDERS_QUERY_KEY });
     },
   });
 }
 
-export function useDeleteReminder(token?: string | null) {
+export function useDeleteReminder() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const effectiveToken = token ?? user?.accessToken ?? null;
 
   return useMutation({
-    mutationFn: (id: string) =>
-      reminderGateway.deleteReminder(effectiveToken, id),
+    mutationFn: (id: string) => reminderGateway.deleteReminder(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: REMINDERS_QUERY_KEY });
     },

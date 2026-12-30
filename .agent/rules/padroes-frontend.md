@@ -25,5 +25,6 @@ Regras obrigatórias para todo código frontend em `web/`:
 - **Web Speech API** (`pt-BR`) no navegador para transcrição de áudio no Método Feynman, sempre acompanhada do `Canvas de Apoio` visível.
 
 ## 4. Integração REST e Testes (Apenas E2E com Playwright)
-- Respeitar o contrato REST do backend: `POST /recurso` sem `id` no body, `PUT /recurso/{id}` com `id` na rota, enviando o JWT já com claims no header `Authorization: Bearer <token>`.
+- Respeitar o contrato REST do backend: `POST /recurso` sem `id` no body, `PUT /recurso/{id}` com `id` na rota.
+- **Axios Interceptor obrigatório (`shared-kernel/api/httpClient.ts`):** todos os `gateways/` devem usar o `httpClient` (baseado em **Axios**), que injeta `Authorization: Bearer <token>` automaticamente via request interceptor — **nunca** passar `token` manualmente pelos hooks React Query nem repetir `useAuth()` para ler o token em cada query/mutation.
 - **Sem testes de unidade no frontend:** toda validação do frontend é feita exclusivamente via **testes E2E com Playwright** conduzidos pelo agente **QA Engineer** (`.agent/workflows/qa-engineer.md`).
