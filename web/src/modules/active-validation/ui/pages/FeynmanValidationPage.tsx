@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Brain,
@@ -28,6 +28,8 @@ import {
 } from '@modules/active-validation/ui/queries/useFeynmanSessions';
 import { useVoiceTranscription } from '@modules/active-validation/ui/hooks/useVoiceTranscription';
 import { useNotebookPages } from '@modules/study-notebook/ui/queries/useNotebookPages';
+import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
+import { useCuratedCourses } from '@modules/course-curation/ui/queries/useCuratedCourses';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 
@@ -48,7 +50,47 @@ const SUGGESTED_CONCEPTS: Record<string, string[]> = {
 };
 
 export function FeynmanValidationPage() {
+  const { data: degreePlan } = useDegreePlan();
+  const { data: curatedCourses = [] } = useCuratedCourses();
+
+  const dynamicCourseOptions = useMemo(() => {
+    const planned = degreePlan?.currentQuarterCourses() ?? [];
+    const currentQuarter = degreePlan?.currentQuarter;
+    const merged = new Map<string, { code: string; label: string }>();
+
+    for (const c of planned) {
+      merged.set(c.courseCode.toUpperCase(), {
+        code: c.courseCode,
+        label: `${c.courseCode} — ${c.courseName}`,
+      });
+    }
+    for (const c of curatedCourses) {
+      if (!currentQuarter || c.quarter === currentQuarter) {
+        if (!merged.has(c.courseCode.toUpperCase())) {
+          merged.set(c.courseCode.toUpperCase(), {
+            code: c.courseCode,
+            label: `${c.courseCode} — ${c.courseName}`,
+          });
+        }
+      }
+    }
+
+    if (merged.size === 0) {
+      return COURSE_OPTIONS.map((c) => ({ code: c.code as string, label: c.label as string }));
+    }
+    return Array.from(merged.values());
+  }, [degreePlan, curatedCourses]);
+
   const [courseCode, setCourseCode] = useState<string>('FVV');
+
+  useEffect(() => {
+    if (
+      dynamicCourseOptions.length > 0 &&
+      !dynamicCourseOptions.some((o) => o.code === courseCode)
+    ) {
+      setCourseCode(dynamicCourseOptions[0].code);
+    }
+  }, [dynamicCourseOptions, courseCode]);
   const [conceptTitle, setConceptTitle] = useState<string>('');
   const [explanation, setExplanation] = useState<string>('');
   const [withConsultation, setWithConsultation] = useState<boolean>(false);
@@ -156,7 +198,18 @@ export function FeynmanValidationPage() {
     }
   }
 
-  const conceptSuggestions = SUGGESTED_CONCEPTS[courseCode] ?? [];
+  const conceptSuggestions = useMemo(() => {
+    const matchingCurated = curatedCourses
+      .filter((c) => c.courseCode.toUpperCase() === courseCode.toUpperCase())
+      .at(-1);
+    if (matchingCurated && matchingCurated.concepts.length > 0) {
+      return [...matchingCurated.concepts]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .map((c) => c.title)
+        .filter(Boolean);
+    }
+    return SUGGESTED_CONCEPTS[courseCode] ?? [];
+  }, [curatedCourses, courseCode]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
@@ -260,7 +313,7 @@ export function FeynmanValidationPage() {
                   onChange={(e) => setCourseCode(e.target.value)}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-notebook-ink focus:border-notebook-accent focus:outline-none focus:ring-2 focus:ring-notebook-accent/30"
                 >
-                  {COURSE_OPTIONS.map((course) => (
+                  {dynamicCourseOptions.map((course) => (
                     <option key={course.code} value={course.code}>
                       {course.label}
                     </option>
