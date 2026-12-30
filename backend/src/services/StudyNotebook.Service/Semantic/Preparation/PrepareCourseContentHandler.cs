@@ -48,7 +48,8 @@ public sealed class PrepareCourseContentHandler(
                         command.CourseCode,
                         concept,
                         maxExercises: 6,
-                        cancellationToken);
+                        cancellationToken: cancellationToken,
+                        authorizationHeader: command.AuthorizationHeader);
 
                     foreach (var item in generatedItems)
                     {

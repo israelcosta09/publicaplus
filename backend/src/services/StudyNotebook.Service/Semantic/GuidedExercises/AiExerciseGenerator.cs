@@ -18,7 +18,8 @@ public sealed class AiExerciseGenerator(
         string conceptTitle,
         int maxExercises = 6,
         CancellationToken cancellationToken = default,
-        string? sourceText = null)
+        string? sourceText = null,
+        string? authorizationHeader = null)
     {
         var baseUrl = configuration["Services:AiOrchestration:BaseUrl"];
         if (!string.IsNullOrWhiteSpace(baseUrl))
@@ -29,7 +30,9 @@ public sealed class AiExerciseGenerator(
                 var endpoint = $"{baseUrl.TrimEnd('/')}/api/v1/ai/exercises/generations";
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
 
-                var authHeader = httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
+                var authHeader = !string.IsNullOrWhiteSpace(authorizationHeader)
+                    ? authorizationHeader
+                    : httpContextAccessor?.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
                 if (!string.IsNullOrWhiteSpace(authHeader))
                 {
                     request.Headers.TryAddWithoutValidation("Authorization", authHeader);
@@ -74,23 +77,21 @@ public sealed class AiExerciseGenerator(
                         }
                     }
                 }
+                else
+                {
+                    logger.LogWarning(
+                        "AiOrchestration exercise generation returned HTTP {StatusCode} for {Course} / {Concept}.",
+                        (int)response.StatusCode,
+                        courseCode,
+                        conceptTitle);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning(ex, "AiOrchestration exercise generation failed; using local fallback.");
+                logger.LogWarning(ex, "AiOrchestration exercise generation failed for {Course} / {Concept}.", courseCode, conceptTitle);
             }
         }
 
-        var normalizedCourse = courseCode.Trim().ToUpperInvariant();
-        var normalizedConcept = conceptTitle.Trim();
-        return
-        [
-            new GeneratedGuidedExerciseItem(
-                $"[{normalizedCourse}] Defina formalmente {normalizedConcept} e resolva um exemplo aplicado.",
-                $"1. Enunciar a definição de {normalizedConcept}.\n2. Aplicar ao exemplo passo a passo."),
-            new GeneratedGuidedExerciseItem(
-                $"[{normalizedCourse}] Resolva um exercício típico de prova da UFABC sobre {normalizedConcept}.",
-                $"1. Modelar o problema.\n2. Executar os cálculos intermediários.\n3. Validar o resultado final.")
-        ];
+        return [];
     }
 }
