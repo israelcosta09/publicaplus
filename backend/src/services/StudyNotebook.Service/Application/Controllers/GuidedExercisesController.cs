@@ -59,6 +59,13 @@ public sealed class GuidedExercisesController(
             cancellationToken,
             sourceText: clippedText);
 
+        // Replace previously AI-generated exercises for this course + concept
+        var existing = await repository.ListAsync(courseCode, concept, cancellationToken);
+        foreach (var oldExercise in existing)
+        {
+            await repository.DeleteAsync(oldExercise.Id, cancellationToken);
+        }
+
         var studentId = studentContext.CurrentStudentId ?? StudentId.New();
         var created = new List<GuidedExercise>();
 
