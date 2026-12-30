@@ -1,10 +1,17 @@
-import { BookOpen, CalendarClock, CheckCircle2, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 import type { Reminder } from '@modules/review-reminders/entities/Reminder';
 
 export interface ReminderCardProps {
   reminder: Reminder;
   onComplete?: (reminder: Reminder) => void;
+  onEdit?: (reminder: Reminder) => void;
   onDelete?: (id: string) => void;
   isUpdating?: boolean;
   isDeleting?: boolean;
@@ -13,6 +20,7 @@ export interface ReminderCardProps {
 export function ReminderCard({
   reminder,
   onComplete,
+  onEdit,
   onDelete,
   isUpdating = false,
   isDeleting = false,
@@ -75,6 +83,19 @@ export function ReminderCard({
             onClick={() => onComplete(reminder)}
           >
             Concluir
+          </Button>
+        )}
+
+        {onEdit && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={Pencil}
+            aria-label="Editar lembrete"
+            disabled={isUpdating || isDeleting}
+            onClick={() => onEdit(reminder)}
+          >
+            Editar
           </Button>
         )}
 

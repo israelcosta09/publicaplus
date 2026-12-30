@@ -18,6 +18,14 @@ export function useReminders(
   });
 }
 
+export function useReminder(id: string, token?: string | null) {
+  return useQuery({
+    queryKey: [...REMINDERS_QUERY_KEY, id],
+    queryFn: () => reminderGateway.getReminderById(token, id),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateReminder(token?: string | null) {
   const queryClient = useQueryClient();
 

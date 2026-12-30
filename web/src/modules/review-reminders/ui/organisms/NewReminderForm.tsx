@@ -9,10 +9,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
-import type { ReminderType } from '@modules/review-reminders/entities/Reminder';
+import type {
+  Reminder,
+  ReminderType,
+} from '@modules/review-reminders/entities/Reminder';
 import type { CreateReminderPayload } from '@modules/review-reminders/gateways/reminderGateway';
 
 export interface NewReminderFormProps {
+  initialReminder?: Reminder;
+  submitLabel?: string;
   onSubmit: (payload: CreateReminderPayload) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
@@ -54,25 +59,39 @@ const TYPE_OPTIONS: TypeOption[] = [
   },
 ];
 
-function getDefaultDateTimeLocal(): string {
-  const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  date.setMinutes(0, 0, 0);
+function toDateTimeLocal(isoDate?: string): string {
+  const date = isoDate
+    ? new Date(isoDate)
+    : new Date(Date.now() + 24 * 60 * 60 * 1000);
+  if (!isoDate) {
+    date.setMinutes(0, 0, 0);
+  }
   const offsetMs = date.getTimezoneOffset() * 60 * 1000;
   return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
 }
 
 export function NewReminderForm({
+  initialReminder,
+  submitLabel,
   onSubmit,
   onCancel,
   isSubmitting = false,
 }: NewReminderFormProps) {
-  const [title, setTitle] = useState('');
-  const [courseName, setCourseName] = useState('');
-  const [scheduledForLocal, setScheduledForLocal] = useState(
-    getDefaultDateTimeLocal
+  const [title, setTitle] = useState(initialReminder?.title ?? '');
+  const [courseName, setCourseName] = useState(
+    initialReminder?.courseName ?? ''
   );
-  const [type, setType] = useState<ReminderType>('EXAM');
-  const [description, setDescription] = useState('');
+  const [scheduledForLocal, setScheduledForLocal] = useState(() =>
+    toDateTimeLocal(initialReminder?.scheduledFor)
+  );
+  const [type, setType] = useState<ReminderType>(
+    initialReminder?.type ?? 'EXAM'
+  );
+  const [description, setDescription] = useState(
+    initialReminder?.description ?? ''
+  );
+  const resolvedSubmitLabel =
+    submitLabel ?? (initialReminder ? 'Salvar Alterações' : 'Salvar Lembrete');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,7 +225,7 @@ export function NewReminderForm({
           icon={Save}
           disabled={isSubmitting || !title.trim()}
         >
-          {isSubmitting ? 'Salvando...' : 'Salvar Lembrete'}
+          {isSubmitting ? 'Salvando...' : resolvedSubmitLabel}
         </Button>
       </div>
     </form>

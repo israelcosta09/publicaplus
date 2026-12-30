@@ -137,6 +137,32 @@ export async function listReminders(
   }
 }
 
+export async function getReminderById(
+  token: string | null | undefined,
+  id: string
+): Promise<Reminder> {
+  try {
+    const response = await fetch(
+      `${BASE_URL}/reminders/${encodeURIComponent(id)}`,
+      {
+        method: 'GET',
+        headers: buildHeaders(token),
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const dto = (await response.json()) as ReminderDTO;
+    return new Reminder(dto);
+  } catch {
+    const found = fallbackStore.find((item) => item.id === id);
+    if (!found) {
+      throw new Error(`Reminder ${id} not found`);
+    }
+    return new Reminder(found);
+  }
+}
+
 export async function createReminder(
   token: string | null | undefined,
   payload: CreateReminderPayload
@@ -242,6 +268,7 @@ export async function deleteReminder(
 
 export const reminderGateway = {
   listReminders,
+  getReminderById,
   createReminder,
   updateReminder,
   deleteReminder,

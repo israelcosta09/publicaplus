@@ -123,6 +123,12 @@ export function RemindersBoardPage() {
                   },
                 })
               }
+              onEdit={(item) =>
+                void navigate({
+                  to: '/reminders/$id/edit',
+                  params: { id: item.id },
+                })
+              }
               onDelete={(id) => deleteMutation.mutate(id)}
             />
           ))}

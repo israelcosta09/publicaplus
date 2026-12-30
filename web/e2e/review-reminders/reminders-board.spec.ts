@@ -15,8 +15,11 @@ interface ReminderDTO {
   updatedAt: string | null;
 }
 
-const API_BASE_URL =
+const RAW_API_BASE_URL =
   process.env.VITE_API_BASE_URL ?? 'http://localhost:5101/api/v1';
+const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api/v1')
+  ? RAW_API_BASE_URL
+  : `${RAW_API_BASE_URL.replace(/\/$/, '')}/api/v1`;
 
 async function clearAllReminders(request: APIRequestContext): Promise<void> {
   const listRes = await request.get(`${API_BASE_URL}/reminders`);
@@ -225,5 +228,162 @@ test.describe('Reminders Board (Slice 1 — Real API + PostgreSQL)', () => {
 
     await expect(card).toHaveCount(0);
     await expect(page.getByText('Nenhum lembrete encontrado')).toBeVisible();
+  });
+
+  test('6. blocks invalid form submission on /reminders/new and returns 400 Bad Request from API', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/reminders/new');
+    await expect(page).toHaveURL(/\/reminders\/new$/);
+
+    const titleInput = page.getByLabel('Título');
+    const submitButton = page.getByRole('button', { name: 'Salvar Lembrete' });
+
+    // Empty title blocks submission
+    await expect(titleInput).toHaveValue('');
+    await expect(submitButton).toBeDisabled();
+
+    // Whitespace-only title also keeps submission blocked
+    await titleInput.fill('   ');
+    await expect(submitButton).toBeDisabled();
+
+    // Native HTML5 required validation reports invalid when empty
+    await titleInput.fill('');
+    const isValid = await titleInput.evaluate(
+      (el: HTMLInputElement) => el.validity.valid
+    );
+    expect(isValid).toBe(false);
+
+    // Direct real API call with empty title returns 400 Bad Request from EntityInputFormatter
+    const badRes = await request.post(`${API_BASE_URL}/reminders`, {
+      data: {
+        title: '',
+        description: 'Payload inválido sem título.',
+        courseName: 'FVV',
+        type: 'EXAM',
+        scheduledFor: new Date(
+          Date.now() + 2 * 24 * 60 * 60 * 1000
+        ).toISOString(),
+      },
+    });
+    expect(badRes.status()).toBe(400);
+  });
+
+  test('7. edits an existing reminder via /reminders/$id/edit and persists changes', async ({
+    page,
+    request,
+  }) => {
+    const sample = await seedExamReminder(request);
+
+    await page.goto('/reminders');
+
+    const card = page.locator('article').filter({ hasText: sample.title });
+    await expect(card).toBeVisible();
+
+    await card.getByRole('button', { name: 'Editar lembrete' }).click();
+    await expect(page).toHaveURL(new RegExp(`/reminders/${sample.id}/edit$`));
+
+    const titleInput = page.getByLabel('Título');
+    const descriptionInput = page.getByLabel('Descrição');
+
+    await expect(titleInput).toHaveValue(sample.title);
+    await expect(descriptionInput).toHaveValue(sample.description);
+
+    const updatedTitle = 'P1 — Funções de Várias Variáveis (Atualizada)';
+    const updatedDescription =
+      'Revisar derivadas parciais, regra da cadeia e multiplicadores de Lagrange.';
+
+    await titleInput.fill(updatedTitle);
+    await descriptionInput.fill(updatedDescription);
+
+    const updateResponsePromise = page.waitForResponse(
+      (res) =>
+        res.url() === `${API_BASE_URL}/reminders/${sample.id}` &&
+        res.request().method() === 'PUT'
+    );
+
+    await page.getByRole('button', { name: 'Salvar Alterações' }).click();
+
+    const updateResponse = await updateResponsePromise;
+    expect(updateResponse.status()).toBe(200);
+    const updated = (await updateResponse.json()) as ReminderDTO;
+    expect(updated.title).toBe(updatedTitle);
+    expect(updated.description).toBe(updatedDescription);
+
+    await expect(page).toHaveURL(/\/reminders$/);
+    const updatedCard = page.locator('article').filter({ hasText: updatedTitle });
+    await expect(updatedCard).toBeVisible();
+    await expect(updatedCard.getByText(updatedDescription)).toBeVisible();
+  });
+
+  test('8. enforces PostgreSQL RLS isolation between two distinct students', async ({
+    request,
+  }) => {
+    const studentA = '11111111-1111-1111-1111-111111111111';
+    const studentB = '33333333-3333-3333-3333-333333333333';
+
+    const createRes = await request.post(`${API_BASE_URL}/reminders`, {
+      headers: { 'X-Dev-Student-Id': studentA },
+      data: {
+        title: 'Lembrete Privado do Aluno A',
+        description: 'Apenas o Aluno A deve enxergar este lembrete via RLS.',
+        courseName: 'Álgebra Linear',
+        type: 'REVIEW',
+        scheduledFor: new Date(
+          Date.now() + 3 * 24 * 60 * 60 * 1000
+        ).toISOString(),
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const createdA = (await createRes.json()) as ReminderDTO;
+    expect(createdA.studentId).toBe(studentA);
+
+    // Student B listing must NOT include Student A's reminder
+    const listBRes = await request.get(`${API_BASE_URL}/reminders`, {
+      headers: { 'X-Dev-Student-Id': studentB },
+    });
+    expect(listBRes.status()).toBe(200);
+    const listB = (await listBRes.json()) as ReminderDTO[];
+    expect(listB.some((item) => item.id === createdA.id)).toBe(false);
+
+    // Student B fetching Student A's reminder by ID must return 404 Not Found
+    const getBRes = await request.get(
+      `${API_BASE_URL}/reminders/${createdA.id}`,
+      {
+        headers: { 'X-Dev-Student-Id': studentB },
+      }
+    );
+    expect(getBRes.status()).toBe(404);
+
+    // Student B deleting Student A's reminder must return 404 Not Found
+    const delBRes = await request.delete(
+      `${API_BASE_URL}/reminders/${createdA.id}`,
+      {
+        headers: { 'X-Dev-Student-Id': studentB },
+      }
+    );
+    expect(delBRes.status()).toBe(404);
+
+    // Student A's reminder must remain intact (200 OK)
+    const getARes = await request.get(
+      `${API_BASE_URL}/reminders/${createdA.id}`,
+      {
+        headers: { 'X-Dev-Student-Id': studentA },
+      }
+    );
+    expect(getARes.status()).toBe(200);
+    const fetchedA = (await getARes.json()) as ReminderDTO;
+    expect(fetchedA.id).toBe(createdA.id);
+    expect(fetchedA.title).toBe('Lembrete Privado do Aluno A');
+
+    // Clean up as Student A
+    const delARes = await request.delete(
+      `${API_BASE_URL}/reminders/${createdA.id}`,
+      {
+        headers: { 'X-Dev-Student-Id': studentA },
+      }
+    );
+    expect(delARes.status()).toBe(204);
   });
 });
