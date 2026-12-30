@@ -75,12 +75,11 @@ export function NotebookCanvas({
 
   useEffect(() => {
     const api = excalidrawApiRef.current;
-    if (!api || initialElements.length === 0) return;
-    const current = api.getSceneElements?.() ?? [];
-    if (current.length === 0) {
-      lastSerializedRef.current = JSON.stringify({ elements: initialElements });
-      api.updateScene({ elements: initialElements });
-    }
+    if (!api) return;
+    const serialized = JSON.stringify({ elements: initialElements });
+    if (serialized === lastSerializedRef.current) return;
+    lastSerializedRef.current = serialized;
+    api.updateScene({ elements: initialElements });
   }, [initialElements]);
 
   const applyPenTool = () => {
