@@ -13,6 +13,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.4.13" />
     <PackageReference Include="WolverineFx" Version="7.4.4" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.4.4" />
   </ItemGroup>
 
   <ItemGroup>
