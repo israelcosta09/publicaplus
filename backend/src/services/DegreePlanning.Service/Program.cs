@@ -20,6 +20,8 @@ var builder = WebApplication.CreateBuilder(args);
 var wolverineConnectionString = builder.Configuration.GetConnectionString("wolverine-messaging-db");
 builder.Host.UseWolverine(opts =>
 {
+    opts.ServiceLocationPolicy = JasperFx.CodeGeneration.Model.ServiceLocationPolicy.AlwaysAllowed;
+
     if (!string.IsNullOrWhiteSpace(wolverineConnectionString))
     {
         opts.AutoBuildMessageStorageOnStartup = JasperFx.AutoCreate.All;
