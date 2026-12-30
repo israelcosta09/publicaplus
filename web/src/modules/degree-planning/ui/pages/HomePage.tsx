@@ -47,7 +47,7 @@ function CourseQuarterCard({ course }: { course: PlannedCourse }) {
         </p>
 
         {isPreparing && (
-          <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/90 p-2.5">
+          <div className="group relative space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/90 p-2.5 cursor-help">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-900">
               <span className="truncate">
                 {prep.currentStep} ({prep.completedTasks}/{prep.totalTasks})
@@ -60,6 +60,37 @@ function CourseQuarterCard({ course }: { course: PlannedCourse }) {
                 style={{ width: `${prep.percentage}%` }}
               />
             </div>
+
+            {prep.steps && prep.steps.length > 0 && (
+              <div className="pointer-events-none absolute left-0 top-full z-30 mt-2 hidden w-72 rounded-xl border border-notebook-rule bg-white p-3 shadow-lg group-hover:block">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  Etapas de Preparação ({prep.completedTasks}/{prep.totalTasks})
+                </p>
+                <ul className="max-h-56 space-y-1.5 overflow-y-auto text-xs">
+                  {prep.steps.map((step, idx) => (
+                    <li
+                      key={`${step.label}-${idx}`}
+                      className={`flex items-start gap-2 ${
+                        step.status === 'DONE'
+                          ? 'text-emerald-700'
+                          : step.status === 'IN_PROGRESS'
+                            ? 'font-semibold text-sky-800'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      <span className="mt-0.5 shrink-0">
+                        {step.status === 'DONE'
+                          ? '✓'
+                          : step.status === 'IN_PROGRESS'
+                            ? '⟳'
+                            : '○'}
+                      </span>
+                      <span className="leading-snug">{step.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ public sealed class CoursePreparationTracker
         public int CompletedTasks { get; set; }
         public int TotalTasks { get; set; }
         public string CurrentStep { get; set; } = "Concluído";
+        public List<CoursePreparationStep> Steps { get; set; } = [];
     }
 
     private readonly ConcurrentDictionary<string, ProgressState> _states = new(StringComparer.OrdinalIgnoreCase);
@@ -60,7 +61,7 @@ public sealed class CoursePreparationTracker
         }
     }
 
-    public bool TryStart(Guid studentId, string courseCode, int totalTasks)
+    public bool TryStart(Guid studentId, string courseCode, int totalTasks, IReadOnlyList<string>? stepLabels = null)
     {
         var key = Key(studentId, courseCode);
         if (_states.TryGetValue(key, out var existing) &&
@@ -69,16 +70,36 @@ public sealed class CoursePreparationTracker
             return false;
         }
 
+        var steps = (stepLabels ?? [])
+            .Select((label, idx) => new CoursePreparationStep(label, idx == 0 ? "IN_PROGRESS" : "PENDING"))
+            .ToList();
+
         _states[key] = new ProgressState
         {
             Status = "PREPARING",
             CompletedTasks = 0,
-            TotalTasks = Math.Max(1, totalTasks),
-            CurrentStep = "Iniciando preparação com IA..."
+            TotalTasks = Math.Max(1, steps.Count > 0 ? steps.Count : totalTasks),
+            CurrentStep = steps.Count > 0 ? steps[0].Label : "Iniciando preparação com IA...",
+            Steps = steps
         };
 
         Broadcast(studentId, courseCode);
         return true;
+    }
+
+    public void SetSteps(Guid studentId, string courseCode, IReadOnlyList<string> stepLabels)
+    {
+        var key = Key(studentId, courseCode);
+        if (_states.TryGetValue(key, out var state) && stepLabels.Count > 0)
+        {
+            state.TotalTasks = stepLabels.Count;
+            state.CompletedTasks = 0;
+            state.Steps = stepLabels
+                .Select((label, idx) => new CoursePreparationStep(label, idx == 0 ? "IN_PROGRESS" : "PENDING"))
+                .ToList();
+            state.CurrentStep = stepLabels[0];
+            Broadcast(studentId, courseCode);
+        }
     }
 
     public void Advance(Guid studentId, string courseCode, string currentStep)
@@ -86,8 +107,21 @@ public sealed class CoursePreparationTracker
         var key = Key(studentId, courseCode);
         if (_states.TryGetValue(key, out var state))
         {
+            var finishedIdx = state.CompletedTasks;
             state.CompletedTasks = Math.Min(state.TotalTasks, state.CompletedTasks + 1);
-            state.CurrentStep = currentStep;
+            if (finishedIdx >= 0 && finishedIdx < state.Steps.Count)
+            {
+                state.Steps[finishedIdx] = state.Steps[finishedIdx] with { Status = "DONE" };
+            }
+            if (state.CompletedTasks < state.Steps.Count)
+            {
+                state.Steps[state.CompletedTasks] = state.Steps[state.CompletedTasks] with { Status = "IN_PROGRESS" };
+                state.CurrentStep = state.Steps[state.CompletedTasks].Label;
+            }
+            else
+            {
+                state.CurrentStep = currentStep;
+            }
             Broadcast(studentId, courseCode);
         }
     }
@@ -100,6 +134,7 @@ public sealed class CoursePreparationTracker
             state.CompletedTasks = state.TotalTasks;
             state.Status = "READY";
             state.CurrentStep = "Conteúdo pronto!";
+            state.Steps = state.Steps.Select(s => s with { Status = "DONE" }).ToList();
             Broadcast(studentId, courseCode);
         }
     }
@@ -127,7 +162,8 @@ public sealed class CoursePreparationTracker
                 0,
                 0,
                 100,
-                "Pronto");
+                "Pronto",
+                []);
         }
 
         var percentage = state.TotalTasks > 0
@@ -140,6 +176,7 @@ public sealed class CoursePreparationTracker
             state.CompletedTasks,
             state.TotalTasks,
             Math.Clamp(percentage, 0, 100),
-            state.CurrentStep);
+            state.CurrentStep,
+            state.Steps.ToList());
     }
 }

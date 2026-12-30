@@ -13,10 +13,15 @@ public sealed record CoursePreparationRequest(
 public sealed record DegreePlanPreparationRequest(
     IReadOnlyList<CoursePreparationRequest> Courses);
 
+public sealed record CoursePreparationStep(
+    string Label,
+    string Status);
+
 public sealed record CoursePreparationStatus(
     string CourseCode,
     string Status,
     int CompletedTasks,
     int TotalTasks,
     int Percentage,
-    string CurrentStep);
+    string CurrentStep,
+    IReadOnlyList<CoursePreparationStep> Steps);

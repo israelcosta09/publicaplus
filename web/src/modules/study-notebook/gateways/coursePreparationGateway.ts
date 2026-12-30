@@ -1,5 +1,10 @@
 import { httpClient } from '@shared/api/httpClient';
 
+export interface CoursePreparationStep {
+  label: string;
+  status: 'DONE' | 'IN_PROGRESS' | 'PENDING';
+}
+
 export interface CoursePreparationStatus {
   courseCode: string;
   status: 'PREPARING' | 'READY' | 'FAILED';
@@ -7,6 +12,7 @@ export interface CoursePreparationStatus {
   totalTasks: number;
   percentage: number;
   currentStep: string;
+  steps?: CoursePreparationStep[];
 }
 
 export const coursePreparationGateway = {

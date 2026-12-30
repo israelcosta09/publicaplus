@@ -18,6 +18,17 @@ public sealed class PrepareCourseContentHandler(
     {
         studentContext.CurrentStudentId = StudentId.From(command.StudentId);
 
+        var orderedSteps = command.Concepts
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .SelectMany(c => new[]
+            {
+                $"Gerar lista guiada: {c}",
+                $"Indexar videoaula: {c}"
+            })
+            .ToList();
+
+        tracker.SetSteps(command.StudentId, command.CourseCode, orderedSteps);
+
         try
         {
             var videoBaseUrl = configuration["Services:VideoIndexing:BaseUrl"];
