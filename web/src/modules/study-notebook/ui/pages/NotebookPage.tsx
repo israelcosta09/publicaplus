@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
+  AlertCircle,
   ArrowRight,
   BookOpen,
   Bookmark,
@@ -11,6 +12,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Loader2,
   Network,
   Play,
   Plus,
@@ -38,35 +40,6 @@ import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCan
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 import { GuidedExerciseWorkspace } from '@modules/study-notebook/ui/organisms/GuidedExerciseWorkspace';
 
-const COURSE_TABS = [
-  { code: 'FVV', name: 'Funções de Várias Variáveis' },
-  { code: 'GA', name: 'Geometria Analítica' },
-  { code: 'FEMEC', name: 'Fenômenos Mecânicos' },
-  { code: 'AL', name: 'Álgebra Linear' },
-] as const;
-
-type CourseCode = (typeof COURSE_TABS)[number]['code'];
-
-const DEFAULT_CONCEPTS: Record<CourseCode, string[]> = {
-  FVV: [
-    'Derivadas Parciais e Gradiente',
-    'Plano Tangente e Diferenciabilidade',
-    'Regra da Cadeia em ℝⁿ',
-  ],
-  GA: [
-    'Produto Escalar e Projeção Ortogonal',
-    'Equação Vetorial da Reta e do Plano',
-  ],
-  FEMEC: [
-    'Leis de Newton e Diagrama de Corpo Livre',
-    'Trabalho e Energia Mecânica',
-  ],
-  AL: [
-    'Espaços Vetoriais e Base',
-    'Autovalores e Autovetores',
-  ],
-};
-
 const STUDY_CYCLE_TABS = [
   { id: 'notes', label: '1. Anotações & Vídeo', icon: BookOpen },
   { id: 'list', label: '2. Lista Guiada & OCR', icon: FileText },
@@ -75,9 +48,6 @@ const STUDY_CYCLE_TABS = [
 ] as const;
 
 type StudyCycleTab = (typeof STUDY_CYCLE_TABS)[number]['id'];
-
-const DEFAULT_VIDEO_URL = 'https://www.youtube.com/watch?v=publicaplus-fvv-01';
-const DEFAULT_TIMESTAMP_SECONDS = 14 * 60 + 22; // 14:22
 
 const DEFAULT_VIDEO_BOOKMARKS = [
   { label: 'Definição', seconds: 3 * 60 + 15 },
@@ -141,12 +111,6 @@ export function NotebookPage() {
       }
     }
 
-    if (merged.size === 0) {
-      return COURSE_TABS.map((c) => ({
-        code: c.code as string,
-        name: c.name as string,
-      }));
-    }
     return Array.from(merged.values());
   }, [degreePlan, curatedCourses]);
 
@@ -157,28 +121,21 @@ export function NotebookPage() {
   }, []);
 
   const [selectedCourse, setSelectedCourse] = useState<string>(
-    urlCourseCode || 'FVV'
+    urlCourseCode || ''
   );
   const [activeCycleTab, setActiveCycleTab] = useState<StudyCycleTab>('notes');
   const [selectedConcept, setSelectedConcept] = useState<string>('');
   const [customConcepts, setCustomConcepts] = useState<
     Record<string, string[]>
-  >({
-    FVV: [],
-    GA: [],
-    FEMEC: [],
-    AL: [],
-  });
+  >({});
   const [isAddingConcept, setIsAddingConcept] = useState(false);
   const [newConceptName, setNewConceptName] = useState('');
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [sceneJson, setSceneJson] = useState<string>('{}');
   const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
-  const [videoUrl, setVideoUrl] = useState<string>(DEFAULT_VIDEO_URL);
-  const [videoTitle, setVideoTitle] = useState<string>(DEFAULT_CONCEPTS.FVV[0]);
-  const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(
-    DEFAULT_TIMESTAMP_SECONDS
-  );
+  const [videoUrl, setVideoUrl] = useState<string>('');
+  const [videoTitle, setVideoTitle] = useState<string>('');
+  const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(0);
   const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
@@ -207,16 +164,11 @@ export function NotebookPage() {
           .filter(Boolean)
       : [];
 
-    const defaults =
-      curatedConceptTitles.length > 0
-        ? curatedConceptTitles
-        : (DEFAULT_CONCEPTS[selectedCourse as CourseCode] ?? [
-            `Fundamentos de ${selectedCourse}`,
-            `Aplicações de ${selectedCourse}`,
-          ]);
     const fromApi = savedPages.map((page) => page.conceptTitle);
     const custom = customConcepts[selectedCourse] ?? [];
-    const merged = Array.from(new Set([...defaults, ...fromApi, ...custom]));
+    const merged = Array.from(
+      new Set([...curatedConceptTitles, ...fromApi, ...custom])
+    );
     return merged;
   }, [selectedCourse, savedPages, customConcepts, curatedCourses]);
 
@@ -248,15 +200,11 @@ export function NotebookPage() {
 
   useEffect(() => {
     if (
-      dynamicCourseTabs.length > 0 &&
-      !dynamicCourseTabs.some((t) => t.code === selectedCourse)
+      !selectedCourse &&
+      dynamicCourseTabs.length > 0
     ) {
-      const nextCode = dynamicCourseTabs[0].code;
-      setSelectedCourse(nextCode);
-      const nextDefaults = DEFAULT_CONCEPTS[nextCode as CourseCode] ?? [
-        `Fundamentos de ${nextCode}`,
-      ];
-      setSelectedConcept(nextDefaults[0]);
+      setSelectedCourse(dynamicCourseTabs[0].code);
+      setSelectedConcept('');
     }
   }, [dynamicCourseTabs, selectedCourse]);
 
@@ -280,16 +228,14 @@ export function NotebookPage() {
       setActivePageId(matched.id);
       setSceneJson(matched.sceneJson);
       setLatexBlocks(matched.latexBlocks);
-      setVideoUrl(matched.videoUrl ?? DEFAULT_VIDEO_URL);
-      setVideoTimestampSeconds(
-        matched.videoTimestampSeconds || DEFAULT_TIMESTAMP_SECONDS
-      );
+      setVideoUrl(matched.videoUrl ?? '');
+      setVideoTimestampSeconds(matched.videoTimestampSeconds || 0);
     } else {
       setActivePageId(null);
       setSceneJson('{}');
       setLatexBlocks([]);
-      setVideoUrl(DEFAULT_VIDEO_URL);
-      setVideoTimestampSeconds(DEFAULT_TIMESTAMP_SECONDS);
+      setVideoUrl('');
+      setVideoTimestampSeconds(0);
     }
   }, [selectedConcept, savedPages]);
 
@@ -380,6 +326,88 @@ export function NotebookPage() {
   };
 
   const isSaving = createPageMutation.isPending || updatePageMutation.isPending;
+  const courseDisplayName =
+    dynamicCourseTabs.find((c) => c.code === selectedCourse)?.name ??
+    selectedCourse;
+
+  if (!selectedCourse || preparationStatus?.status !== 'READY') {
+    const isPreparing = preparationStatus?.status === 'PREPARING';
+    const isFailed = preparationStatus?.status === 'FAILED';
+
+    return (
+      <section className="mx-auto flex max-w-xl flex-col items-center justify-center py-12 text-center">
+        <div className="w-full space-y-5 rounded-2xl border border-notebook-rule bg-white/90 p-8 shadow-xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-notebook-accent">
+            {isFailed ? (
+              <AlertCircle className="h-7 w-7 text-red-600" aria-hidden="true" />
+            ) : (
+              <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-notebook-ink">
+              {isFailed
+                ? `Falha ao preparar ${courseDisplayName}`
+                : isPreparing
+                  ? `Preparando ${courseDisplayName} (${preparationStatus.percentage}%)`
+                  : `Aguardando preparação de ${courseDisplayName || 'disciplina'}`}
+            </h1>
+            <p className="text-sm text-notebook-graphite">
+              {isFailed
+                ? 'Não foi possível concluir a geração do conteúdo desta disciplina. Volte para a tela inicial ou reimporte seu histórico.'
+                : isPreparing
+                  ? preparationStatus.currentStep
+                  : 'O caderno só será liberado quando todos os conceitos, videoaulas e listas de exercícios estiverem prontos.'}
+            </p>
+          </div>
+
+          {isPreparing && (
+            <div className="space-y-2 text-left">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100">
+                <div
+                  className="h-full rounded-full bg-notebook-accent transition-all duration-500"
+                  style={{ width: `${preparationStatus.percentage}%` }}
+                />
+              </div>
+              {preparationStatus.steps && preparationStatus.steps.length > 0 && (
+                <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-notebook-rule bg-notebook-paper/60 p-3 text-xs">
+                  {preparationStatus.steps.map((step, idx) => (
+                    <li
+                      key={`${step.label}-${idx}`}
+                      className={`flex items-start gap-2 ${
+                        step.status === 'DONE'
+                          ? 'text-emerald-700'
+                          : step.status === 'IN_PROGRESS'
+                            ? 'font-semibold text-sky-800'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      <span>
+                        {step.status === 'DONE'
+                          ? '✓'
+                          : step.status === 'IN_PROGRESS'
+                            ? '⟳'
+                            : '○'}
+                      </span>
+                      <span>{step.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-notebook-accent px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            ← Voltar aos Cadernos
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-4">
@@ -574,27 +602,6 @@ export function NotebookPage() {
               );
             })}
           </div>
-
-          {preparationStatus?.status === 'PREPARING' && (
-            <div
-              role="status"
-              className="rounded-xl border border-sky-200 bg-sky-50/90 p-3.5 shadow-xs space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-900">
-                <span>
-                  Preparando conteúdos de {selectedCourse} com IA ({preparationStatus.completedTasks}/
-                  {preparationStatus.totalTasks}) — {preparationStatus.currentStep}
-                </span>
-                <span>{preparationStatus.percentage}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-sky-200">
-                <div
-                  className="h-full rounded-full bg-notebook-accent transition-all duration-500"
-                  style={{ width: `${preparationStatus.percentage}%` }}
-                />
-              </div>
-            </div>
-          )}
 
           {activeCycleTab === 'notes' ? (
             <div

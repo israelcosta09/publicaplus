@@ -17,7 +17,10 @@ import { PlannedCourse } from '../../entities/PlannedCourse';
 
 function CourseQuarterCard({ course }: { course: PlannedCourse }) {
   const { data: prep } = useCoursePreparationStatus(course.courseCode);
+  const isReady = prep?.status === 'READY';
   const isPreparing = prep?.status === 'PREPARING';
+  const isFailed = prep?.status === 'FAILED';
+  const isWaiting = !isReady && !isPreparing && !isFailed;
 
   return (
     <article className="flex flex-col justify-between gap-4 rounded-2xl border border-notebook-rule bg-white/85 p-5 shadow-xs transition-colors hover:border-notebook-accent">
@@ -30,6 +33,16 @@ function CourseQuarterCard({ course }: { course: PlannedCourse }) {
             <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
               Preparando {prep.percentage}%
+            </span>
+          ) : isFailed ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+              <AlertCircle className="h-3 w-3" aria-hidden="true" />
+              Falha na preparação
+            </span>
+          ) : isWaiting ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              Aguardando IA
             </span>
           ) : (
             course.renderStatusBadge()
@@ -96,12 +109,7 @@ function CourseQuarterCard({ course }: { course: PlannedCourse }) {
       </div>
 
       <div className="border-t border-notebook-rule/70 pt-3">
-        {isPreparing ? (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 cursor-not-allowed">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Aguarde a preparação ({prep.percentage}%)...
-          </span>
-        ) : (
+        {isReady ? (
           <Link
             to="/notebook"
             search={{ course: course.courseCode } as never}
@@ -110,6 +118,21 @@ function CourseQuarterCard({ course }: { course: PlannedCourse }) {
             Abrir caderno
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+        ) : isPreparing ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 cursor-not-allowed">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Aguarde a preparação ({prep.percentage}%)...
+          </span>
+        ) : isFailed ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-500 cursor-not-allowed">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            Preparação indisponível
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 cursor-not-allowed">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Aguardando preparação...
+          </span>
         )}
       </div>
     </article>
