@@ -45,6 +45,12 @@ public sealed class NotebookPageConfiguration : IEntityTypeConfiguration<Noteboo
             .HasMaxLength(200)
             .IsRequired();
 
+        builder.Property(p => p.OrderIndex)
+            .HasColumnName("order_index")
+            .HasColumnType("integer")
+            .HasDefaultValue(0)
+            .IsRequired();
+
         builder.Property(p => p.SceneJson)
             .HasColumnName("scene_json")
             .HasColumnType("jsonb")

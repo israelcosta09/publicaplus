@@ -1,0 +1,2 @@
+ALTER TABLE notebook_pages
+    ADD COLUMN IF NOT EXISTS order_index INT NOT NULL DEFAULT 0;

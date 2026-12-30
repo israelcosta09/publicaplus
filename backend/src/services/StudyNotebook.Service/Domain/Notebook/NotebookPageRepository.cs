@@ -26,7 +26,8 @@ public sealed class NotebookPageRepository(StudyNotebookDbContext dbContext)
         }
 
         return await query
-            .OrderBy(p => p.ConceptTitle)
+            .OrderBy(p => p.OrderIndex)
+            .ThenBy(p => p.ConceptTitle)
             .ToListAsync(cancellationToken);
     }
 

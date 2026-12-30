@@ -29,6 +29,8 @@ public sealed class NotebookPage
 
     public int VideoTimestampSeconds { get; set; }
 
+    public int OrderIndex { get; set; }
+
     public DateTimeOffset UpdatedAt { get; set; }
 
     private NotebookPage()
@@ -45,7 +47,8 @@ public sealed class NotebookPage
         string? latexBlocksJson,
         string? videoUrl,
         int videoTimestampSeconds,
-        DateTimeOffset updatedAt)
+        DateTimeOffset updatedAt,
+        int orderIndex = 0)
     {
         if (string.IsNullOrWhiteSpace(courseCode))
         {
@@ -70,6 +73,7 @@ public sealed class NotebookPage
         LatexBlocksJson = string.IsNullOrWhiteSpace(latexBlocksJson) ? "[]" : latexBlocksJson.Trim();
         VideoUrl = string.IsNullOrWhiteSpace(videoUrl) ? null : videoUrl.Trim();
         VideoTimestampSeconds = videoTimestampSeconds;
+        OrderIndex = Math.Max(0, orderIndex);
         UpdatedAt = updatedAt == default ? DateTimeOffset.UtcNow : updatedAt;
     }
 

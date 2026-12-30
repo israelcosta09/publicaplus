@@ -42,14 +42,15 @@ public sealed class PrepareCourseContentHandler(
                 .Select(p => p.ConceptTitle)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var concept in command.Concepts)
+            for (var conceptIdx = 0; conceptIdx < command.Concepts.Count; conceptIdx++)
             {
+                var concept = command.Concepts[conceptIdx];
                 if (string.IsNullOrWhiteSpace(concept))
                 {
                     continue;
                 }
 
-                // 0. Ensure a NotebookPage exists for this concept so the Concept Index loads immediately
+                // 0. Ensure a NotebookPage exists for this concept preserving the AI-defined pedagogical order
                 if (!existingPageConcepts.Contains(concept))
                 {
                     var page = new NotebookPage(
@@ -61,7 +62,8 @@ public sealed class PrepareCourseContentHandler(
                         "[]",
                         null,
                         0,
-                        DateTimeOffset.UtcNow);
+                        DateTimeOffset.UtcNow,
+                        orderIndex: conceptIdx);
                     await notebookPageRepository.AddAsync(page, cancellationToken);
                     existingPageConcepts.Add(concept);
                 }

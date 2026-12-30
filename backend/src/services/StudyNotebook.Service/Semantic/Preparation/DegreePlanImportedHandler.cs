@@ -84,19 +84,27 @@ public sealed class DegreePlanImportedHandler(
                     using var doc = JsonDocument.Parse(body);
                     if (doc.RootElement.TryGetProperty("concepts", out var arr) && arr.ValueKind == JsonValueKind.Array)
                     {
-                        var titles = new List<string>();
+                        var ordered = new List<(int OrderIndex, string Title)>();
+                        var fallbackIndex = 0;
                         foreach (var el in arr.EnumerateArray())
                         {
                             var t = el.TryGetProperty("title", out var tp) ? tp.GetString() : null;
                             if (!string.IsNullOrWhiteSpace(t))
                             {
-                                titles.Add(t.Trim());
+                                var orderIdx = el.TryGetProperty("orderIndex", out var op) && op.TryGetInt32(out var parsedIdx)
+                                    ? parsedIdx
+                                    : fallbackIndex;
+                                ordered.Add((orderIdx, t.Trim()));
+                                fallbackIndex++;
                             }
                         }
 
-                        if (titles.Count > 0)
+                        if (ordered.Count > 0)
                         {
-                            return titles;
+                            return ordered
+                                .OrderBy(x => x.OrderIndex)
+                                .Select(x => x.Title)
+                                .ToList();
                         }
                     }
                 }
