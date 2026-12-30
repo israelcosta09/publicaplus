@@ -23,6 +23,11 @@ import {
   useNotebookPages,
   useUpdateNotebookPage,
 } from '@modules/study-notebook/ui/queries/useNotebookPages';
+import {
+  useCreateIndexedVideo,
+  useDeleteIndexedVideo,
+  useIndexedVideos,
+} from '@modules/study-notebook/ui/queries/useVideoIndex';
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 import { GuidedExerciseWorkspace } from '@modules/study-notebook/ui/organisms/GuidedExerciseWorkspace';
@@ -104,16 +109,22 @@ export function NotebookPage() {
   const [sceneJson, setSceneJson] = useState<string>('{}');
   const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState<string>(DEFAULT_VIDEO_URL);
+  const [videoTitle, setVideoTitle] = useState<string>(DEFAULT_CONCEPTS.FVV[0]);
   const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(
     DEFAULT_TIMESTAMP_SECONDS
   );
   const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
 
   const { data: savedPages = [], isLoading } = useNotebookPages(selectedCourse);
   const createPageMutation = useCreateNotebookPage();
   const updatePageMutation = useUpdateNotebookPage();
+  const { data: indexedVideos = [], isLoading: isLoadingIndexedVideos } =
+    useIndexedVideos(selectedCourse, selectedConcept);
+  const createIndexedVideoMutation = useCreateIndexedVideo();
+  const deleteIndexedVideoMutation = useDeleteIndexedVideo();
 
   const conceptItems = useMemo(() => {
     const defaults = DEFAULT_CONCEPTS[selectedCourse];
@@ -143,6 +154,8 @@ export function NotebookPage() {
   ]);
 
   useEffect(() => {
+    setVideoTitle(selectedConcept);
+    setBookmarkFeedback(null);
     const matched = savedPages.find(
       (page) => page.conceptTitle === selectedConcept
     );
@@ -204,6 +217,42 @@ export function NotebookPage() {
       setSaveFeedback('Folha salva no caderno com sucesso.');
     } catch {
       setSaveFeedback('Não foi possível salvar a folha. Tente novamente.');
+    }
+  };
+
+  const handleSaveVideoBookmark = async () => {
+    setBookmarkFeedback(null);
+    const trimmedUrl = videoUrl.trim();
+    const trimmedTitle = videoTitle.trim() || selectedConcept;
+    if (trimmedUrl.length < 5) {
+      setBookmarkFeedback('Informe uma URL válida para salvar o marcador.');
+      return;
+    }
+
+    try {
+      await createIndexedVideoMutation.mutateAsync({
+        courseCode: selectedCourse,
+        conceptTitle: selectedConcept,
+        videoUrl: trimmedUrl,
+        videoTitle: trimmedTitle,
+        timestampSeconds: videoTimestampSeconds,
+      });
+      setBookmarkFeedback(
+        `Marcador salvo em ${currentPageEntity.formattedTimestamp()}.`
+      );
+    } catch {
+      setBookmarkFeedback(
+        'Não foi possível salvar o marcador. Tente novamente.'
+      );
+    }
+  };
+
+  const handleDeleteVideoBookmark = async (id: string) => {
+    setBookmarkFeedback(null);
+    try {
+      await deleteIndexedVideoMutation.mutateAsync(id);
+    } catch {
+      setBookmarkFeedback('Não foi possível remover o marcador.');
     }
   };
 
@@ -469,6 +518,23 @@ export function NotebookPage() {
 
                   <div className="space-y-1.5">
                     <label
+                      htmlFor="notebook-video-title"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      Título da videoaula
+                    </label>
+                    <input
+                      id="notebook-video-title"
+                      type="text"
+                      value={videoTitle}
+                      onChange={(event) => setVideoTitle(event.target.value)}
+                      placeholder={selectedConcept}
+                      className="w-full rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
                       htmlFor="notebook-video-url"
                       className="block text-xs font-medium text-slate-600"
                     >
@@ -507,7 +573,94 @@ export function NotebookPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Plus}
+                    disabled={createIndexedVideoMutation.isPending}
+                    onClick={handleSaveVideoBookmark}
+                    className="w-full justify-center"
+                  >
+                    {createIndexedVideoMutation.isPending
+                      ? 'Salvando marcador...'
+                      : '+ Salvar marcador no minuto'}
+                  </Button>
+
+                  {bookmarkFeedback && (
+                    <p
+                      role="status"
+                      className="rounded-md bg-notebook-paper px-2 py-1 text-[11px] font-medium text-notebook-ink"
+                    >
+                      {bookmarkFeedback}
+                    </p>
+                  )}
+
+                  <div className="space-y-1.5 border-t border-notebook-rule pt-2">
+                    <span className="flex items-center gap-1 text-xs font-medium text-slate-600">
+                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                      Marcadores salvos ({indexedVideos.length})
+                    </span>
+                    {isLoadingIndexedVideos ? (
+                      <p className="text-[11px] text-slate-500">
+                        Carregando marcadores...
+                      </p>
+                    ) : indexedVideos.length === 0 ? (
+                      <p className="text-[11px] text-slate-500">
+                        Nenhum marcador salvo para este conceito.
+                      </p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {indexedVideos.map((marker) => {
+                          const isActive =
+                            videoUrl === marker.videoUrl &&
+                            videoTimestampSeconds === marker.timestampSeconds;
+                          return (
+                            <li
+                              key={marker.id}
+                              className={`flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-colors ${
+                                isActive
+                                  ? 'border-notebook-accent bg-notebook-accent/10'
+                                  : 'border-notebook-rule bg-notebook-paper/50 hover:bg-slate-50'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setVideoUrl(marker.videoUrl);
+                                  setVideoTitle(marker.videoTitle);
+                                  setVideoTimestampSeconds(
+                                    marker.timestampSeconds
+                                  );
+                                }}
+                                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                              >
+                                {marker.renderTimestampBadge()}
+                                <span className="truncate text-[11px] font-medium text-notebook-ink">
+                                  {marker.videoTitle}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeleteVideoBookmark(marker.id)
+                                }
+                                disabled={deleteIndexedVideoMutation.isPending}
+                                aria-label={`Remover marcador ${marker.videoTitle}`}
+                                className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-red-600"
+                              >
+                                <Trash2
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 border-t border-notebook-rule pt-2">
                     <span className="flex items-center gap-1 text-xs font-medium text-slate-600">
                       <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                       Marcadores rápidos
