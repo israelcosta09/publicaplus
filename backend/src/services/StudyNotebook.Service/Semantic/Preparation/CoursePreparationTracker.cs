@@ -51,6 +51,15 @@ public sealed class CoursePreparationTracker
         }
     }
 
+    public void ResetAll(Guid studentId)
+    {
+        var prefix = $"{studentId:N}:";
+        foreach (var key in _states.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            _states.TryRemove(key, out _);
+        }
+    }
+
     public bool TryStart(Guid studentId, string courseCode, int totalTasks)
     {
         var key = Key(studentId, courseCode);

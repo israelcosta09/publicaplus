@@ -1,6 +1,10 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Events;
+using PublicaPlus.SharedKernel.Domain.Identity;
+using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
 using Wolverine;
 
 namespace PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
@@ -8,12 +12,21 @@ namespace PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 public sealed class DegreePlanImportedHandler(
     IMessageBus messageBus,
     CoursePreparationTracker tracker,
+    StudyNotebookDbContext dbContext,
+    StudentContext studentContext,
     IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
     ILogger<DegreePlanImportedHandler> logger)
 {
     public async Task Handle(DegreePlanCreated evt, CancellationToken cancellationToken)
     {
+        studentContext.CurrentStudentId = StudentId.From(evt.StudentId);
+
+        // Reset all previous student study progress when SIGAA transcript is re-imported
+        tracker.ResetAll(evt.StudentId);
+        await dbContext.NotebookPages.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.GuidedExercises.ExecuteDeleteAsync(cancellationToken);
+
         var aiBaseUrl = configuration["Services:AiOrchestration:BaseUrl"];
 
         foreach (var course in evt.PlannedCourses)
