@@ -16,7 +16,7 @@ export function useCoursePreparationStatus(courseCode: string) {
   });
 
   useEffect(() => {
-    if (!courseCode || query.data?.status !== 'PREPARING') {
+    if (!courseCode) {
       return;
     }
 

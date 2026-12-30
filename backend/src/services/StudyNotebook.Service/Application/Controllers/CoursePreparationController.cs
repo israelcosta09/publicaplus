@@ -126,11 +126,6 @@ public sealed class CoursePreparationController(
         await Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(initial, jsonOptions)}\n\n", cancellationToken);
         await Response.Body.FlushAsync(cancellationToken);
 
-        if (initial.Status is "READY" or "FAILED")
-        {
-            return;
-        }
-
         var (subId, reader) = tracker.Subscribe(studentId, courseCode);
         try
         {

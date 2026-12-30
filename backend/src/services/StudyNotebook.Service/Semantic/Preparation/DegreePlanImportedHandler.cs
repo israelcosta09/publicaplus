@@ -27,6 +27,12 @@ public sealed class DegreePlanImportedHandler(
         await dbContext.NotebookPages.ExecuteDeleteAsync(cancellationToken);
         await dbContext.GuidedExercises.ExecuteDeleteAsync(cancellationToken);
 
+        // Immediately mark all courses as PREPARING before AI concept extraction starts
+        foreach (var course in evt.PlannedCourses)
+        {
+            tracker.TryStart(evt.StudentId, course.CourseCode, 10);
+        }
+
         var aiBaseUrl = configuration["Services:AiOrchestration:BaseUrl"];
 
         foreach (var course in evt.PlannedCourses)
@@ -38,14 +44,11 @@ public sealed class DegreePlanImportedHandler(
                 evt.AuthorizationHeader,
                 cancellationToken);
 
-            if (tracker.TryStart(evt.StudentId, course.CourseCode, concepts.Count * 2))
-            {
-                await messageBus.PublishAsync(new CoursePreparationRequested(
-                    evt.StudentId,
-                    course.CourseCode,
-                    concepts,
-                    evt.AuthorizationHeader));
-            }
+            await messageBus.PublishAsync(new CoursePreparationRequested(
+                evt.StudentId,
+                course.CourseCode,
+                concepts,
+                evt.AuthorizationHeader));
         }
     }
 
