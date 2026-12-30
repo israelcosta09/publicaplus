@@ -446,6 +446,20 @@ export function GuidedExerciseWorkspace({
                 </Button>
               </div>
 
+              {/* Resolução manuscrita salva (para revisão do aluno) */}
+              {selectedExercise.ocrImageBase64 && (
+                <div className="space-y-2 rounded-xl border border-notebook-rule bg-notebook-paper/50 p-3.5">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Sua resolução salva no quadro
+                  </span>
+                  <img
+                    src={selectedExercise.ocrImageBase64}
+                    alt="Resolução manuscrita salva do exercício"
+                    className="max-h-72 w-auto rounded-lg border border-notebook-rule bg-white object-contain"
+                  />
+                </div>
+              )}
+
               {/* Feedback Diagnóstico Estruturado */}
               {selectedExercise.diagnosticFeedback && (
                 <div className="space-y-3 rounded-xl border border-notebook-rule bg-notebook-paper/70 p-4">
