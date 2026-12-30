@@ -30,6 +30,7 @@ Regras obrigatórias para todo código backend e documentação técnica do Publ
 ## 4. Estratégia de Testes
 - **`Domain` (lógica pura — entidades, VOs, factories, serviços de domínio):** **testes unitários**.
 - **Repositórios (em `Domain`) e demais camadas (`Application`, `Semantic`, `Syntactic`, tudo que acessa banco/fila/storage/API):** **testes de integração** usando sempre **Testcontainers** para simular o recurso real (PostgreSQL, S3/MinIO, etc.).
+- **Regressão obrigatória após refatoração:** após qualquer refatoração no backend, reexecutar obrigatoriamente `dotnet build` e os testes (`dotnet test`) para garantir que nada quebrou.
 
 ## 5. Observabilidade e Orquestração (.NET Aspire + Grafana Stack)
 - **.NET Aspire** (`AppHost` + `ServiceDefaults`) e **OpenTelemetry** (logs, traces e métricas) desde o início.
