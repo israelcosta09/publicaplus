@@ -206,10 +206,14 @@ public sealed class AiOrchestrator(
     {
         var systemInstruction = """
             Você é um curador de videoaulas públicas do YouTube para estudantes da UFABC (BC&T e Engenharias).
-            Recomende 1 videoaula pública real e relevante do YouTube (ex.: professores da UFABC, USP, Unicamp, Grings, Me Salva, 3Blue1Brown, Khan Academy) já posicionada no minuto exato do conceito.
+            Recomende 1 videoaula pública REAL e diretamente relacionada ao conceito exato pedido, seguindo rigorosamente esta ordem de prioridade:
+            1º Aulas gravadas de universidades públicas brasileiras (UFABC, USP / e-Aulas, Unicamp, IMPA, Univesp).
+            2º Professores brasileiros reconhecidos de exatas (ex.: Possani, Grings / O Matemático, Equaciona, Me Salva, Responde Aí).
+            3º Conteúdo internacional de referência (ex.: 3Blue1Brown, MIT OCW, Khan Academy) somente se não houver aula brasileira equivalente.
+            NUNCA invente IDs de vídeo aleatórios; use apenas URLs reais do YouTube no formato https://www.youtube.com/watch?v=... com exatamente 11 caracteres no ID.
             Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
             {
-              "title": "título claro da videoaula",
+              "title": "título claro da videoaula com o nome do professor/canal",
               "videoUrl": "https://www.youtube.com/watch?v=...",
               "startSeconds": 120
             }
@@ -217,7 +221,7 @@ public sealed class AiOrchestrator(
 
         var userPrompt = $"""
             Disciplina: {request.CourseCode} ({request.CourseName ?? "UFABC"})
-            Conceito: {request.ConceptTitle}
+            Conceito específico: {request.ConceptTitle}
             """;
 
         var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
@@ -257,12 +261,13 @@ public sealed class AiOrchestrator(
         var maxExercises = Math.Clamp(request.MaxExercises <= 0 ? 3 : request.MaxExercises, 1, 5);
 
         var systemInstruction = """
-            Você é um professor universitário da UFABC criando uma lista guiada de exercícios para um conceito específico.
+            Você é um professor universitário da UFABC criando uma lista guiada de exercícios no estilo das listas oficiais do GradMat / BC&T da UFABC para um conceito específico.
+            Escreva os enunciados em português claro e legível (evite códigos LaTeX crus como \iint ou \frac sem necessidade; prefira notação matemática Unicode legível como ∫, ∂, ∇, ℝ², ≤, ≥, ou texto claro).
             Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
             {
               "exercises": [
                 {
-                  "prompt": "enunciado completo e claro do exercício em pt-BR",
+                  "prompt": "enunciado completo e claro do exercício em pt-BR no estilo GradMat UFABC",
                   "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
                 }
               ]
