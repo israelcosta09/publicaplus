@@ -16,8 +16,9 @@ public sealed class AiExerciseGenerator(
     public async Task<IReadOnlyList<GeneratedGuidedExerciseItem>> GenerateAsync(
         string courseCode,
         string conceptTitle,
-        int maxExercises = 3,
-        CancellationToken cancellationToken = default)
+        int maxExercises = 6,
+        CancellationToken cancellationToken = default,
+        string? sourceText = null)
     {
         var baseUrl = configuration["Services:AiOrchestration:BaseUrl"];
         if (!string.IsNullOrWhiteSpace(baseUrl))
@@ -39,7 +40,8 @@ public sealed class AiExerciseGenerator(
                     {
                         courseCode,
                         conceptTitle,
-                        maxExercises
+                        maxExercises,
+                        sourceText
                     }),
                     Encoding.UTF8,
                     "application/json");

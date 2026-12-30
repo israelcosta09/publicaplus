@@ -258,27 +258,50 @@ public sealed class AiOrchestrator(
         ExerciseGenerationInferenceRequest request,
         CancellationToken cancellationToken = default)
     {
-        var maxExercises = Math.Clamp(request.MaxExercises <= 0 ? 3 : request.MaxExercises, 1, 5);
+        var maxExercises = Math.Clamp(request.MaxExercises <= 0 ? 6 : request.MaxExercises, 1, 20);
 
-        var systemInstruction = """
-            Você é um professor universitário da UFABC criando uma lista guiada de exercícios no estilo das listas oficiais do GradMat / BC&T da UFABC para um conceito específico.
-            Escreva os enunciados em português claro e legível (evite códigos LaTeX crus como \iint ou \frac sem necessidade; prefira notação matemática Unicode legível como ∫, ∂, ∇, ℝ², ≤, ≥, ou texto claro).
-            Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
-            {
-              "exercises": [
-                {
-                  "prompt": "enunciado completo e claro do exercício em pt-BR no estilo GradMat UFABC",
-                  "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
-                }
-              ]
-            }
-            """;
+        var hasSourceText = !string.IsNullOrWhiteSpace(request.SourceText);
+        var systemInstruction = hasSourceText
+            ? """
+              Você é um professor universitário da UFABC extraindo TODOS os exercícios de uma lista enviada em PDF pelo aluno.
+              Extraia cada questão fielmente em português claro e legível (use notação matemática Unicode legível como ∫, ∂, ∇, ℝ², ≤, ≥).
+              Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
+              {
+                "exercises": [
+                  {
+                    "prompt": "enunciado completo da questão extraída",
+                    "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
+                  }
+                ]
+              }
+              """
+            : """
+              Você é um professor universitário da UFABC criando uma lista guiada de exercícios no estilo das listas oficiais do GradMat / BC&T da UFABC para um conceito específico.
+              Escreva os enunciados em português claro e legível (evite códigos LaTeX crus como \iint ou \frac sem necessidade; prefira notação matemática Unicode legível como ∫, ∂, ∇, ℝ², ≤, ≥, ou texto claro).
+              Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
+              {
+                "exercises": [
+                  {
+                    "prompt": "enunciado completo e claro do exercício em pt-BR no estilo GradMat UFABC",
+                    "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
+                  }
+                ]
+              }
+              """;
 
-        var userPrompt = $"""
-            Disciplina: {request.CourseCode}
-            Conceito: {request.ConceptTitle}
-            Quantidade de exercícios: {maxExercises}
-            """;
+        var userPrompt = hasSourceText
+            ? $"""
+              Disciplina: {request.CourseCode}
+              Conceito: {request.ConceptTitle}
+              Limite máximo de questões: {maxExercises}
+              Conteúdo da lista de exercícios:
+              {request.SourceText}
+              """
+            : $"""
+              Disciplina: {request.CourseCode}
+              Conceito: {request.ConceptTitle}
+              Quantidade de exercícios: {maxExercises}
+              """;
 
         var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
         if (string.IsNullOrWhiteSpace(rawJson))

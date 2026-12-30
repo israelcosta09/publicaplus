@@ -14,7 +14,9 @@ namespace PublicaPlus.StudyNotebook.Service.Application.Controllers;
 [Route("api/v1/notebook/exercises")]
 public sealed class GuidedExercisesController(
     GuidedExerciseRepository repository,
-    OcrDiagnosticEvaluator evaluator) : ControllerBase
+    OcrDiagnosticEvaluator evaluator,
+    AiExerciseGenerator aiExerciseGenerator,
+    StudentContext studentContext) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<GuidedExercise>>(StatusCodes.Status200OK)]
@@ -26,6 +28,60 @@ public sealed class GuidedExercisesController(
     {
         var exercises = await repository.ListAsync(courseCode, concept, cancellationToken);
         return Ok(exercises);
+    }
+
+    [HttpPost("pdf-imports")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType<IReadOnlyList<GuidedExercise>>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<GuidedExercise>>> ImportPdfListAsync(
+        IFormFile file,
+        [FromForm] string courseCode,
+        [FromForm] string concept,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0 ||
+            string.IsNullOrWhiteSpace(courseCode) ||
+            string.IsNullOrWhiteSpace(concept))
+        {
+            return BadRequest("file, courseCode, and concept are required.");
+        }
+
+        using var reader = new StreamReader(file.OpenReadStream());
+        var rawText = await reader.ReadToEndAsync(cancellationToken);
+        var clippedText = rawText.Length > 15000 ? rawText[..15000] : rawText;
+
+        var generatedItems = await aiExerciseGenerator.GenerateAsync(
+            courseCode,
+            concept,
+            maxExercises: 20,
+            cancellationToken,
+            sourceText: clippedText);
+
+        var studentId = studentContext.CurrentStudentId ?? StudentId.New();
+        var created = new List<GuidedExercise>();
+
+        foreach (var item in generatedItems)
+        {
+            var exercise = new GuidedExercise(
+                GuidedExerciseId.New(),
+                studentId,
+                courseCode,
+                concept,
+                item.Prompt,
+                item.ExpectedKeySteps,
+                null,
+                null,
+                null,
+                "PENDING",
+                DateTimeOffset.UtcNow);
+
+            await repository.AddAsync(exercise, cancellationToken);
+            created.Add(exercise);
+        }
+
+        return Created("/api/v1/notebook/exercises", created);
     }
 
     [HttpPost]
