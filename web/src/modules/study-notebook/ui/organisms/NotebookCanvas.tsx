@@ -142,15 +142,20 @@ export function NotebookCanvas({
     }
   };
 
+  const isSPenEraserEvent = (event: React.PointerEvent<HTMLDivElement>) =>
+    event.pointerType === 'pen' &&
+    (event.button === 5 ||
+      event.button === 2 ||
+      (event.buttons & 32) === 32 ||
+      (event.buttons & 2) === 2);
+
   const handlePointerInteraction = (event: React.PointerEvent<HTMLDivElement>) => {
     const api = excalidrawApiRef.current;
     if (!api) return;
 
-    // Samsung S Pen side button (barrel eraser): button === 5 or buttons bitmask 32
+    // Samsung S Pen side button (barrel eraser): button 2 or 5, buttons bitmask 2 or 32
     if (event.pointerType === 'pen') {
-      const isEraserButton =
-        event.button === 5 || (event.buttons & 32) === 32;
-      if (isEraserButton) {
+      if (isSPenEraserEvent(event)) {
         api.setActiveTool({ type: 'eraser' });
       } else {
         restorePreferredDrawTool();
@@ -276,10 +281,11 @@ export function NotebookCanvas({
         className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={(e) => {
-          if (e.pointerType === 'pen' && (e.buttons & 32) === 32) {
+          if (isSPenEraserEvent(e)) {
             excalidrawApiRef.current?.setActiveTool({ type: 'eraser' });
           }
         }}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <Excalidraw
           excalidrawAPI={handleApiReady}
