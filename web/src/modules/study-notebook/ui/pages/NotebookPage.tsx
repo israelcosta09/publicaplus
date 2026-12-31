@@ -148,6 +148,16 @@ export function NotebookPage() {
   const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
   const [studyMode, setStudyMode] = useState<'tutor' | 'video'>('tutor');
   const [isTutorExpanded, setIsTutorExpanded] = useState<boolean>(true);
+  const [tutorOffset, setTutorOffset] = useState<{ x: number; y: number }>({
+    x: 0,
+    y: 0,
+  });
+  const tutorDragRef = useRef<{
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
   const [videoLayout, setVideoLayout] = useState<'side' | 'top'>('side');
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
@@ -805,20 +815,57 @@ export function NotebookPage() {
                   />
 
                   {studyMode === 'tutor' && selectedConcept && (
-                    <div className="absolute bottom-14 left-3 z-20 max-w-[calc(100%-24px)]">
+                    <div
+                      className="absolute bottom-14 left-3 z-20 max-w-[calc(100%-24px)]"
+                      style={{
+                        transform: `translate3d(${tutorOffset.x}px, ${tutorOffset.y}px, 0)`,
+                      }}
+                    >
                       {isTutorExpanded ? (
                         <div
                           className={`${
                             isFocusMode ? 'w-[400px]' : 'w-[340px]'
                           } max-w-full drop-shadow-lg`}
                         >
-                          <div className="mb-1 flex justify-end">
+                          <div
+                            className="mb-1 flex items-center justify-between gap-2 rounded-full border border-notebook-rule bg-white/95 px-2.5 py-1 shadow-xs cursor-grab active:cursor-grabbing touch-none select-none"
+                            onPointerDown={(e) => {
+                              e.currentTarget.setPointerCapture(e.pointerId);
+                              tutorDragRef.current = {
+                                startX: e.clientX,
+                                startY: e.clientY,
+                                originX: tutorOffset.x,
+                                originY: tutorOffset.y,
+                              };
+                            }}
+                            onPointerMove={(e) => {
+                              if (!tutorDragRef.current) return;
+                              setTutorOffset({
+                                x:
+                                  tutorDragRef.current.originX +
+                                  (e.clientX - tutorDragRef.current.startX),
+                                y:
+                                  tutorDragRef.current.originY +
+                                  (e.clientY - tutorDragRef.current.startY),
+                              });
+                            }}
+                            onPointerUp={() => {
+                              tutorDragRef.current = null;
+                            }}
+                            onPointerCancel={() => {
+                              tutorDragRef.current = null;
+                            }}
+                          >
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              ⠿ Arrastar Tutor
+                            </span>
                             <button
                               type="button"
+                              onPointerDown={(e) => e.stopPropagation()}
                               onClick={() => setIsTutorExpanded(false)}
-                              className="rounded-full border border-notebook-rule bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 shadow-xs hover:bg-notebook-paper"
+                              className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-notebook-paper"
                             >
-                              Minimizar Tutor −
+                              Minimizar −
                             </button>
                           </div>
                           <SocraticVoiceTutorPanel
