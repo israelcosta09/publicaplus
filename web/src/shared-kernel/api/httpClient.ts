@@ -2,8 +2,13 @@ import axios, { AxiosError, type AxiosInstance } from 'axios';
 
 const DEFAULT_API_HOST =
   typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? `http://${DEFAULT_API_HOST}:5080/api/v1`;
+const IS_CLOUDFLARE_TUNNEL =
+  typeof window !== 'undefined' &&
+  window.location.hostname.endsWith('.trycloudflare.com');
+const BASE_URL = IS_CLOUDFLARE_TUNNEL
+  ? '/api/v1'
+  : (import.meta.env.VITE_API_BASE_URL ??
+      `http://${DEFAULT_API_HOST}:5103/api/v1`);
 
 let tokenProvider: () => string | null = () => null;
 

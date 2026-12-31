@@ -18,5 +18,27 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5103',
+        changeOrigin: true,
+      },
+      '/realms': {
+        target: 'http://localhost:8080',
+        changeOrigin: false,
+        xfwd: true,
+      },
+      '/resources': {
+        target: 'http://localhost:8080',
+        changeOrigin: false,
+        xfwd: true,
+      },
+      '/js': {
+        target: 'http://localhost:8080',
+        changeOrigin: false,
+        xfwd: true,
+      },
+    },
   },
 });

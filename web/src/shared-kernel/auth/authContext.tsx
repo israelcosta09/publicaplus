@@ -33,9 +33,11 @@ const AuthContext = createContext<AuthState | null>(null);
 function createUserManager(): UserManager {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
   const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const isCloudflareTunnel = hostname.endsWith('.trycloudflare.com');
   return new UserManager({
-    authority:
-      import.meta.env.VITE_OIDC_AUTHORITY ?? `http://${hostname}:8080/realms/publicaplus`,
+    authority: isCloudflareTunnel
+      ? `${origin}/realms/publicaplus`
+      : (import.meta.env.VITE_OIDC_AUTHORITY ?? `http://${hostname}:8080/realms/publicaplus`),
     client_id: import.meta.env.VITE_OIDC_CLIENT_ID ?? 'publicaplus-web',
     redirect_uri: `${origin}/auth/callback`,
     post_logout_redirect_uri: `${origin}/login`,
