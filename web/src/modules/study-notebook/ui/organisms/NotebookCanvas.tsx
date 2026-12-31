@@ -295,15 +295,18 @@ export function NotebookCanvas({
     if (onInsertLatexReady) {
       onInsertLatexReady((formula: string) => {
         const current = api.getSceneElements?.() ?? [];
+        const appState = api.getAppState?.() ?? {};
         const existingTextCount = current.filter(
           (el: any) => el.type === 'text' && !el.isDeleted
         ).length;
         const pretty = formatLatexForCanvas(formula);
+        const targetX = -(appState.scrollX ?? 0) + 120;
+        const targetY = -(appState.scrollY ?? 0) + 120 + existingTextCount * 48;
         const newElements = convertToExcalidrawElements([
           {
             type: 'text',
-            x: 80,
-            y: 80 + existingTextCount * 48,
+            x: targetX,
+            y: targetY,
             text: pretty,
             fontSize: 24,
             fontFamily: 3,
@@ -312,6 +315,7 @@ export function NotebookCanvas({
         ]);
         const merged = [...current, ...newElements];
         api.updateScene({ elements: merged });
+        api.scrollToContent?.(newElements, { fitToContent: false, animate: true });
         onSceneChange?.(JSON.stringify({ elements: merged }));
       });
     }
