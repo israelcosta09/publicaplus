@@ -796,7 +796,11 @@ export function NotebookPage() {
                     if (nextJson === sceneJsonRef.current) return;
                     sceneJsonRef.current = nextJson;
                     isDirtyRef.current = true;
-                    scheduleAutosave();
+                    if (nextJson === '{"elements":[]}') {
+                      void handleSaveSheet();
+                    } else {
+                      scheduleAutosave();
+                    }
                   }}
                 />
 
