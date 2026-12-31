@@ -159,6 +159,31 @@ export function NotebookPage() {
     originY: number;
   } | null>(null);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
+
+  const toggleFocusMode = () => {
+    setIsFocusMode((prev) => {
+      const next = !prev;
+      if (typeof document !== 'undefined') {
+        if (next && !document.fullscreenElement) {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (!next && document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFocusMode(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () =>
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
   const [videoLayout, setVideoLayout] = useState<'side' | 'top'>('side');
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
@@ -556,8 +581,8 @@ export function NotebookPage() {
             variant={isFocusMode ? 'primary' : 'secondary'}
             size="sm"
             icon={isFocusMode ? Minimize2 : Maximize2}
-            onClick={() => setIsFocusMode((prev) => !prev)}
-            title="Expandir quadro para uso confortável no tablet com S Pen"
+            onClick={toggleFocusMode}
+            title="Expandir quadro em tela cheia (F11) para uso confortável no tablet com S Pen"
           >
             {isFocusMode ? 'Sair do Foco' : 'Folha Cheia'}
           </Button>
@@ -778,7 +803,7 @@ export function NotebookPage() {
                   {isFocusMode && (
                     <button
                       type="button"
-                      onClick={() => setIsFocusMode(false)}
+                      onClick={toggleFocusMode}
                       className="absolute right-4 top-3.5 z-30 inline-flex items-center gap-1.5 rounded-full border border-notebook-rule bg-white/95 px-3 py-1 text-xs font-semibold text-notebook-ink shadow-md hover:bg-slate-100"
                     >
                       <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
