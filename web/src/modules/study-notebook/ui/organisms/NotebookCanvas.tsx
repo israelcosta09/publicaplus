@@ -57,6 +57,7 @@ export interface NotebookCanvasProps {
   title?: string;
   heightClass?: string;
   initialSceneJson?: string;
+  extraToolbarAction?: React.ReactNode;
   onOpenLatex?: () => void;
   onSceneChange?: (sceneJson: string) => void;
   onExportImageReady?: (exporter: () => Promise<string | null>) => void;
@@ -71,6 +72,7 @@ export function NotebookCanvas({
   title = 'Folha de Anotações',
   heightClass = 'h-[480px]',
   initialSceneJson,
+  extraToolbarAction,
   onOpenLatex,
   onSceneChange,
   onExportImageReady,
@@ -369,6 +371,7 @@ export function NotebookCanvas({
           >
             Limpar
           </Button>
+          {extraToolbarAction}
         </div>
       </div>
 

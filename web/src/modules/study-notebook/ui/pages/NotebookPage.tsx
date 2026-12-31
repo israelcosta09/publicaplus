@@ -810,17 +810,6 @@ export function NotebookPage() {
                       : 'relative'
                   }
                 >
-                  {isFocusMode && (
-                    <button
-                      type="button"
-                      onClick={toggleFocusMode}
-                      className="absolute right-4 top-3.5 z-30 inline-flex items-center gap-1.5 rounded-full border border-notebook-rule bg-white/95 px-3 py-1 text-xs font-semibold text-notebook-ink shadow-md hover:bg-slate-100"
-                    >
-                      <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Sair da Tela Cheia
-                    </button>
-                  )}
-
                   <NotebookCanvas
                     key={selectedCourse}
                     title={`${selectedCourse} — ${selectedConcept}`}
@@ -830,6 +819,18 @@ export function NotebookPage() {
                         : 'h-[calc(100vh-256px)] min-h-[434px]'
                     }
                     initialSceneJson={sceneJson}
+                    extraToolbarAction={
+                      isFocusMode ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={Minimize2}
+                          onClick={toggleFocusMode}
+                        >
+                          Sair
+                        </Button>
+                      ) : undefined
+                    }
                     onOpenLatex={() => setIsLatexModalOpen(true)}
                     onInsertLatexReady={(fn) => {
                       insertLatexOnCanvasRef.current = fn;
