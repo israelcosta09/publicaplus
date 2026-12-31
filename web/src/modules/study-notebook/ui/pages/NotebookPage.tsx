@@ -758,11 +758,32 @@ export function NotebookPage() {
                     : ''
                 }`}
               >
-                <div className="relative">
+                <div
+                  className={
+                    isFocusMode
+                      ? 'fixed inset-0 z-50 bg-notebook-paper p-2'
+                      : 'relative'
+                  }
+                >
+                  {isFocusMode && (
+                    <button
+                      type="button"
+                      onClick={() => setIsFocusMode(false)}
+                      className="absolute right-4 top-3.5 z-30 inline-flex items-center gap-1.5 rounded-full border border-notebook-rule bg-white/95 px-3 py-1 text-xs font-semibold text-notebook-ink shadow-md hover:bg-slate-100"
+                    >
+                      <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Sair da Tela Cheia
+                    </button>
+                  )}
+
                   <NotebookCanvas
                     key={selectedCourse}
                     title={`${selectedCourse} — ${selectedConcept}`}
-                    heightClass={isFocusMode ? 'h-[calc(100vh-196px)] min-h-[434px]' : 'h-[calc(100vh-256px)] min-h-[434px]'}
+                    heightClass={
+                      isFocusMode
+                        ? 'h-[calc(100vh-64px)]'
+                        : 'h-[calc(100vh-256px)] min-h-[434px]'
+                    }
                     initialSceneJson={sceneJson}
                     onOpenLatex={() => setIsLatexModalOpen(true)}
                     onInsertLatexReady={(fn) => {
@@ -786,7 +807,11 @@ export function NotebookPage() {
                   {studyMode === 'tutor' && selectedConcept && (
                     <div className="absolute bottom-14 left-3 z-20 max-w-[calc(100%-24px)]">
                       {isTutorExpanded ? (
-                        <div className="w-[340px] max-w-full drop-shadow-lg">
+                        <div
+                          className={`${
+                            isFocusMode ? 'w-[400px]' : 'w-[340px]'
+                          } max-w-full drop-shadow-lg`}
+                        >
                           <div className="mb-1 flex justify-end">
                             <button
                               type="button"
@@ -799,7 +824,7 @@ export function NotebookPage() {
                           <SocraticVoiceTutorPanel
                             courseCode={selectedCourse}
                             conceptTitle={selectedConcept}
-                            heightClass="h-[380px]"
+                            heightClass={isFocusMode ? 'h-[460px]' : 'h-[380px]'}
                             savedSession={socraticSession}
                             onSessionChange={(nextSession) => {
                               isDirtyRef.current = true;
