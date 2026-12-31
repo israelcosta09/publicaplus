@@ -86,6 +86,7 @@ export function NotebookCanvas({
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const activeToolRef = useRef<NotebookTool>('pen');
   const hoverEraserArmedRef = useRef(false);
+  const isButtonErasingRef = useRef(false);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
@@ -186,9 +187,11 @@ export function NotebookCanvas({
     const rect = container.getBoundingClientRect();
     const appState = api.getAppState?.() ?? {};
     const zoom = appState.zoom?.value ?? 1;
-    const sceneX = (event.clientX - rect.left) / zoom - (appState.scrollX ?? 0);
-    const sceneY = (event.clientY - rect.top) / zoom - (appState.scrollY ?? 0);
-    const hitRadius = 16 / zoom;
+    const offsetLeft = typeof appState.offsetLeft === 'number' ? appState.offsetLeft : rect.left;
+    const offsetTop = typeof appState.offsetTop === 'number' ? appState.offsetTop : rect.top;
+    const sceneX = (event.clientX - offsetLeft) / zoom - (appState.scrollX ?? 0);
+    const sceneY = (event.clientY - offsetTop) / zoom - (appState.scrollY ?? 0);
+    const hitRadius = 24 / zoom;
 
     const elements = (api.getSceneElements?.() ?? []) as any[];
     let removedAny = false;
@@ -231,9 +234,11 @@ export function NotebookCanvas({
 
     if (event.pointerType === 'pen') {
       if (hoverEraserArmedRef.current || isSPenEraserEvent(event)) {
+        isButtonErasingRef.current = true;
         api.setActiveTool({ type: 'eraser' });
         eraseAtPointer(event);
       } else {
+        isButtonErasingRef.current = false;
         restorePreferredDrawTool();
       }
       return;
@@ -246,6 +251,11 @@ export function NotebookCanvas({
   };
 
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'pen' && isButtonErasingRef.current) {
+      eraseAtPointer(event);
+      return;
+    }
+
     // Galaxy Tab S6 Chrome Android reports S Pen side button in hover as: pointerType='pen', pressure=0, buttons=1
     if (event.pointerType === 'pen' && event.pressure === 0) {
       if (event.buttons === 1 || isSPenEraserEvent(event)) {
@@ -260,15 +270,10 @@ export function NotebookCanvas({
         return;
       }
     }
+  };
 
-    // While touching screen with S Pen side button held (pressure > 0), erase strokes directly via hit-test
-    if (
-      event.pointerType === 'pen' &&
-      event.pressure > 0 &&
-      (hoverEraserArmedRef.current || isSPenEraserEvent(event))
-    ) {
-      eraseAtPointer(event);
-    }
+  const handlePointerUpCapture = () => {
+    isButtonErasingRef.current = false;
   };
 
   const handleLatexClick = () => {
@@ -417,6 +422,8 @@ export function NotebookCanvas({
         className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden touch-none ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={handlePointerMoveCapture}
+        onPointerUpCapture={handlePointerUpCapture}
+        onPointerCancelCapture={handlePointerUpCapture}
         onContextMenu={(e) => e.preventDefault()}
       >
         <Excalidraw
