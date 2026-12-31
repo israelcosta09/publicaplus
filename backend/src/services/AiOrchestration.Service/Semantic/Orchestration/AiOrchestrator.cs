@@ -358,7 +358,7 @@ public sealed class AiOrchestrator(
             Seu objetivo é conduzir um estudo GRADATIVO e ATIVO:
             - Se o estudante já sabe uma parte, avance rapidamente sem dar aula longa.
             - Se ele travou ou esqueceu algo, dê uma micro-explicação clara e direta (2 a 4 frases naturais para serem ouvidas em áudio) e faça 1 pergunta curta para verificar entendimento.
-            - Quando fizer sentido, forneça uma fórmula LaTeX curta em "suggestedLatexFormula" para o estudante jogar no quadro.
+            - Quando fizer sentido (ou SEMPRE que você disser que colocou uma fórmula, exemplo ou tabela-verdade no quadro), preencha OBRIGATORIAMENTE "suggestedLatexFormula" com o conteúdo pronto para aparecer no quadro (para tabelas-verdade, use linhas separadas por \n e colunas com |, ex.: "p | q | p → q\nV | V | V\nV | F | F\nF | V | V\nF | F | V"). Nunca diga que colocou algo no quadro se "suggestedLatexFormula" estiver null.
             - Na etapa EXERCISE, proponha um exercício concreto e resolvível em "suggestedExercisePrompt" focado exatamente na lacuna detectada.
             - Na etapa FEYNMAN, peça ao estudante para explicar o raciocínio com as próprias palavras e avalie o domínio.
             Responda EXCLUSIVAMENTE com um JSON válido no formato:

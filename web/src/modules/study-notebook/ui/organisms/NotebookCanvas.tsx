@@ -11,6 +11,11 @@ export type NotebookTool = 'pen' | 'highlighter' | 'eraser' | 'latex';
 
 function formatLatexForCanvas(raw: string): string {
   return raw
+    .replace(/\\begin\{[^}]+\}(\{[^}]*\})?/g, '')
+    .replace(/\\end\{[^}]+\}/g, '')
+    .replace(/\\hline/g, '----------------')
+    .replace(/\\\\/g, '\n')
+    .replace(/&/g, ' | ')
     .replace(/\\leftrightarrow|\\iff/g, '↔')
     .replace(/\\rightarrow|\\to\b|\\implies/g, '→')
     .replace(/\\leftarrow/g, '←')

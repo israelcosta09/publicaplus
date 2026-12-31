@@ -173,18 +173,38 @@ export function SocraticVoiceTutorPanel({
     if (synth.paused) {
       synth.resume();
     }
-    window.setTimeout(() => {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'pt-BR';
-      utterance.rate = 1.05;
+
+    const pickNaturalPtVoice = () => {
       const voices = synth.getVoices();
-      const ptVoice =
-        voices.find((v) => v.lang.toLowerCase() === 'pt-br') ??
-        voices.find((v) => v.lang.toLowerCase().startsWith('pt'));
-      if (ptVoice) {
-        utterance.voice = ptVoice;
+      const ptVoices = voices.filter((v) =>
+        v.lang.toLowerCase().startsWith('pt')
+      );
+      return (
+        ptVoices.find((v) => /natural|neural|online/i.test(v.name)) ??
+        ptVoices.find((v) => /google/i.test(v.name)) ??
+        ptVoices.find((v) => /francisca|thalita|antonio|luciana/i.test(v.name)) ??
+        ptVoices.find((v) => v.lang.toLowerCase() === 'pt-br') ??
+        ptVoices[0]
+      );
+    };
+
+    // Split into short sentences to avoid Chrome's ~15s SpeechSynthesis cutoff bug
+    const sentences = (text.match(/[^.!?]+[.!?]*/g) ?? [text])
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    window.setTimeout(() => {
+      const preferredVoice = pickNaturalPtVoice();
+      for (const sentence of sentences) {
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        utterance.lang = 'pt-BR';
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+        }
+        synth.speak(utterance);
       }
-      synth.speak(utterance);
     }, 60);
   };
 
