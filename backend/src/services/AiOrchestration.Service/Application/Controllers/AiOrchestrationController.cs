@@ -82,4 +82,19 @@ public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : Con
         var response = await orchestrator.GenerateExercisesAsync(request, cancellationToken);
         return Ok(response);
     }
+
+    [HttpPost("socratic-tutor/turn")]
+    public async Task<ActionResult<SocraticTutorTurnResponse>> RunSocraticTutorTurn(
+        [FromBody] SocraticTutorTurnRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.CourseCode) ||
+            string.IsNullOrWhiteSpace(request.ConceptTitle))
+        {
+            return BadRequest("CourseCode and ConceptTitle are required.");
+        }
+
+        var response = await orchestrator.RunSocraticTutorTurnAsync(request, cancellationToken);
+        return Ok(response);
+    }
 }

@@ -21,6 +21,8 @@ Mantido pelo **Project Manager** (`.agent/workflows/project-manager.md`).
 | **8** | **Lista Guiada & Correção Diagnóstica OCR (Multimodal)** | `StudyNotebook.Service` + `StudyNotebook.DbUp` + `07a`, `07` | Concluída (`2/2` E2E reais) |
 | **9** | **Validação Ativa (Método Feynman)** | `ActiveValidation.Service` + `ActiveValidation.DbUp` + `08a`, `08b`, `08`, `10` | Concluída (`2/2` E2E reais) |
 | **10** | **Mapa Mental Dinâmico & Modo Revisão de Prova** | `ReviewReminders.Service` + `ReviewReminders.DbUp` + `09`, `09b` | Concluída (`3/3` E2E reais) |
+| **11** | **Folha Limpa (Modo Foco Tablet) & Vídeo Adaptativo** | `StudyNotebook` (`NotebookPage`, `NotebookCanvas` — gaveta retrátil, quadro expandido, layout de vídeo alternável) | Concluída |
+| **12** | **Estudo Gradativo com Tutor Socrático por Voz (IA)** | `AiOrchestration.Service` (`/api/v1/ai/socratic-tutor/turn`) + `StudyNotebook` (`SocraticVoiceTutorPanel` — STT/TTS + fórmula/exercício no quadro) | Concluída |
 
 ---
 

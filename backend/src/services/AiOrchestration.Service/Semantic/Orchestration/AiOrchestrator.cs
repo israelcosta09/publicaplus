@@ -344,4 +344,75 @@ public sealed class AiOrchestrator(
             return fallbackGenerator.BuildExerciseGenerationFallback(request);
         }
     }
+
+    public async Task<SocraticTutorTurnResponse> RunSocraticTutorTurnAsync(
+        SocraticTutorTurnRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var stage = string.IsNullOrWhiteSpace(request.Stage)
+            ? "DIAGNOSTIC"
+            : request.Stage.Trim().ToUpperInvariant();
+
+        var systemInstruction = """
+            Você é um tutor universitário socrático da UFABC conversando por voz com um estudante em português do Brasil (pt-BR).
+            Seu objetivo é conduzir um estudo GRADATIVO e ATIVO:
+            - Se o estudante já sabe uma parte, avance rapidamente sem dar aula longa.
+            - Se ele travou ou esqueceu algo, dê uma micro-explicação clara e direta (2 a 4 frases naturais para serem ouvidas em áudio) e faça 1 pergunta curta para verificar entendimento.
+            - Quando fizer sentido, forneça uma fórmula LaTeX curta em "suggestedLatexFormula" para o estudante jogar no quadro.
+            - Na etapa EXERCISE, proponha um exercício concreto e resolvível em "suggestedExercisePrompt" focado exatamente na lacuna detectada.
+            - Na etapa FEYNMAN, peça ao estudante para explicar o raciocínio com as próprias palavras e avalie o domínio.
+            Responda EXCLUSIVAMENTE com um JSON válido no formato:
+            {
+              "tutorReply": "Fala curta, amigável e natural em pt-BR (sem markdown pesado, pois será lida em voz alta)",
+              "nextStage": "DIAGNOSTIC" | "EXPLAIN" | "EXERCISE" | "FEYNMAN",
+              "detectedGaps": ["lacuna 1"],
+              "suggestedLatexFormula": "fórmula LaTeX opcional ou null",
+              "suggestedExercisePrompt": "enunciado completo opcional ou null",
+              "masterySignal": "NEEDS_REVIEW" | "PROGRESSING" | "MASTERED"
+            }
+            """;
+
+        var historyText = request.History is { Count: > 0 }
+            ? string.Join("\n", request.History.TakeLast(8).Select(m => $"{m.Role}: {m.Text}"))
+            : "(Início da conversa — faça a primeira pergunta diagnóstica curta sobre o conceito)";
+
+        var userPrompt = $"""
+            Disciplina: {request.CourseCode}
+            Conceito: {request.ConceptTitle}
+            Etapa atual: {stage}
+            Histórico recente:
+            {historyText}
+            Última fala do estudante: {request.StudentMessage ?? "(iniciar sonda diagnóstica)"}
+            """;
+
+        var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(rawJson))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<SocraticTutorTurnResponse>(rawJson, JsonOptions);
+                if (parsed is not null && !string.IsNullOrWhiteSpace(parsed.TutorReply))
+                {
+                    return parsed with
+                    {
+                        NextStage = string.IsNullOrWhiteSpace(parsed.NextStage) ? stage : parsed.NextStage.Trim().ToUpperInvariant(),
+                        DetectedGaps = parsed.DetectedGaps ?? [],
+                        MasterySignal = string.IsNullOrWhiteSpace(parsed.MasterySignal) ? "PROGRESSING" : parsed.MasterySignal.Trim().ToUpperInvariant()
+                    };
+                }
+            }
+            catch (JsonException ex)
+            {
+                logger.LogWarning(ex, "Failed to deserialize Gemini socratic tutor response.");
+            }
+        }
+
+        return new SocraticTutorTurnResponse(
+            TutorReply: $"Vamos revisar {request.ConceptTitle} de forma rápida! O que você já lembra sobre esse tema e em qual parte costuma travar?",
+            NextStage: "DIAGNOSTIC",
+            DetectedGaps: [],
+            SuggestedLatexFormula: null,
+            SuggestedExercisePrompt: null,
+            MasterySignal: "PROGRESSING");
+    }
 }

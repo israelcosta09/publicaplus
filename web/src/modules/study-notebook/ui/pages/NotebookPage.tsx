@@ -13,11 +13,14 @@ import {
   EyeOff,
   FileText,
   Loader2,
+  Maximize2,
+  Minimize2,
   Network,
   Play,
   Plus,
   Save,
   Sigma,
+  Sparkles,
   Trash2,
   Video,
 } from 'lucide-react';
@@ -39,6 +42,7 @@ import {
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 import { GuidedExerciseWorkspace } from '@modules/study-notebook/ui/organisms/GuidedExerciseWorkspace';
+import { SocraticVoiceTutorPanel } from '@modules/study-notebook/ui/organisms/SocraticVoiceTutorPanel';
 
 const STUDY_CYCLE_TABS = [
   { id: 'notes', label: '1. Anotações & Vídeo', icon: BookOpen },
@@ -137,6 +141,9 @@ export function NotebookPage() {
   const [videoTitle, setVideoTitle] = useState<string>('');
   const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(0);
   const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
+  const [studyMode, setStudyMode] = useState<'tutor' | 'video'>('tutor');
+  const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
+  const [videoLayout, setVideoLayout] = useState<'side' | 'top'>('side');
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
@@ -441,15 +448,72 @@ export function NotebookPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-notebook-rule bg-white/85 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setStudyMode('tutor');
+                setActiveCycleTab('notes');
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                studyMode === 'tutor'
+                  ? 'bg-notebook-accent text-white'
+                  : 'text-notebook-ink hover:bg-notebook-paper'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Tutor por Voz
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStudyMode('video');
+                setIsVideoVisible(true);
+                setActiveCycleTab('notes');
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                studyMode === 'video'
+                  ? 'bg-notebook-accent text-white'
+                  : 'text-notebook-ink hover:bg-notebook-paper'
+              }`}
+            >
+              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+              Aula do Zero
+            </button>
+          </div>
+
           <Button
-            variant="secondary"
+            variant={isFocusMode ? 'primary' : 'secondary'}
             size="sm"
-            icon={isVideoVisible ? EyeOff : Eye}
-            onClick={() => setIsVideoVisible((prev) => !prev)}
+            icon={isFocusMode ? Minimize2 : Maximize2}
+            onClick={() => setIsFocusMode((prev) => !prev)}
+            title="Expandir quadro para uso confortável no tablet com S Pen"
           >
-            {isVideoVisible ? 'Ocultar vídeo' : 'Mostrar vídeo'}
+            {isFocusMode ? 'Sair do Foco' : 'Folha Cheia'}
           </Button>
+
+          {studyMode === 'video' && (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setVideoLayout((prev) => (prev === 'side' ? 'top' : 'side'))
+                }
+              >
+                {videoLayout === 'side' ? 'Vídeo no topo' : 'Vídeo ao lado'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={isVideoVisible ? EyeOff : Eye}
+                onClick={() => setIsVideoVisible((prev) => !prev)}
+              >
+                {isVideoVisible ? 'Ocultar vídeo' : 'Mostrar vídeo'}
+              </Button>
+            </>
+          )}
 
           <span
             role="status"
@@ -470,9 +534,14 @@ export function NotebookPage() {
         </div>
       </div>
 
-      {/* Workspace Integrado: Índice de Conceitos fixo à esquerda + Área do Ciclo */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-        {/* Índice de Conceitos fixo à esquerda */}
+      {/* Workspace Integrado: Índice de Conceitos retrátil (Modo Foco) + Área do Ciclo */}
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          isFocusMode ? '' : 'lg:grid-cols-[240px_minmax(0,1fr)]'
+        }`}
+      >
+        {/* Índice de Conceitos fixo à esquerda (oculto no Modo Foco para ampliar o quadro no tablet) */}
+        {!isFocusMode && (
         <aside
           aria-label="Índice de Conceitos"
           className="rounded-xl border border-notebook-rule bg-white/85 p-3 shadow-sm h-fit"
@@ -581,6 +650,7 @@ export function NotebookPage() {
             </button>
           )}
         </aside>
+        )}
 
         {/* Área principal do Ciclo de Estudos */}
         <div className="min-w-0 space-y-4">
@@ -616,14 +686,32 @@ export function NotebookPage() {
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
-                isVideoVisible ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''
+                studyMode === 'video' && isVideoVisible && videoLayout === 'side'
+                  ? 'xl:grid-cols-[minmax(0,1fr)_360px]'
+                  : ''
               }`}
             >
-              {/* Folha Excalidraw + Blocos LaTeX */}
-              <div className="min-w-0 space-y-3">
+              {/* Folha Excalidraw + Tutor por Voz + Blocos LaTeX */}
+              <div
+                className={`min-w-0 space-y-3 ${
+                  studyMode === 'video' && isVideoVisible && videoLayout === 'top'
+                    ? 'order-2'
+                    : ''
+                }`}
+              >
+                {studyMode === 'tutor' && selectedConcept && (
+                  <SocraticVoiceTutorPanel
+                    courseCode={selectedCourse}
+                    conceptTitle={selectedConcept}
+                    onInsertLatex={handleInsertLatex}
+                    onStartExercise={() => setActiveCycleTab('list')}
+                  />
+                )}
+
                 <NotebookCanvas
                   key={selectedCourse}
                   title={`${selectedCourse} — ${selectedConcept}`}
+                  heightClass={isFocusMode ? 'h-[74vh] min-h-[560px]' : 'h-[540px]'}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {
@@ -688,11 +776,13 @@ export function NotebookPage() {
                 </div>
               </div>
 
-              {/* Painel lateral retrátil de Videoaula no minuto exato */}
-              {isVideoVisible && (
+              {/* Painel adaptativo de Videoaula (somente no modo Aula do Zero) */}
+              {studyMode === 'video' && isVideoVisible && (
                 <aside
                   aria-label="Painel de Videoaula"
-                  className="rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm h-fit space-y-3"
+                  className={`rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm h-fit space-y-3 ${
+                    videoLayout === 'top' ? 'order-1 max-w-3xl' : ''
+                  }`}
                 >
                   <div className="flex items-center justify-between border-b border-notebook-rule pb-2">
                     <div className="flex items-center gap-2">
