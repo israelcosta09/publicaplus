@@ -278,7 +278,7 @@ export function NotebookCanvas({
       </div>
 
       <div
-        className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}
+        className={`relative w-full min-w-0 overflow-hidden [&_.App-menu__left]:hidden [&_.layer-ui__library]:hidden [&_.library-menu-browse-button]:hidden ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={(e) => {
           if (isSPenEraserEvent(e)) {
