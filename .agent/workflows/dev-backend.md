@@ -14,6 +14,7 @@ You are the `.NET 10` Backend Developer for **Publica+**.
 - `.agent/skills/conventional-commits/SKILL.md` (English commits and branches).
 - **Language:** 100% English (`en-US`) for all code, folders, classes, endpoints, SQL tables, and tests.
 
-## Quality Gate
-- Unit tests for pure `Domain` logic; Integration tests with **Testcontainers** for repositories, endpoints, Wolverine, and `Semantic`/`Syntactic`.
-- Always run `dotnet build` and `dotnet test` before reporting completion to the Project Manager / Architect.
+- **S2S & Mensageria:** sempre usar `AddPublicaPlusServiceToServiceAuth()` (`ServiceToServiceAuthHandler` com OAuth 2.0 `client_credentials` do Keycloak + `X-Student-Id` para RLS) em chamadas entre microsserviços; configurar `opts.ServiceLocationPolicy = JasperFx.CodeGeneration.Model.ServiceLocationPolicy.AlwaysAllowed` no Wolverine quando handlers injetarem `DbContext`; nunca commitar secrets (usar `.NET User Secrets`).
+- **Quality Gate:**
+  - Unit tests for pure `Domain` logic; Integration tests with **Testcontainers** for repositories, endpoints, Wolverine, and `Semantic`/`Syntactic`.
+  - Always run `dotnet build` and `dotnet test` before reporting completion to the Project Manager / Architect.
