@@ -11,6 +11,21 @@ export type NotebookTool = 'pen' | 'highlighter' | 'latex';
 
 function formatLatexForCanvas(raw: string): string {
   return raw
+    .replace(/\\leftrightarrow|\\iff/g, '↔')
+    .replace(/\\rightarrow|\\to\b|\\implies/g, '→')
+    .replace(/\\leftarrow/g, '←')
+    .replace(/\\equiv/g, '≡')
+    .replace(/\\neg|\\lnot/g, '¬')
+    .replace(/\\lor|\\vee/g, '∨')
+    .replace(/\\land|\\wedge/g, '∧')
+    .replace(/\\forall/g, '∀')
+    .replace(/\\exists/g, '∃')
+    .replace(/\\cup/g, '∪')
+    .replace(/\\cap/g, '∩')
+    .replace(/\\subseteq/g, '⊆')
+    .replace(/\\subset/g, '⊂')
+    .replace(/\\notin/g, '∉')
+    .replace(/\\emptyset|\\varnothing/g, '∅')
     .replace(/\\nabla/g, '∇')
     .replace(/\\partial/g, '∂')
     .replace(/\\int/g, '∫')
@@ -25,12 +40,16 @@ function formatLatexForCanvas(raw: string): string {
     .replace(/\\Delta/g, 'Δ')
     .replace(/\\cdot/g, '·')
     .replace(/\\times/g, '×')
-    .replace(/\\le/g, '≤')
-    .replace(/\\ge/g, '≥')
-    .replace(/\\neq/g, '≠')
+    .replace(/\\le\b|\\leq/g, '≤')
+    .replace(/\\ge\b|\\geq/g, '≥')
+    .replace(/\\neq|\\ne\b/g, '≠')
     .replace(/\\approx/g, '≈')
-    .replace(/\\in/g, '∈')
+    .replace(/\\in\b/g, '∈')
+    .replace(/\\mathbb\{N\}/g, 'ℕ')
+    .replace(/\\mathbb\{Z\}/g, 'ℤ')
+    .replace(/\\mathbb\{Q\}/g, 'ℚ')
     .replace(/\\mathbb\{R\}/g, 'ℝ')
+    .replace(/\\mathbb\{C\}/g, 'ℂ')
     .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)');
 }
 

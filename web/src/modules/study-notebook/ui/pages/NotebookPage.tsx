@@ -153,6 +153,9 @@ export function NotebookPage() {
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
   const isDirtyRef = useRef(false);
+  const sceneJsonRef = useRef<string>('{}');
+  const lastHydratedKeyRef = useRef<string>('');
+  const saveTimerRef = useRef<number | null>(null);
   const insertLatexOnCanvasRef = useRef<((formula: string) => void) | null>(
     null
   );
@@ -236,15 +239,27 @@ export function NotebookPage() {
   }, [indexedVideos, activePageId]);
 
   useEffect(() => {
-    isDirtyRef.current = false;
-    setVideoTitle(selectedConcept);
-    setBookmarkFeedback(null);
+    if (!selectedCourse || !selectedConcept) return;
+    const hydrationKey = `${selectedCourse}:${selectedConcept}`;
     const matched = savedPages.find(
       (page) => page.conceptTitle === selectedConcept
     );
+    // Only hydrate when switching concept/course or when initial saved page arrives — never overwrite active strokes on autosave refetch!
+    if (
+      lastHydratedKeyRef.current === hydrationKey &&
+      (isDirtyRef.current || activePageId !== null)
+    ) {
+      return;
+    }
+
+    lastHydratedKeyRef.current = hydrationKey;
+    isDirtyRef.current = false;
+    setVideoTitle(selectedConcept);
+    setBookmarkFeedback(null);
     if (matched) {
       setActivePageId(matched.id);
       setSceneJson(matched.sceneJson);
+      sceneJsonRef.current = matched.sceneJson;
       try {
         const parsedScene = JSON.parse(matched.sceneJson);
         setSocraticSession(parsedScene?.socraticSession ?? null);
@@ -257,12 +272,13 @@ export function NotebookPage() {
     } else {
       setActivePageId(null);
       setSceneJson('{}');
+      sceneJsonRef.current = '{}';
       setSocraticSession(null);
       setLatexBlocks([]);
       setVideoUrl('');
       setVideoTimestampSeconds(0);
     }
-  }, [selectedConcept, savedPages]);
+  }, [selectedCourse, selectedConcept, savedPages]);
 
   const handleInsertLatex = (formula: string) => {
     isDirtyRef.current = true;
@@ -282,9 +298,9 @@ export function NotebookPage() {
       return;
     }
 
-    let mergedSceneJson = sceneJson;
+    let mergedSceneJson = sceneJsonRef.current || sceneJson;
     try {
-      const parsed = JSON.parse(sceneJson || '{}');
+      const parsed = JSON.parse(mergedSceneJson || '{}');
       mergedSceneJson = JSON.stringify({
         ...parsed,
         elements: Array.isArray(parsed?.elements) ? parsed.elements : [],
@@ -324,17 +340,29 @@ export function NotebookPage() {
     }
   };
 
+  const scheduleAutosave = () => {
+    if (!selectedCourse.trim() || !selectedConcept.trim()) return;
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      if (isDirtyRef.current && selectedCourse.trim() && selectedConcept.trim()) {
+        void handleSaveSheet();
+      }
+    }, 2500);
+  };
+
   useEffect(() => {
     if (!isDirtyRef.current || !selectedCourse.trim() || !selectedConcept.trim()) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      if (isDirtyRef.current && selectedCourse.trim() && selectedConcept.trim()) {
-        void handleSaveSheet();
+    scheduleAutosave();
+    return () => {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
       }
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [sceneJson, socraticSession, latexBlocks, selectedCourse, selectedConcept]);
+    };
+  }, [socraticSession, latexBlocks, selectedCourse, selectedConcept]);
 
   const handleSaveVideoBookmark = async () => {
     setBookmarkFeedback(null);
@@ -716,12 +744,13 @@ export function NotebookPage() {
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
-                studyMode === 'video' && isVideoVisible && videoLayout === 'side'
-                  ? 'xl:grid-cols-[minmax(0,1fr)_360px]'
+                studyMode === 'tutor' ||
+                (studyMode === 'video' && isVideoVisible && videoLayout === 'side')
+                  ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
                   : ''
               }`}
             >
-              {/* Folha Excalidraw + Tutor por Voz + Blocos LaTeX */}
+              {/* Folha Excalidraw (maior parte da tela) + Blocos LaTeX */}
               <div
                 className={`min-w-0 space-y-3 ${
                   studyMode === 'video' && isVideoVisible && videoLayout === 'top'
@@ -729,27 +758,10 @@ export function NotebookPage() {
                     : ''
                 }`}
               >
-                {studyMode === 'tutor' && selectedConcept && (
-                  <SocraticVoiceTutorPanel
-                    courseCode={selectedCourse}
-                    conceptTitle={selectedConcept}
-                    savedSession={socraticSession}
-                    onSessionChange={(nextSession) => {
-                      isDirtyRef.current = true;
-                      setSocraticSession(nextSession);
-                    }}
-                    onInsertLatex={handleInsertLatex}
-                    onStartExercise={() => setActiveCycleTab('list')}
-                    onExportCanvasImage={async () =>
-                      (await exportCanvasImageRef.current?.()) ?? null
-                    }
-                  />
-                )}
-
                 <NotebookCanvas
                   key={selectedCourse}
                   title={`${selectedCourse} — ${selectedConcept}`}
-                  heightClass={isFocusMode ? 'h-[74vh] min-h-[560px]' : 'h-[540px]'}
+                  heightClass={isFocusMode ? 'h-[74vh] min-h-[560px]' : 'h-[580px]'}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {
@@ -759,9 +771,10 @@ export function NotebookPage() {
                     exportCanvasImageRef.current = fn;
                   }}
                   onSceneChange={(nextJson) => {
-                    if (nextJson === sceneJson) return;
+                    if (nextJson === sceneJsonRef.current) return;
+                    sceneJsonRef.current = nextJson;
                     isDirtyRef.current = true;
-                    setSceneJson(nextJson);
+                    scheduleAutosave();
                   }}
                 />
 
@@ -816,6 +829,26 @@ export function NotebookPage() {
                   )}
                 </div>
               </div>
+
+              {/* Painel lateral do Tutor Socrático (lado a lado com o quadro) */}
+              {studyMode === 'tutor' && selectedConcept && (
+                <aside aria-label="Tutor Socrático por Voz" className="h-fit">
+                  <SocraticVoiceTutorPanel
+                    courseCode={selectedCourse}
+                    conceptTitle={selectedConcept}
+                    savedSession={socraticSession}
+                    onSessionChange={(nextSession) => {
+                      isDirtyRef.current = true;
+                      setSocraticSession(nextSession);
+                    }}
+                    onInsertLatex={handleInsertLatex}
+                    onStartExercise={() => setActiveCycleTab('list')}
+                    onExportCanvasImage={async () =>
+                      (await exportCanvasImageRef.current?.()) ?? null
+                    }
+                  />
+                </aside>
+              )}
 
               {/* Painel adaptativo de Videoaula (somente no modo Aula do Zero) */}
               {studyMode === 'video' && isVideoVisible && (
