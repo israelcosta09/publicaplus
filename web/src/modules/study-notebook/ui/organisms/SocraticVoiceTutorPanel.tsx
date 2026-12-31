@@ -4,6 +4,7 @@ import {
   Loader2,
   Mic,
   MicOff,
+  PenTool,
   Send,
   Sigma,
   Sparkles,
@@ -25,11 +26,25 @@ const STAGE_LABELS: Record<SocraticStage, string> = {
   FEYNMAN: '4. Fechamento Feynman',
 };
 
+interface PersistedSocraticSession {
+  stage: SocraticStage;
+  messages: SocraticTutorMessage[];
+  masterySignal: string;
+  detectedGaps: string[];
+  suggestedLatex: string | null;
+  suggestedExercise: string | null;
+}
+
+function getStorageKey(courseCode: string, conceptTitle: string): string {
+  return `publicaplus:socratic:${courseCode.toUpperCase()}:${conceptTitle}`;
+}
+
 export interface SocraticVoiceTutorPanelProps {
   courseCode: string;
   conceptTitle: string;
   onInsertLatex?: (formula: string) => void;
   onStartExercise?: (prompt: string) => void;
+  onExportCanvasImage?: () => Promise<string | null>;
 }
 
 export function SocraticVoiceTutorPanel({
@@ -37,12 +52,14 @@ export function SocraticVoiceTutorPanel({
   conceptTitle,
   onInsertLatex,
   onStartExercise,
+  onExportCanvasImage,
 }: SocraticVoiceTutorPanelProps) {
   const [stage, setStage] = useState<SocraticStage>('DIAGNOSTIC');
   const [messages, setMessages] = useState<SocraticTutorMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [detectedGaps, setDetectedGaps] = useState<string[]>([]);
   const [suggestedLatex, setSuggestedLatex] = useState<string | null>(null);
   const [suggestedExercise, setSuggestedExercise] = useState<string | null>(
     null
@@ -50,6 +67,8 @@ export function SocraticVoiceTutorPanel({
   const [masterySignal, setMasterySignal] = useState<string>('PROGRESSING');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const pauseTimerRef = useRef<number | null>(null);
+  const ignoredTranscriptRef = useRef<string>('');
 
   const {
     isSupported,
@@ -60,22 +79,109 @@ export function SocraticVoiceTutorPanel({
     clear: clearTranscript,
   } = useVoiceTranscription();
 
+  // Restore saved conversation for this course/concept
   useEffect(() => {
-    if (transcript.trim()) {
-      setInput(transcript.trim());
-    }
-  }, [transcript]);
-
-  useEffect(() => {
-    setMessages([]);
-    setStage('DIAGNOSTIC');
-    setSuggestedLatex(null);
-    setSuggestedExercise(null);
-    setErrorMsg(null);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    if (pauseTimerRef.current) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
+    stopRecording();
+    clearTranscript();
+    ignoredTranscriptRef.current = '';
+    setInput('');
+    setErrorMsg(null);
+
+    try {
+      const raw = window.localStorage.getItem(
+        getStorageKey(courseCode, conceptTitle)
+      );
+      if (raw) {
+        const saved = JSON.parse(raw) as PersistedSocraticSession;
+        setStage(saved.stage ?? 'DIAGNOSTIC');
+        setMessages(Array.isArray(saved.messages) ? saved.messages : []);
+        setMasterySignal(saved.masterySignal ?? 'PROGRESSING');
+        setDetectedGaps(Array.isArray(saved.detectedGaps) ? saved.detectedGaps : []);
+        setSuggestedLatex(saved.suggestedLatex ?? null);
+        setSuggestedExercise(saved.suggestedExercise ?? null);
+        return;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+
+    setMessages([]);
+    setStage('DIAGNOSTIC');
+    setMasterySignal('PROGRESSING');
+    setDetectedGaps([]);
+    setSuggestedLatex(null);
+    setSuggestedExercise(null);
   }, [courseCode, conceptTitle]);
+
+  // Persist conversation whenever it updates
+  useEffect(() => {
+    if (!courseCode || !conceptTitle || messages.length === 0) return;
+    try {
+      const payload: PersistedSocraticSession = {
+        stage,
+        messages,
+        masterySignal,
+        detectedGaps,
+        suggestedLatex,
+        suggestedExercise,
+      };
+      window.localStorage.setItem(
+        getStorageKey(courseCode, conceptTitle),
+        JSON.stringify(payload)
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    courseCode,
+    conceptTitle,
+    stage,
+    messages,
+    masterySignal,
+    detectedGaps,
+    suggestedLatex,
+    suggestedExercise,
+  ]);
+
+  // Sync voice transcript without concatenating previously sent messages
+  useEffect(() => {
+    const clean = transcript.trim();
+    if (!clean || clean === ignoredTranscriptRef.current) {
+      return;
+    }
+    setInput(clean);
+  }, [transcript]);
+
+  // Auto-send after 2.5 seconds of silence while recording
+  useEffect(() => {
+    if (pauseTimerRef.current) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
+    if (!isRecording || !input.trim() || isLoading) {
+      return;
+    }
+    pauseTimerRef.current = window.setTimeout(() => {
+      const textToSend = input.trim();
+      if (textToSend) {
+        void handleTurn(textToSend);
+      }
+    }, 2500);
+
+    return () => {
+      if (pauseTimerRef.current) {
+        window.clearTimeout(pauseTimerRef.current);
+        pauseTimerRef.current = null;
+      }
+    };
+  }, [input, isRecording, isLoading]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -98,17 +204,34 @@ export function SocraticVoiceTutorPanel({
     window.speechSynthesis.speak(utterance);
   };
 
-  const handleTurn = async (studentText?: string) => {
+  const handleTurn = async (studentText?: string, includeCanvas = false) => {
     if (!courseCode || !conceptTitle || isLoading) return;
     setErrorMsg(null);
+    if (pauseTimerRef.current) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
     if (isRecording) stopRecording();
+    ignoredTranscriptRef.current = transcript.trim();
     clearTranscript();
 
-    const nextHistory: SocraticTutorMessage[] = studentText
-      ? [...messages, { role: 'student', text: studentText }]
+    let canvasImageBase64: string | undefined;
+    if (includeCanvas && onExportCanvasImage) {
+      const exported = await onExportCanvasImage();
+      if (exported) {
+        canvasImageBase64 = exported;
+      }
+    }
+
+    const displayStudentMsg =
+      studentText ||
+      (canvasImageBase64 ? '[Enviei minha resposta desenhada no quadro]' : undefined);
+
+    const nextHistory: SocraticTutorMessage[] = displayStudentMsg
+      ? [...messages, { role: 'student', text: displayStudentMsg }]
       : [...messages];
 
-    if (studentText) {
+    if (displayStudentMsg) {
       setMessages(nextHistory);
       setInput('');
     }
@@ -121,6 +244,7 @@ export function SocraticVoiceTutorPanel({
         stage,
         history: nextHistory,
         studentMessage: studentText,
+        canvasImageBase64,
       });
 
       const updated: SocraticTutorMessage[] = [
@@ -130,6 +254,11 @@ export function SocraticVoiceTutorPanel({
       setMessages(updated);
       setStage(response.nextStage);
       setMasterySignal(response.masterySignal);
+      if (response.detectedGaps?.length) {
+        setDetectedGaps((prev) =>
+          Array.from(new Set([...prev, ...response.detectedGaps]))
+        );
+      }
       if (response.suggestedLatexFormula) {
         setSuggestedLatex(response.suggestedLatexFormula);
       }
@@ -138,7 +267,9 @@ export function SocraticVoiceTutorPanel({
       }
       speak(response.tutorReply);
     } catch {
-      setErrorMsg('Não foi possível falar com o Tutor IA agora. Tente novamente.');
+      setErrorMsg(
+        'Não foi possível falar com o Tutor IA agora. Tente novamente.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -148,7 +279,10 @@ export function SocraticVoiceTutorPanel({
     <div className="rounded-xl border border-notebook-accent/30 bg-white/95 p-3.5 shadow-sm space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-notebook-rule pb-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-notebook-accent" aria-hidden="true" />
+          <Sparkles
+            className="h-4 w-4 text-notebook-accent"
+            aria-hidden="true"
+          />
           <span className="text-sm font-bold text-notebook-ink">
             Tutor Socrático por Voz
           </span>
@@ -167,7 +301,11 @@ export function SocraticVoiceTutorPanel({
             type="button"
             onClick={() => {
               setIsMuted((prev) => {
-                if (!prev && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                if (
+                  !prev &&
+                  typeof window !== 'undefined' &&
+                  'speechSynthesis' in window
+                ) {
                   window.speechSynthesis.cancel();
                 }
                 return !prev;
@@ -179,7 +317,10 @@ export function SocraticVoiceTutorPanel({
             {isMuted ? (
               <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5 text-notebook-accent" aria-hidden="true" />
+              <Volume2
+                className="h-3.5 w-3.5 text-notebook-accent"
+                aria-hidden="true"
+              />
             )}
           </button>
         </div>
@@ -189,8 +330,8 @@ export function SocraticVoiceTutorPanel({
         <div className="flex flex-col items-start gap-2 rounded-lg bg-notebook-paper/70 p-3 text-xs text-notebook-graphite">
           <p>
             Já viu <strong>{conceptTitle}</strong> antes? Inicie uma conversa
-            rápida por áudio: a IA testa o que você lembra, explica só o que
-            faltou e puxa um exercício direto para o seu quadro.
+            por áudio: a IA testa o que você lembra, lê o que você desenhar no
+            quadro com a S Pen e envia automaticamente após uma pausa de 2,5s.
           </p>
           <Button
             variant="primary"
@@ -254,7 +395,7 @@ export function SocraticVoiceTutorPanel({
 
       {messages.length > 0 && (
         <form
-          className="flex items-center gap-1.5"
+          className="flex flex-wrap items-center gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             const trimmed = input.trim();
@@ -267,18 +408,46 @@ export function SocraticVoiceTutorPanel({
               variant={isRecording ? 'primary' : 'secondary'}
               size="sm"
               icon={isRecording ? MicOff : Mic}
-              onClick={() => (isRecording ? stopRecording() : startRecording())}
-              title={isRecording ? 'Parar gravação' : 'Responder por voz'}
+              onClick={() => {
+                if (isRecording) {
+                  stopRecording();
+                } else {
+                  ignoredTranscriptRef.current = '';
+                  clearTranscript();
+                  setInput('');
+                  startRecording();
+                }
+              }}
+              title={
+                isRecording
+                  ? 'Parar gravação (envia sozinho após 2,5s de pausa)'
+                  : 'Responder por voz (envio automático após pausa)'
+              }
             >
               {isRecording ? 'Ouvindo...' : 'Falar'}
             </Button>
           )}
+
+          {onExportCanvasImage && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon={PenTool}
+              disabled={isLoading}
+              onClick={() => void handleTurn(input.trim() || undefined, true)}
+              title="Envia o que você desenhou/escreveu no quadro para o Tutor IA validar"
+            >
+              Validar Quadro
+            </Button>
+          )}
+
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Fale no microfone ou digite sua resposta..."
-            className="flex-1 rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
+            placeholder="Fale (envia após pausa) ou digite..."
+            className="min-w-[160px] flex-1 rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
           />
           <Button
             type="submit"

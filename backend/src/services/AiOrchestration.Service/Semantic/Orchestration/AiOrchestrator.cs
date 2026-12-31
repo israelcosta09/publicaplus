@@ -382,10 +382,26 @@ public sealed class AiOrchestrator(
             Etapa atual: {stage}
             Histórico recente:
             {historyText}
-            Última fala do estudante: {request.StudentMessage ?? "(iniciar sonda diagnóstica)"}
+            Última fala do estudante: {request.StudentMessage ?? "(verifique o que o estudante escreveu/desenhou no quadro em anexo)"}
             """;
 
-        var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        string? rawJson;
+        if (!string.IsNullOrWhiteSpace(request.CanvasImageBase64))
+        {
+            var cleanBase64 = request.CanvasImageBase64.Contains(',')
+                ? request.CanvasImageBase64[(request.CanvasImageBase64.IndexOf(',') + 1)..]
+                : request.CanvasImageBase64;
+            rawJson = await geminiClient.GenerateJsonWithImageAsync(
+                systemInstruction,
+                userPrompt,
+                cleanBase64,
+                "image/png",
+                cancellationToken);
+        }
+        else
+        {
+            rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        }
         if (!string.IsNullOrWhiteSpace(rawJson))
         {
             try

@@ -13,6 +13,7 @@ export interface SocraticTutorTurnRequest {
   stage: SocraticStage;
   history: SocraticTutorMessage[];
   studentMessage?: string;
+  canvasImageBase64?: string;
 }
 
 export interface SocraticTutorTurnResponse {

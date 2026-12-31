@@ -151,6 +151,9 @@ export function NotebookPage() {
   const insertLatexOnCanvasRef = useRef<((formula: string) => void) | null>(
     null
   );
+  const exportCanvasImageRef = useRef<(() => Promise<string | null>) | null>(
+    null
+  );
 
   const { data: savedPages = [], isLoading } = useNotebookPages(selectedCourse);
   const createPageMutation = useCreateNotebookPage();
@@ -705,6 +708,9 @@ export function NotebookPage() {
                     conceptTitle={selectedConcept}
                     onInsertLatex={handleInsertLatex}
                     onStartExercise={() => setActiveCycleTab('list')}
+                    onExportCanvasImage={async () =>
+                      (await exportCanvasImageRef.current?.()) ?? null
+                    }
                   />
                 )}
 
@@ -716,6 +722,9 @@ export function NotebookPage() {
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {
                     insertLatexOnCanvasRef.current = fn;
+                  }}
+                  onExportImageReady={(fn) => {
+                    exportCanvasImageRef.current = fn;
                   }}
                   onSceneChange={(nextJson) => {
                     if (nextJson === sceneJson) return;

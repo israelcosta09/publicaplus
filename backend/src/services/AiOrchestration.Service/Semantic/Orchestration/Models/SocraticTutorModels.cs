@@ -9,7 +9,8 @@ public sealed record SocraticTutorTurnRequest(
     string ConceptTitle,
     string Stage,
     IReadOnlyList<SocraticTutorMessage>? History,
-    string? StudentMessage);
+    string? StudentMessage,
+    string? CanvasImageBase64 = null);
 
 public sealed record SocraticTutorTurnResponse(
     string TutorReply,
