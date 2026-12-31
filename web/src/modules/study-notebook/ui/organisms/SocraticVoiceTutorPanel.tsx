@@ -168,11 +168,24 @@ export function SocraticVoiceTutorPanel({
     ) {
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 1.05;
-    window.speechSynthesis.speak(utterance);
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    if (synth.paused) {
+      synth.resume();
+    }
+    window.setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 1.05;
+      const voices = synth.getVoices();
+      const ptVoice =
+        voices.find((v) => v.lang.toLowerCase() === 'pt-br') ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('pt'));
+      if (ptVoice) {
+        utterance.voice = ptVoice;
+      }
+      synth.speak(utterance);
+    }, 60);
   };
 
   const handleTurn = async (studentText?: string, includeCanvas = true) => {
@@ -350,9 +363,21 @@ export function SocraticVoiceTutorPanel({
                   : 'ml-10 rounded-tr-sm bg-notebook-accent/12 text-notebook-ink'
               }`}
             >
-              <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                {msg.role === 'tutor' ? 'Tutor IA' : 'Você'}
-              </span>
+              <div className="mb-0.5 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {msg.role === 'tutor' ? 'Tutor IA' : 'Você'}
+                </span>
+                {msg.role === 'tutor' && (
+                  <button
+                    type="button"
+                    onClick={() => speak(msg.text)}
+                    className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-notebook-accent"
+                    title="Ouvir esta fala novamente"
+                  >
+                    <Volume2 className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               {msg.text}
             </div>
           ))}
