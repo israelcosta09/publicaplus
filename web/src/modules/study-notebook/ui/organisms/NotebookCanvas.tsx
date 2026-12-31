@@ -4,10 +4,10 @@ import {
   Excalidraw,
   exportToBlob,
 } from '@excalidraw/excalidraw';
-import { Highlighter, PenTool, Sigma } from 'lucide-react';
+import { Eraser, Highlighter, PenTool, Sigma, Trash2 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 
-export type NotebookTool = 'pen' | 'highlighter' | 'latex';
+export type NotebookTool = 'pen' | 'highlighter' | 'eraser' | 'latex';
 
 function formatLatexForCanvas(raw: string): string {
   return raw
@@ -134,9 +134,29 @@ export function NotebookCanvas({
     }
   };
 
+  const applyEraserTool = () => {
+    setActiveTool('eraser');
+    activeToolRef.current = 'eraser';
+    const api = excalidrawApiRef.current;
+    if (api) {
+      api.setActiveTool({ type: 'eraser' });
+    }
+  };
+
+  const handleClearCanvas = () => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    api.updateScene({ elements: [] });
+    const emptyJson = JSON.stringify({ elements: [] });
+    lastSerializedRef.current = emptyJson;
+    onSceneChange?.(emptyJson);
+  };
+
   const restorePreferredDrawTool = () => {
     if (activeToolRef.current === 'highlighter') {
       applyHighlighterTool();
+    } else if (activeToolRef.current === 'eraser') {
+      applyEraserTool();
     } else {
       applyPenTool();
     }
@@ -267,6 +287,15 @@ export function NotebookCanvas({
             Marca-texto
           </Button>
           <Button
+            variant={activeTool === 'eraser' ? 'primary' : 'secondary'}
+            size="sm"
+            icon={Eraser}
+            onClick={applyEraserTool}
+            title="Borracha"
+          >
+            Borracha
+          </Button>
+          <Button
             variant={activeTool === 'latex' ? 'primary' : 'secondary'}
             size="sm"
             icon={Sigma}
@@ -274,11 +303,30 @@ export function NotebookCanvas({
           >
             LaTeX
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Trash2}
+            onClick={handleClearCanvas}
+            title="Limpar todo o quadro"
+          >
+            Limpar
+          </Button>
         </div>
       </div>
 
+      <style>{`
+        .publicaplus-clean-canvas .App-menu_left,
+        .publicaplus-clean-canvas .App-menu__left,
+        .publicaplus-clean-canvas .layer-ui__library,
+        .publicaplus-clean-canvas .library-button,
+        .publicaplus-clean-canvas .default-sidebar-trigger {
+          display: none !important;
+        }
+      `}</style>
+
       <div
-        className={`relative w-full min-w-0 overflow-hidden [&_.App-menu__left]:hidden [&_.layer-ui__library]:hidden [&_.library-menu-browse-button]:hidden ${heightClass}`}
+        className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={(e) => {
           if (isSPenEraserEvent(e)) {
