@@ -38,6 +38,7 @@ export interface PersistedSocraticSession {
 export interface SocraticVoiceTutorPanelProps {
   courseCode: string;
   conceptTitle: string;
+  heightClass?: string;
   savedSession?: PersistedSocraticSession | null;
   onSessionChange?: (session: PersistedSocraticSession) => void;
   onInsertLatex?: (formula: string) => void;
@@ -48,6 +49,7 @@ export interface SocraticVoiceTutorPanelProps {
 export function SocraticVoiceTutorPanel({
   courseCode,
   conceptTitle,
+  heightClass = 'h-[620px]',
   savedSession,
   onSessionChange,
   onInsertLatex,
@@ -262,22 +264,24 @@ export function SocraticVoiceTutorPanel({
   };
 
   return (
-    <div className="rounded-xl border border-notebook-accent/30 bg-white/95 p-3.5 shadow-sm space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-notebook-rule pb-2">
-        <div className="flex items-center gap-2">
+    <div
+      className={`flex flex-col rounded-xl border border-notebook-rule bg-white/95 shadow-sm overflow-hidden ${heightClass}`}
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-notebook-rule bg-notebook-paper/70 px-4 py-2.5 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Sparkles
-            className="h-4 w-4 text-notebook-accent"
+            className="h-4 w-4 shrink-0 text-notebook-accent"
             aria-hidden="true"
           />
-          <span className="text-sm font-bold text-notebook-ink">
-            Tutor Socrático por Voz
+          <span className="truncate text-sm font-bold text-notebook-ink">
+            Tutor Socrático
           </span>
-          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
+          <span className="shrink-0 rounded-full bg-sky-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
             {STAGE_LABELS[stage]}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {masterySignal === 'MASTERED' && (
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
               Dominado
@@ -297,7 +301,7 @@ export function SocraticVoiceTutorPanel({
                 return !prev;
               });
             }}
-            className="rounded-lg border border-notebook-rule p-1.5 text-slate-600 hover:bg-notebook-paper"
+            className="rounded-lg border border-notebook-rule bg-white p-1.5 text-slate-600 hover:bg-notebook-paper"
             title={isMuted ? 'Ativar voz da IA' : 'Silenciar voz da IA'}
           >
             {isMuted ? (
@@ -313,11 +317,14 @@ export function SocraticVoiceTutorPanel({
       </div>
 
       {messages.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg bg-notebook-paper/70 p-3 text-xs text-notebook-graphite">
-          <p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-xs text-notebook-graphite">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-notebook-accent">
+            <Sparkles className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <p className="max-w-sm leading-relaxed">
             Já viu <strong>{conceptTitle}</strong> antes? Inicie uma conversa
             por áudio: a IA testa o que você lembra, lê o que você desenhar no
-            quadro com a S Pen e envia automaticamente após uma pausa de 2,5s.
+            quadro e envia automaticamente após uma pausa de 2,5s.
           </p>
           <Button
             variant="primary"
@@ -332,18 +339,18 @@ export function SocraticVoiceTutorPanel({
       ) : (
         <div
           ref={scrollRef}
-          className="max-h-[440px] space-y-2 overflow-y-auto pr-1 text-xs"
+          className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3 text-[13px]"
         >
           {messages.map((msg, idx) => (
             <div
               key={idx}
-              className={`rounded-lg px-3 py-2 leading-relaxed ${
+              className={`rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                 msg.role === 'tutor'
-                  ? 'bg-sky-50/90 text-notebook-ink border border-sky-100'
-                  : 'ml-6 bg-notebook-accent/10 text-notebook-ink'
+                  ? 'mr-6 rounded-tl-sm border border-sky-100 bg-sky-50/70 text-notebook-ink'
+                  : 'ml-10 rounded-tr-sm bg-notebook-accent/12 text-notebook-ink'
               }`}
             >
-              <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 {msg.role === 'tutor' ? 'Tutor IA' : 'Você'}
               </span>
               {msg.text}
@@ -352,99 +359,101 @@ export function SocraticVoiceTutorPanel({
         </div>
       )}
 
-      {(suggestedLatex || suggestedExercise) && (
-        <div className="flex flex-wrap gap-2">
-          {suggestedLatex && onInsertLatex && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Sigma}
-              onClick={() => onInsertLatex(suggestedLatex)}
-            >
-              Jogar fórmula no quadro
-            </Button>
-          )}
-          {suggestedExercise && onStartExercise && (
-            <Button
-              variant="primary"
-              size="sm"
-              icon={BookOpenCheck}
-              onClick={() => onStartExercise(suggestedExercise)}
-            >
-              Resolver exercício sugerido
-            </Button>
-          )}
-        </div>
+      {errorMsg && (
+        <p className="px-4 py-1 text-xs text-red-600 shrink-0">{errorMsg}</p>
       )}
 
-      {errorMsg && <p className="text-xs text-red-600">{errorMsg}</p>}
-
       {messages.length > 0 && (
-        <form
-          className="flex flex-wrap items-center gap-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const trimmed = input.trim();
-            if (trimmed) void handleTurn(trimmed);
-          }}
-        >
-          {isSupported && (
-            <Button
-              type="button"
-              variant={isRecording ? 'primary' : 'secondary'}
-              size="sm"
-              icon={isRecording ? MicOff : Mic}
-              onClick={() => {
-                if (isRecording) {
-                  stopRecording();
-                } else {
-                  ignoredTranscriptRef.current = '';
-                  clearTranscript();
-                  setInput('');
-                  startRecording();
-                }
-              }}
-              title={
-                isRecording
-                  ? 'Parar gravação (envia sozinho após 2,5s de pausa)'
-                  : 'Responder por voz (envio automático após pausa)'
-              }
-            >
-              {isRecording ? 'Ouvindo...' : 'Falar'}
-            </Button>
+        <div className="border-t border-notebook-rule bg-notebook-paper/40 px-3 py-2.5 space-y-2 shrink-0">
+          {suggestedExercise && onStartExercise && (
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={BookOpenCheck}
+                onClick={() => onStartExercise(suggestedExercise)}
+              >
+                Resolver exercício sugerido
+              </Button>
+              {suggestedLatex && onInsertLatex && (
+                <button
+                  type="button"
+                  onClick={() => onInsertLatex(suggestedLatex)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-notebook-accent hover:underline"
+                >
+                  <Sigma className="h-3 w-3" aria-hidden="true" />
+                  Reinserir fórmula
+                </button>
+              )}
+            </div>
           )}
 
-          {onExportCanvasImage && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              icon={PenTool}
-              disabled={isLoading}
-              onClick={() => void handleTurn(input.trim() || undefined, true)}
-              title="Envia o que você desenhou/escreveu no quadro para o Tutor IA validar"
-            >
-              Validar Quadro
-            </Button>
-          )}
-
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Fale (envia após pausa) ou digite..."
-            className="min-w-[160px] flex-1 rounded-lg border border-notebook-rule bg-white px-2.5 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            icon={isLoading ? Loader2 : Send}
-            disabled={isLoading || !input.trim()}
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = input.trim();
+              if (trimmed) void handleTurn(trimmed);
+            }}
           >
-            Enviar
-          </Button>
-        </form>
+            {isSupported && (
+              <Button
+                type="button"
+                variant={isRecording ? 'primary' : 'secondary'}
+                size="sm"
+                icon={isRecording ? MicOff : Mic}
+                onClick={() => {
+                  if (isRecording) {
+                    stopRecording();
+                  } else {
+                    ignoredTranscriptRef.current = '';
+                    clearTranscript();
+                    setInput('');
+                    startRecording();
+                  }
+                }}
+                title={
+                  isRecording
+                    ? 'Parar gravação (envia sozinho após 2,5s de pausa)'
+                    : 'Falar (envio automático após pausa)'
+                }
+              >
+                {isRecording ? 'Ouvindo' : 'Falar'}
+              </Button>
+            )}
+
+            {onExportCanvasImage && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={PenTool}
+                disabled={isLoading}
+                onClick={() => void handleTurn(input.trim() || undefined, true)}
+                title="Enviar quadro atual para o Tutor IA validar"
+              >
+                Quadro
+              </Button>
+            )}
+
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Fale ou digite..."
+              className="min-w-0 flex-1 rounded-full border border-notebook-rule bg-white px-3 py-1.5 text-xs text-notebook-ink focus:border-notebook-accent focus:outline-none"
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              icon={isLoading ? Loader2 : Send}
+              disabled={isLoading || !input.trim()}
+            >
+              Enviar
+            </Button>
+          </form>
+        </div>
       )}
     </div>
   );

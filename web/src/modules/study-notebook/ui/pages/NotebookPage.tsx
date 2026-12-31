@@ -751,12 +751,13 @@ export function NotebookPage() {
                     : ''
               }`}
             >
-              {/* Painel lateral do Tutor Socrático à esquerda (50% / mesmo tamanho do quadro) */}
+              {/* Painel lateral do Tutor Socrático à esquerda (50% / mesma altura do quadro) */}
               {studyMode === 'tutor' && selectedConcept && (
-                <aside aria-label="Tutor Socrático por Voz" className="h-fit">
+                <aside aria-label="Tutor Socrático por Voz">
                   <SocraticVoiceTutorPanel
                     courseCode={selectedCourse}
                     conceptTitle={selectedConcept}
+                    heightClass={isFocusMode ? 'h-[78vh] min-h-[600px]' : 'h-[626px]'}
                     savedSession={socraticSession}
                     onSessionChange={(nextSession) => {
                       isDirtyRef.current = true;
@@ -782,7 +783,7 @@ export function NotebookPage() {
                 <NotebookCanvas
                   key={selectedCourse}
                   title={`${selectedCourse} — ${selectedConcept}`}
-                  heightClass={isFocusMode ? 'h-[74vh] min-h-[560px]' : 'h-[580px]'}
+                  heightClass={isFocusMode ? 'h-[calc(78vh-46px)] min-h-[554px]' : 'h-[580px]'}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {

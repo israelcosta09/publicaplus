@@ -234,15 +234,10 @@ export function NotebookCanvas({
 
   return (
     <div className="rounded-xl border border-notebook-rule bg-white/90 shadow-sm overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-notebook-rule bg-notebook-paper/80 px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-handwritten text-lg font-bold text-notebook-ink">
-            {title}
-          </span>
-          <span className="rounded-full border border-notebook-rule bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-            botão S Pen = borracha
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-2 border-b border-notebook-rule bg-notebook-paper/70 px-3 py-2">
+        <span className="truncate font-handwritten text-base font-bold text-notebook-ink">
+          {title}
+        </span>
 
         <div
           className="flex items-center gap-1.5"
