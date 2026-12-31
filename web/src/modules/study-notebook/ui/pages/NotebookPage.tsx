@@ -147,6 +147,7 @@ export function NotebookPage() {
   const [videoTimestampSeconds, setVideoTimestampSeconds] = useState<number>(0);
   const [isVideoVisible, setIsVideoVisible] = useState<boolean>(true);
   const [studyMode, setStudyMode] = useState<'tutor' | 'video'>('tutor');
+  const [isTutorExpanded, setIsTutorExpanded] = useState<boolean>(true);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
   const [videoLayout, setVideoLayout] = useState<'side' | 'top'>('side');
   const [isLatexModalOpen, setIsLatexModalOpen] = useState<boolean>(false);
@@ -744,35 +745,12 @@ export function NotebookPage() {
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
-                studyMode === 'tutor'
-                  ? 'xl:grid-cols-[360px_minmax(0,1fr)]'
-                  : studyMode === 'video' && isVideoVisible && videoLayout === 'side'
-                    ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
-                    : ''
+                studyMode === 'video' && isVideoVisible && videoLayout === 'side'
+                  ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
+                  : ''
               }`}
             >
-              {/* Painel lateral do Tutor Socrático à esquerda (50% / mesma altura do quadro) */}
-              {studyMode === 'tutor' && selectedConcept && (
-                <aside aria-label="Tutor Socrático por Voz">
-                  <SocraticVoiceTutorPanel
-                    courseCode={selectedCourse}
-                    conceptTitle={selectedConcept}
-                    heightClass={isFocusMode ? 'h-[calc(100vh-150px)] min-h-[480px]' : 'h-[calc(100vh-210px)] min-h-[480px]'}
-                    savedSession={socraticSession}
-                    onSessionChange={(nextSession) => {
-                      isDirtyRef.current = true;
-                      setSocraticSession(nextSession);
-                    }}
-                    onInsertLatex={handleInsertLatex}
-                    onStartExercise={() => setActiveCycleTab('list')}
-                    onExportCanvasImage={async () =>
-                      (await exportCanvasImageRef.current?.()) ?? null
-                    }
-                  />
-                </aside>
-              )}
-
-              {/* Folha Excalidraw (à direita no modo Tutor) + Blocos LaTeX */}
+              {/* Folha Excalidraw (100% da largura no modo Tutor, com Tutor flutuante recolhível dentro do quadro) */}
               <div
                 className={`min-w-0 space-y-3 ${
                   studyMode === 'video' && isVideoVisible && videoLayout === 'top'
@@ -780,29 +758,76 @@ export function NotebookPage() {
                     : ''
                 }`}
               >
-                <NotebookCanvas
-                  key={selectedCourse}
-                  title={`${selectedCourse} — ${selectedConcept}`}
-                  heightClass={isFocusMode ? 'h-[calc(100vh-196px)] min-h-[434px]' : 'h-[calc(100vh-256px)] min-h-[434px]'}
-                  initialSceneJson={sceneJson}
-                  onOpenLatex={() => setIsLatexModalOpen(true)}
-                  onInsertLatexReady={(fn) => {
-                    insertLatexOnCanvasRef.current = fn;
-                  }}
-                  onExportImageReady={(fn) => {
-                    exportCanvasImageRef.current = fn;
-                  }}
-                  onSceneChange={(nextJson) => {
-                    if (nextJson === sceneJsonRef.current) return;
-                    sceneJsonRef.current = nextJson;
-                    isDirtyRef.current = true;
-                    if (nextJson === '{"elements":[]}') {
-                      void handleSaveSheet();
-                    } else {
-                      scheduleAutosave();
-                    }
-                  }}
-                />
+                <div className="relative">
+                  <NotebookCanvas
+                    key={selectedCourse}
+                    title={`${selectedCourse} — ${selectedConcept}`}
+                    heightClass={isFocusMode ? 'h-[calc(100vh-196px)] min-h-[434px]' : 'h-[calc(100vh-256px)] min-h-[434px]'}
+                    initialSceneJson={sceneJson}
+                    onOpenLatex={() => setIsLatexModalOpen(true)}
+                    onInsertLatexReady={(fn) => {
+                      insertLatexOnCanvasRef.current = fn;
+                    }}
+                    onExportImageReady={(fn) => {
+                      exportCanvasImageRef.current = fn;
+                    }}
+                    onSceneChange={(nextJson) => {
+                      if (nextJson === sceneJsonRef.current) return;
+                      sceneJsonRef.current = nextJson;
+                      isDirtyRef.current = true;
+                      if (nextJson === '{"elements":[]}') {
+                        void handleSaveSheet();
+                      } else {
+                        scheduleAutosave();
+                      }
+                    }}
+                  />
+
+                  {studyMode === 'tutor' && selectedConcept && (
+                    <div className="absolute bottom-14 left-3 z-20 max-w-[calc(100%-24px)]">
+                      {isTutorExpanded ? (
+                        <div className="w-[340px] max-w-full drop-shadow-lg">
+                          <div className="mb-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setIsTutorExpanded(false)}
+                              className="rounded-full border border-notebook-rule bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 shadow-xs hover:bg-notebook-paper"
+                            >
+                              Minimizar Tutor −
+                            </button>
+                          </div>
+                          <SocraticVoiceTutorPanel
+                            courseCode={selectedCourse}
+                            conceptTitle={selectedConcept}
+                            heightClass="h-[380px]"
+                            savedSession={socraticSession}
+                            onSessionChange={(nextSession) => {
+                              isDirtyRef.current = true;
+                              setSocraticSession(nextSession);
+                            }}
+                            onInsertLatex={handleInsertLatex}
+                            onStartExercise={() => setActiveCycleTab('list')}
+                            onExportCanvasImage={async () =>
+                              (await exportCanvasImageRef.current?.()) ?? null
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setIsTutorExpanded(true)}
+                          className="inline-flex items-center gap-2 rounded-full border border-notebook-accent/40 bg-white/95 px-4 py-2 text-xs font-bold text-notebook-ink shadow-md hover:bg-sky-50"
+                        >
+                          <Sparkles
+                            className="h-4 w-4 text-notebook-accent"
+                            aria-hidden="true"
+                          />
+                          Tutor Socrático
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 {/* Blocos LaTeX inseridos na folha */}
                 <div className="rounded-xl border border-notebook-rule bg-white/90 p-3 shadow-sm">
