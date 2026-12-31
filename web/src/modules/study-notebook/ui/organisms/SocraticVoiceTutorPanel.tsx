@@ -26,7 +26,7 @@ const STAGE_LABELS: Record<SocraticStage, string> = {
   FEYNMAN: '4. Fechamento Feynman',
 };
 
-interface PersistedSocraticSession {
+export interface PersistedSocraticSession {
   stage: SocraticStage;
   messages: SocraticTutorMessage[];
   masterySignal: string;
@@ -35,13 +35,11 @@ interface PersistedSocraticSession {
   suggestedExercise: string | null;
 }
 
-function getStorageKey(courseCode: string, conceptTitle: string): string {
-  return `publicaplus:socratic:${courseCode.toUpperCase()}:${conceptTitle}`;
-}
-
 export interface SocraticVoiceTutorPanelProps {
   courseCode: string;
   conceptTitle: string;
+  savedSession?: PersistedSocraticSession | null;
+  onSessionChange?: (session: PersistedSocraticSession) => void;
   onInsertLatex?: (formula: string) => void;
   onStartExercise?: (prompt: string) => void;
   onExportCanvasImage?: () => Promise<string | null>;
@@ -50,6 +48,8 @@ export interface SocraticVoiceTutorPanelProps {
 export function SocraticVoiceTutorPanel({
   courseCode,
   conceptTitle,
+  savedSession,
+  onSessionChange,
   onInsertLatex,
   onStartExercise,
   onExportCanvasImage,
@@ -79,7 +79,7 @@ export function SocraticVoiceTutorPanel({
     clear: clearTranscript,
   } = useVoiceTranscription();
 
-  // Restore saved conversation for this course/concept
+  // Restore saved conversation from PostgreSQL (synced across tablet & desktop)
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -94,22 +94,16 @@ export function SocraticVoiceTutorPanel({
     setInput('');
     setErrorMsg(null);
 
-    try {
-      const raw = window.localStorage.getItem(
-        getStorageKey(courseCode, conceptTitle)
+    if (savedSession && Array.isArray(savedSession.messages)) {
+      setStage(savedSession.stage ?? 'DIAGNOSTIC');
+      setMessages(savedSession.messages);
+      setMasterySignal(savedSession.masterySignal ?? 'PROGRESSING');
+      setDetectedGaps(
+        Array.isArray(savedSession.detectedGaps) ? savedSession.detectedGaps : []
       );
-      if (raw) {
-        const saved = JSON.parse(raw) as PersistedSocraticSession;
-        setStage(saved.stage ?? 'DIAGNOSTIC');
-        setMessages(Array.isArray(saved.messages) ? saved.messages : []);
-        setMasterySignal(saved.masterySignal ?? 'PROGRESSING');
-        setDetectedGaps(Array.isArray(saved.detectedGaps) ? saved.detectedGaps : []);
-        setSuggestedLatex(saved.suggestedLatex ?? null);
-        setSuggestedExercise(saved.suggestedExercise ?? null);
-        return;
-      }
-    } catch {
-      // ignore corrupted storage
+      setSuggestedLatex(savedSession.suggestedLatex ?? null);
+      setSuggestedExercise(savedSession.suggestedExercise ?? null);
+      return;
     }
 
     setMessages([]);
@@ -118,37 +112,12 @@ export function SocraticVoiceTutorPanel({
     setDetectedGaps([]);
     setSuggestedLatex(null);
     setSuggestedExercise(null);
-  }, [courseCode, conceptTitle]);
+  }, [courseCode, conceptTitle, savedSession]);
 
-  // Persist conversation whenever it updates
-  useEffect(() => {
-    if (!courseCode || !conceptTitle || messages.length === 0) return;
-    try {
-      const payload: PersistedSocraticSession = {
-        stage,
-        messages,
-        masterySignal,
-        detectedGaps,
-        suggestedLatex,
-        suggestedExercise,
-      };
-      window.localStorage.setItem(
-        getStorageKey(courseCode, conceptTitle),
-        JSON.stringify(payload)
-      );
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [
-    courseCode,
-    conceptTitle,
-    stage,
-    messages,
-    masterySignal,
-    detectedGaps,
-    suggestedLatex,
-    suggestedExercise,
-  ]);
+  // Persist conversation to PostgreSQL via NotebookPage auto-save
+  const persistSession = (next: PersistedSocraticSession) => {
+    onSessionChange?.(next);
+  };
 
   // Sync voice transcript without concatenating previously sent messages
   useEffect(() => {
@@ -204,7 +173,7 @@ export function SocraticVoiceTutorPanel({
     window.speechSynthesis.speak(utterance);
   };
 
-  const handleTurn = async (studentText?: string, includeCanvas = false) => {
+  const handleTurn = async (studentText?: string, includeCanvas = true) => {
     if (!courseCode || !conceptTitle || isLoading) return;
     setErrorMsg(null);
     if (pauseTimerRef.current) {
@@ -225,7 +194,9 @@ export function SocraticVoiceTutorPanel({
 
     const displayStudentMsg =
       studentText ||
-      (canvasImageBase64 ? '[Enviei minha resposta desenhada no quadro]' : undefined);
+      (canvasImageBase64 && messages.length > 0
+        ? '[Enviei minha resposta desenhada no quadro]'
+        : undefined);
 
     const nextHistory: SocraticTutorMessage[] = displayStudentMsg
       ? [...messages, { role: 'student', text: displayStudentMsg }]
@@ -251,20 +222,28 @@ export function SocraticVoiceTutorPanel({
         ...nextHistory,
         { role: 'tutor', text: response.tutorReply },
       ];
+      const nextGaps = response.detectedGaps?.length
+        ? Array.from(new Set([...detectedGaps, ...response.detectedGaps]))
+        : detectedGaps;
+      const nextLatex = response.suggestedLatexFormula ?? suggestedLatex;
+      const nextExercise = response.suggestedExercisePrompt ?? suggestedExercise;
+
       setMessages(updated);
       setStage(response.nextStage);
       setMasterySignal(response.masterySignal);
-      if (response.detectedGaps?.length) {
-        setDetectedGaps((prev) =>
-          Array.from(new Set([...prev, ...response.detectedGaps]))
-        );
-      }
-      if (response.suggestedLatexFormula) {
-        setSuggestedLatex(response.suggestedLatexFormula);
-      }
-      if (response.suggestedExercisePrompt) {
-        setSuggestedExercise(response.suggestedExercisePrompt);
-      }
+      setDetectedGaps(nextGaps);
+      setSuggestedLatex(nextLatex);
+      setSuggestedExercise(nextExercise);
+
+      persistSession({
+        stage: response.nextStage,
+        messages: updated,
+        masterySignal: response.masterySignal,
+        detectedGaps: nextGaps,
+        suggestedLatex: nextLatex,
+        suggestedExercise: nextExercise,
+      });
+
       speak(response.tutorReply);
     } catch {
       setErrorMsg(

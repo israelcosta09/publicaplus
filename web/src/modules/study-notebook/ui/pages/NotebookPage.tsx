@@ -42,7 +42,10 @@ import {
 import { NotebookCanvas } from '@modules/study-notebook/ui/organisms/NotebookCanvas';
 import { LatexEditorModal } from '@modules/study-notebook/ui/organisms/LatexEditorModal';
 import { GuidedExerciseWorkspace } from '@modules/study-notebook/ui/organisms/GuidedExerciseWorkspace';
-import { SocraticVoiceTutorPanel } from '@modules/study-notebook/ui/organisms/SocraticVoiceTutorPanel';
+import {
+  SocraticVoiceTutorPanel,
+  type PersistedSocraticSession,
+} from '@modules/study-notebook/ui/organisms/SocraticVoiceTutorPanel';
 
 const STUDY_CYCLE_TABS = [
   { id: 'notes', label: '1. Anotações & Vídeo', icon: BookOpen },
@@ -136,6 +139,8 @@ export function NotebookPage() {
   const [newConceptName, setNewConceptName] = useState('');
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [sceneJson, setSceneJson] = useState<string>('{}');
+  const [socraticSession, setSocraticSession] =
+    useState<PersistedSocraticSession | null>(null);
   const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState<string>('');
   const [videoTitle, setVideoTitle] = useState<string>('');
@@ -240,12 +245,19 @@ export function NotebookPage() {
     if (matched) {
       setActivePageId(matched.id);
       setSceneJson(matched.sceneJson);
+      try {
+        const parsedScene = JSON.parse(matched.sceneJson);
+        setSocraticSession(parsedScene?.socraticSession ?? null);
+      } catch {
+        setSocraticSession(null);
+      }
       setLatexBlocks(matched.latexBlocks);
       setVideoUrl(matched.videoUrl ?? '');
       setVideoTimestampSeconds(matched.videoTimestampSeconds || 0);
     } else {
       setActivePageId(null);
       setSceneJson('{}');
+      setSocraticSession(null);
       setLatexBlocks([]);
       setVideoUrl('');
       setVideoTimestampSeconds(0);
@@ -270,10 +282,25 @@ export function NotebookPage() {
       return;
     }
 
+    let mergedSceneJson = sceneJson;
+    try {
+      const parsed = JSON.parse(sceneJson || '{}');
+      mergedSceneJson = JSON.stringify({
+        ...parsed,
+        elements: Array.isArray(parsed?.elements) ? parsed.elements : [],
+        ...(socraticSession ? { socraticSession } : {}),
+      });
+    } catch {
+      mergedSceneJson = JSON.stringify({
+        elements: [],
+        ...(socraticSession ? { socraticSession } : {}),
+      });
+    }
+
     const payload = {
       courseCode: selectedCourse.trim(),
       conceptTitle: selectedConcept.trim(),
-      sceneJson,
+      sceneJson: mergedSceneJson,
       latexBlocksJson: JSON.stringify(latexBlocks),
       videoUrl: videoUrl.trim() || undefined,
       videoTimestampSeconds,
@@ -307,7 +334,7 @@ export function NotebookPage() {
       }
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [sceneJson, latexBlocks, selectedCourse, selectedConcept]);
+  }, [sceneJson, socraticSession, latexBlocks, selectedCourse, selectedConcept]);
 
   const handleSaveVideoBookmark = async () => {
     setBookmarkFeedback(null);
@@ -706,6 +733,11 @@ export function NotebookPage() {
                   <SocraticVoiceTutorPanel
                     courseCode={selectedCourse}
                     conceptTitle={selectedConcept}
+                    savedSession={socraticSession}
+                    onSessionChange={(nextSession) => {
+                      isDirtyRef.current = true;
+                      setSocraticSession(nextSession);
+                    }}
                     onInsertLatex={handleInsertLatex}
                     onStartExercise={() => setActiveCycleTab('list')}
                     onExportCanvasImage={async () =>
