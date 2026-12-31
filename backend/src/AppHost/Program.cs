@@ -7,7 +7,8 @@ var postgres = builder.AddPostgres(
     "postgres",
     userName: builder.AddParameter("postgres-user"),
     password: builder.AddParameter("postgres-password", secret: true))
-    .WithDataVolume("publicaplus-postgres-data");
+    .WithDataVolume("publicaplus-postgres-data")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var reviewRemindersDb = postgres.AddDatabase("review-reminders-db");
 var curriculumCatalogDb = postgres.AddDatabase("curriculum-catalog-db");
@@ -68,12 +69,14 @@ var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26
     // .WithEnvironment("KC_HOSTNAME", "http://192.168.0.14:8080")
     .WithEnvironment("KC_HOSTNAME_STRICT", "false")
     .WithEnvironment("KC_HTTP_ENABLED", "true")
+    .WithVolume("publicaplus-keycloak-data", "/opt/keycloak/data")
     .WithBindMount(
         Path.Combine(identityDirectory, "keycloak", "realm-publicaplus.json"),
         "/opt/keycloak/data/import/realm-publicaplus.json",
         isReadOnly: true)
     .WithArgs("start-dev", "--import-realm")
-    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http", isProxied: false);
+    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http", isProxied: false)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var loki = builder.AddContainer("loki", "grafana/loki", "3.4.2")
     .WithBindMount(
