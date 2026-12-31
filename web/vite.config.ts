@@ -25,9 +25,17 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/realms': {
-        target: 'http://localhost:8080',
+        target: 'http://127.0.0.1:8080',
         changeOrigin: false,
-        xfwd: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const host = req.headers.host || '';
+            const isTunnel = host.endsWith('.trycloudflare.com');
+            proxyReq.setHeader('X-Forwarded-Host', host);
+            proxyReq.setHeader('X-Forwarded-Proto', isTunnel ? 'https' : 'http');
+            proxyReq.setHeader('X-Forwarded-Port', isTunnel ? '443' : '5173');
+          });
+        },
       },
       '/resources': {
         target: 'http://localhost:8080',

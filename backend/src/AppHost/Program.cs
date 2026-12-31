@@ -68,6 +68,7 @@ var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin")
     // .WithEnvironment("KC_HOSTNAME", "http://192.168.0.14:8080")
     .WithEnvironment("KC_HOSTNAME_STRICT", "false")
+    .WithEnvironment("KC_PROXY_HEADERS", "xforwarded")
     .WithEnvironment("KC_HTTP_ENABLED", "true")
     .WithVolume("publicaplus-keycloak-data", "/opt/keycloak/data")
     .WithBindMount(
