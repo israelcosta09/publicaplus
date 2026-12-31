@@ -87,6 +87,7 @@ export function NotebookCanvas({
   const activeToolRef = useRef<NotebookTool>('pen');
   const lastDrawToolRef = useRef<'pen' | 'highlighter'>('pen');
   const prevHoverButtonPressedRef = useRef(false);
+  const lastToggleAtRef = useRef(0);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
@@ -185,8 +186,9 @@ export function NotebookCanvas({
     const api = excalidrawApiRef.current;
     if (!api) return;
 
-    // When touching with S Pen, keep whichever tool is currently active (pen, highlighter or eraser toggled via side button)
+    // Reset hover latch whenever the pen touches the screen so the next hover click always toggles cleanly
     if (event.pointerType === 'pen') {
+      prevHoverButtonPressedRef.current = false;
       restorePreferredDrawTool();
       return;
     }
@@ -198,12 +200,12 @@ export function NotebookCanvas({
   };
 
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
-    // Galaxy Tab S6 Chrome Android reports S Pen side button click in hover as:
-    // pointerType='pen', pressure=0, buttons=1 (pressed) -> buttons=0 (released).
-    // Toggle between Eraser and last drawing tool (Pen/Highlighter) on each side-button press!
     if (event.pointerType === 'pen' && event.pressure === 0) {
       const isPressed = event.buttons === 1 || isSPenEraserEvent(event);
       if (isPressed && !prevHoverButtonPressedRef.current) {
+        const now = Date.now();
+        if (now - lastToggleAtRef.current < 250) return;
+        lastToggleAtRef.current = now;
         prevHoverButtonPressedRef.current = true;
         if (activeToolRef.current === 'eraser') {
           if (lastDrawToolRef.current === 'highlighter') {
