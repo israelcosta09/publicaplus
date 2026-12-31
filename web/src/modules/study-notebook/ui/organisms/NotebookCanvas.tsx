@@ -78,6 +78,7 @@ export function NotebookCanvas({
 }: NotebookCanvasProps) {
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const activeToolRef = useRef<NotebookTool>('pen');
+  const isBarrelErasingRef = useRef(false);
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
 
@@ -169,15 +170,49 @@ export function NotebookCanvas({
       (event.buttons & 32) === 32 ||
       (event.buttons & 2) === 2);
 
+  const redispatchAsPrimary = (
+    type: 'pointerdown' | 'pointermove' | 'pointerup',
+    event: React.PointerEvent<HTMLDivElement>,
+    buttons: number
+  ) => {
+    const ne = event.nativeEvent;
+    const synthetic = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: ne.pointerId,
+      pointerType: ne.pointerType,
+      isPrimary: ne.isPrimary,
+      clientX: ne.clientX,
+      clientY: ne.clientY,
+      screenX: ne.screenX,
+      screenY: ne.screenY,
+      pressure: ne.pressure || (buttons ? 0.5 : 0),
+      width: ne.width,
+      height: ne.height,
+      tiltX: ne.tiltX,
+      tiltY: ne.tiltY,
+      button: 0,
+      buttons,
+    });
+    (event.target as EventTarget | null)?.dispatchEvent(synthetic);
+  };
+
   const handlePointerInteraction = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.nativeEvent.isTrusted) return;
     const api = excalidrawApiRef.current;
     if (!api) return;
 
-    // Samsung S Pen side button (barrel eraser): button 2 or 5, buttons bitmask 2 or 32
+    // Samsung S Pen side button (barrel eraser): intercept button 2/5 and re-dispatch as button 0 while holding
     if (event.pointerType === 'pen') {
       if (isSPenEraserEvent(event)) {
+        event.stopPropagation();
+        event.preventDefault();
+        isBarrelErasingRef.current = true;
         api.setActiveTool({ type: 'eraser' });
+        redispatchAsPrimary('pointerdown', event, 1);
       } else {
+        isBarrelErasingRef.current = false;
         restorePreferredDrawTool();
       }
       return;
@@ -187,6 +222,28 @@ export function NotebookCanvas({
     if (event.pointerType === 'touch') {
       api.setActiveTool({ type: 'hand' });
     }
+  };
+
+  const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.nativeEvent.isTrusted) return;
+    if (isBarrelErasingRef.current) {
+      event.stopPropagation();
+      event.preventDefault();
+      redispatchAsPrimary('pointermove', event, 1);
+      return;
+    }
+    if (isSPenEraserEvent(event)) {
+      excalidrawApiRef.current?.setActiveTool({ type: 'eraser' });
+    }
+  };
+
+  const handlePointerUpCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.nativeEvent.isTrusted || !isBarrelErasingRef.current) return;
+    event.stopPropagation();
+    event.preventDefault();
+    isBarrelErasingRef.current = false;
+    redispatchAsPrimary('pointerup', event, 0);
+    restorePreferredDrawTool();
   };
 
   const handleLatexClick = () => {
@@ -328,11 +385,9 @@ export function NotebookCanvas({
       <div
         className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden touch-none ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
-        onPointerMoveCapture={(e) => {
-          if (isSPenEraserEvent(e)) {
-            excalidrawApiRef.current?.setActiveTool({ type: 'eraser' });
-          }
-        }}
+        onPointerMoveCapture={handlePointerMoveCapture}
+        onPointerUpCapture={handlePointerUpCapture}
+        onPointerCancelCapture={handlePointerUpCapture}
         onContextMenu={(e) => e.preventDefault()}
       >
         <Excalidraw
