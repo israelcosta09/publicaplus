@@ -111,7 +111,7 @@ export function NotebookCanvas({
       api.updateScene({
         appState: {
           currentItemStrokeColor: '#1E293B',
-          currentItemStrokeWidth: 2,
+          currentItemStrokeWidth: 1,
           currentItemOpacity: 100,
         },
       });
@@ -289,7 +289,7 @@ export function NotebookCanvas({
             appState: {
               viewBackgroundColor: '#FDF8EC',
               currentItemStrokeColor: '#1E293B',
-              currentItemStrokeWidth: 2,
+              currentItemStrokeWidth: 1,
               currentItemOpacity: 100,
             },
           }}

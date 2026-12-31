@@ -745,7 +745,7 @@ export function NotebookPage() {
             <div
               className={`grid grid-cols-1 gap-4 ${
                 studyMode === 'tutor'
-                  ? 'xl:grid-cols-2'
+                  ? 'xl:grid-cols-[360px_minmax(0,1fr)]'
                   : studyMode === 'video' && isVideoVisible && videoLayout === 'side'
                     ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
                     : ''
@@ -757,7 +757,7 @@ export function NotebookPage() {
                   <SocraticVoiceTutorPanel
                     courseCode={selectedCourse}
                     conceptTitle={selectedConcept}
-                    heightClass={isFocusMode ? 'h-[78vh] min-h-[600px]' : 'h-[626px]'}
+                    heightClass={isFocusMode ? 'h-[82vh] min-h-[680px]' : 'h-[76vh] min-h-[640px]'}
                     savedSession={socraticSession}
                     onSessionChange={(nextSession) => {
                       isDirtyRef.current = true;
@@ -783,7 +783,7 @@ export function NotebookPage() {
                 <NotebookCanvas
                   key={selectedCourse}
                   title={`${selectedCourse} — ${selectedConcept}`}
-                  heightClass={isFocusMode ? 'h-[calc(78vh-46px)] min-h-[554px]' : 'h-[580px]'}
+                  heightClass={isFocusMode ? 'h-[calc(82vh-46px)] min-h-[634px]' : 'h-[calc(76vh-46px)] min-h-[594px]'}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {
