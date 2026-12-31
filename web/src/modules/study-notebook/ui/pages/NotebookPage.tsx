@@ -152,11 +152,21 @@ export function NotebookPage() {
     x: 0,
     y: 0,
   });
+  const [tutorSize, setTutorSize] = useState<{ width: number; height: number }>({
+    width: 360,
+    height: 400,
+  });
   const tutorDragRef = useRef<{
     startX: number;
     startY: number;
     originX: number;
     originY: number;
+  } | null>(null);
+  const tutorResizeRef = useRef<{
+    startX: number;
+    startY: number;
+    originW: number;
+    originH: number;
   } | null>(null);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
 
@@ -848,9 +858,10 @@ export function NotebookPage() {
                     >
                       {isTutorExpanded ? (
                         <div
-                          className={`${
-                            isFocusMode ? 'w-[400px]' : 'w-[340px]'
-                          } max-w-full drop-shadow-lg`}
+                          className="relative max-w-[92vw] drop-shadow-lg"
+                          style={{
+                            width: `${tutorSize.width}px`,
+                          }}
                         >
                           <div
                             className="mb-1 flex items-center justify-between gap-2 rounded-full border border-notebook-rule bg-white/95 px-2.5 py-1 shadow-xs cursor-grab active:cursor-grabbing touch-none select-none"
@@ -893,21 +904,70 @@ export function NotebookPage() {
                               Minimizar −
                             </button>
                           </div>
-                          <SocraticVoiceTutorPanel
-                            courseCode={selectedCourse}
-                            conceptTitle={selectedConcept}
-                            heightClass={isFocusMode ? 'h-[460px]' : 'h-[380px]'}
-                            savedSession={socraticSession}
-                            onSessionChange={(nextSession) => {
-                              isDirtyRef.current = true;
-                              setSocraticSession(nextSession);
-                            }}
-                            onInsertLatex={handleInsertLatex}
-                            onStartExercise={() => setActiveCycleTab('list')}
-                            onExportCanvasImage={async () =>
-                              (await exportCanvasImageRef.current?.()) ?? null
-                            }
-                          />
+                          <div
+                            className="relative"
+                            style={{ height: `${tutorSize.height}px` }}
+                          >
+                            <SocraticVoiceTutorPanel
+                              courseCode={selectedCourse}
+                              conceptTitle={selectedConcept}
+                              heightClass="h-full"
+                              savedSession={socraticSession}
+                              onSessionChange={(nextSession) => {
+                                isDirtyRef.current = true;
+                                setSocraticSession(nextSession);
+                              }}
+                              onInsertLatex={handleInsertLatex}
+                              onStartExercise={() => setActiveCycleTab('list')}
+                              onExportCanvasImage={async () =>
+                                (await exportCanvasImageRef.current?.()) ?? null
+                              }
+                            />
+                            <div
+                              role="separator"
+                              aria-label="Redimensionar Tutor"
+                              title="Arraste para redimensionar o Tutor"
+                              className="absolute bottom-0 right-0 z-30 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-0.5 text-[10px] text-slate-400 hover:text-notebook-accent touch-none select-none"
+                              onPointerDown={(e) => {
+                                e.stopPropagation();
+                                e.currentTarget.setPointerCapture(e.pointerId);
+                                tutorResizeRef.current = {
+                                  startX: e.clientX,
+                                  startY: e.clientY,
+                                  originW: tutorSize.width,
+                                  originH: tutorSize.height,
+                                };
+                              }}
+                              onPointerMove={(e) => {
+                                if (!tutorResizeRef.current) return;
+                                const nextW = Math.min(
+                                  680,
+                                  Math.max(
+                                    280,
+                                    tutorResizeRef.current.originW +
+                                      (e.clientX - tutorResizeRef.current.startX)
+                                  )
+                                );
+                                const nextH = Math.min(
+                                  720,
+                                  Math.max(
+                                    260,
+                                    tutorResizeRef.current.originH +
+                                      (e.clientY - tutorResizeRef.current.startY)
+                                  )
+                                );
+                                setTutorSize({ width: nextW, height: nextH });
+                              }}
+                              onPointerUp={() => {
+                                tutorResizeRef.current = null;
+                              }}
+                              onPointerCancel={() => {
+                                tutorResizeRef.current = null;
+                              }}
+                            >
+                              ◢
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         <button
