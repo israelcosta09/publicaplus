@@ -86,6 +86,7 @@ export function NotebookCanvas({
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const activeToolRef = useRef<NotebookTool>('pen');
   const hoverEraserArmedRef = useRef(false);
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
 
@@ -177,15 +178,61 @@ export function NotebookCanvas({
       (event.buttons & 32) === 32 ||
       (event.buttons & 2) === 2);
 
+  const eraseAtPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const api = excalidrawApiRef.current;
+    const container = canvasContainerRef.current;
+    if (!api || !container) return;
+
+    const rect = container.getBoundingClientRect();
+    const appState = api.getAppState?.() ?? {};
+    const zoom = appState.zoom?.value ?? 1;
+    const sceneX = (event.clientX - rect.left) / zoom - (appState.scrollX ?? 0);
+    const sceneY = (event.clientY - rect.top) / zoom - (appState.scrollY ?? 0);
+    const hitRadius = 16 / zoom;
+
+    const elements = (api.getSceneElements?.() ?? []) as any[];
+    let removedAny = false;
+    const remaining = elements.filter((el) => {
+      if (el.isDeleted) return false;
+      const minX = Math.min(el.x, el.x + (el.width ?? 0)) - hitRadius;
+      const maxX = Math.max(el.x, el.x + (el.width ?? 0)) + hitRadius;
+      const minY = Math.min(el.y, el.y + (el.height ?? 0)) - hitRadius;
+      const maxY = Math.max(el.y, el.y + (el.height ?? 0)) + hitRadius;
+
+      if (sceneX < minX || sceneX > maxX || sceneY < minY || sceneY > maxY) {
+        return true;
+      }
+
+      // For freedraw strokes, check point proximity so we only erase touched strokes
+      if (el.type === 'freedraw' && Array.isArray(el.points) && el.points.length > 0) {
+        const hitPoint = el.points.some((pt: [number, number]) => {
+          const px = el.x + pt[0];
+          const py = el.y + pt[1];
+          return Math.hypot(px - sceneX, py - sceneY) <= hitRadius;
+        });
+        if (!hitPoint) return true;
+      }
+
+      removedAny = true;
+      return false;
+    });
+
+    if (removedAny) {
+      api.updateScene({ elements: remaining });
+      const serialized = JSON.stringify({ elements: remaining });
+      lastSerializedRef.current = serialized;
+      onSceneChange?.(serialized);
+    }
+  };
+
   const handlePointerInteraction = (event: React.PointerEvent<HTMLDivElement>) => {
     const api = excalidrawApiRef.current;
     if (!api) return;
 
-    // Samsung S Pen side button: let the native PointerEvent pass straight through to Excalidraw
-    // so setPointerCapture works natively while eraser is already active.
     if (event.pointerType === 'pen') {
       if (hoverEraserArmedRef.current || isSPenEraserEvent(event)) {
         api.setActiveTool({ type: 'eraser' });
+        eraseAtPointer(event);
       } else {
         restorePreferredDrawTool();
       }
@@ -212,6 +259,15 @@ export function NotebookCanvas({
         restorePreferredDrawTool();
         return;
       }
+    }
+
+    // While touching screen with S Pen side button held (pressure > 0), erase strokes directly via hit-test
+    if (
+      event.pointerType === 'pen' &&
+      event.pressure > 0 &&
+      (hoverEraserArmedRef.current || isSPenEraserEvent(event))
+    ) {
+      eraseAtPointer(event);
     }
   };
 
@@ -357,6 +413,7 @@ export function NotebookCanvas({
       `}</style>
 
       <div
+        ref={canvasContainerRef}
         className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden touch-none ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={handlePointerMoveCapture}
