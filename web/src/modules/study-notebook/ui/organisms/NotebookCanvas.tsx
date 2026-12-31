@@ -147,7 +147,7 @@ export function NotebookCanvas({
             text: pretty,
             fontSize: 24,
             fontFamily: 3,
-            strokeColor: '#1E293B',
+            strokeColor: '#1D4ED8',
           },
         ]);
         const merged = [...current, ...newElements];

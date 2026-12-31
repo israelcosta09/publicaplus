@@ -235,6 +235,13 @@ export function SocraticVoiceTutorPanel({
       setSuggestedLatex(nextLatex);
       setSuggestedExercise(nextExercise);
 
+      if (
+        response.suggestedLatexFormula &&
+        response.suggestedLatexFormula !== suggestedLatex
+      ) {
+        onInsertLatex?.(response.suggestedLatexFormula);
+      }
+
       persistSession({
         stage: response.nextStage,
         messages: updated,
