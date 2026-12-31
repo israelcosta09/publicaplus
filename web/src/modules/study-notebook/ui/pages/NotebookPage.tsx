@@ -757,7 +757,7 @@ export function NotebookPage() {
                   <SocraticVoiceTutorPanel
                     courseCode={selectedCourse}
                     conceptTitle={selectedConcept}
-                    heightClass={isFocusMode ? 'h-[82vh] min-h-[680px]' : 'h-[76vh] min-h-[640px]'}
+                    heightClass={isFocusMode ? 'h-[calc(100vh-150px)] min-h-[480px]' : 'h-[calc(100vh-210px)] min-h-[480px]'}
                     savedSession={socraticSession}
                     onSessionChange={(nextSession) => {
                       isDirtyRef.current = true;
@@ -783,7 +783,7 @@ export function NotebookPage() {
                 <NotebookCanvas
                   key={selectedCourse}
                   title={`${selectedCourse} — ${selectedConcept}`}
-                  heightClass={isFocusMode ? 'h-[calc(82vh-46px)] min-h-[634px]' : 'h-[calc(76vh-46px)] min-h-[594px]'}
+                  heightClass={isFocusMode ? 'h-[calc(100vh-196px)] min-h-[434px]' : 'h-[calc(100vh-256px)] min-h-[434px]'}
                   initialSceneJson={sceneJson}
                   onOpenLatex={() => setIsLatexModalOpen(true)}
                   onInsertLatexReady={(fn) => {

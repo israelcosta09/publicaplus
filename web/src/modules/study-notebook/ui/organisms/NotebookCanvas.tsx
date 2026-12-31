@@ -326,7 +326,7 @@ export function NotebookCanvas({
       `}</style>
 
       <div
-        className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden ${heightClass}`}
+        className={`publicaplus-clean-canvas relative w-full min-w-0 overflow-hidden touch-none ${heightClass}`}
         onPointerDownCapture={handlePointerInteraction}
         onPointerMoveCapture={(e) => {
           if (isSPenEraserEvent(e)) {
