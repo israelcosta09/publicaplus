@@ -332,7 +332,7 @@ export function SocraticVoiceTutorPanel({
       ) : (
         <div
           ref={scrollRef}
-          className="max-h-48 space-y-2 overflow-y-auto pr-1 text-xs"
+          className="max-h-[440px] space-y-2 overflow-y-auto pr-1 text-xs"
         >
           {messages.map((msg, idx) => (
             <div

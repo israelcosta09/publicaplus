@@ -744,13 +744,34 @@ export function NotebookPage() {
           {activeCycleTab === 'notes' ? (
             <div
               className={`grid grid-cols-1 gap-4 ${
-                studyMode === 'tutor' ||
-                (studyMode === 'video' && isVideoVisible && videoLayout === 'side')
-                  ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
-                  : ''
+                studyMode === 'tutor'
+                  ? 'xl:grid-cols-2'
+                  : studyMode === 'video' && isVideoVisible && videoLayout === 'side'
+                    ? 'xl:grid-cols-[minmax(0,1fr)_350px]'
+                    : ''
               }`}
             >
-              {/* Folha Excalidraw (maior parte da tela) + Blocos LaTeX */}
+              {/* Painel lateral do Tutor Socrático à esquerda (50% / mesmo tamanho do quadro) */}
+              {studyMode === 'tutor' && selectedConcept && (
+                <aside aria-label="Tutor Socrático por Voz" className="h-fit">
+                  <SocraticVoiceTutorPanel
+                    courseCode={selectedCourse}
+                    conceptTitle={selectedConcept}
+                    savedSession={socraticSession}
+                    onSessionChange={(nextSession) => {
+                      isDirtyRef.current = true;
+                      setSocraticSession(nextSession);
+                    }}
+                    onInsertLatex={handleInsertLatex}
+                    onStartExercise={() => setActiveCycleTab('list')}
+                    onExportCanvasImage={async () =>
+                      (await exportCanvasImageRef.current?.()) ?? null
+                    }
+                  />
+                </aside>
+              )}
+
+              {/* Folha Excalidraw (à direita no modo Tutor) + Blocos LaTeX */}
               <div
                 className={`min-w-0 space-y-3 ${
                   studyMode === 'video' && isVideoVisible && videoLayout === 'top'
@@ -829,26 +850,6 @@ export function NotebookPage() {
                   )}
                 </div>
               </div>
-
-              {/* Painel lateral do Tutor Socrático (lado a lado com o quadro) */}
-              {studyMode === 'tutor' && selectedConcept && (
-                <aside aria-label="Tutor Socrático por Voz" className="h-fit">
-                  <SocraticVoiceTutorPanel
-                    courseCode={selectedCourse}
-                    conceptTitle={selectedConcept}
-                    savedSession={socraticSession}
-                    onSessionChange={(nextSession) => {
-                      isDirtyRef.current = true;
-                      setSocraticSession(nextSession);
-                    }}
-                    onInsertLatex={handleInsertLatex}
-                    onStartExercise={() => setActiveCycleTab('list')}
-                    onExportCanvasImage={async () =>
-                      (await exportCanvasImageRef.current?.()) ?? null
-                    }
-                  />
-                </aside>
-              )}
 
               {/* Painel adaptativo de Videoaula (somente no modo Aula do Zero) */}
               {studyMode === 'video' && isVideoVisible && (

@@ -77,6 +77,7 @@ export function NotebookCanvas({
   onInsertLatexReady,
 }: NotebookCanvasProps) {
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
+  const activeToolRef = useRef<NotebookTool>('pen');
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
 
@@ -103,6 +104,7 @@ export function NotebookCanvas({
 
   const applyPenTool = () => {
     setActiveTool('pen');
+    activeToolRef.current = 'pen';
     const api = excalidrawApiRef.current;
     if (api) {
       api.setActiveTool({ type: 'freedraw' });
@@ -118,6 +120,7 @@ export function NotebookCanvas({
 
   const applyHighlighterTool = () => {
     setActiveTool('highlighter');
+    activeToolRef.current = 'highlighter';
     const api = excalidrawApiRef.current;
     if (api) {
       api.setActiveTool({ type: 'freedraw' });
@@ -128,6 +131,36 @@ export function NotebookCanvas({
           currentItemOpacity: 40,
         },
       });
+    }
+  };
+
+  const restorePreferredDrawTool = () => {
+    if (activeToolRef.current === 'highlighter') {
+      applyHighlighterTool();
+    } else {
+      applyPenTool();
+    }
+  };
+
+  const handlePointerInteraction = (event: React.PointerEvent<HTMLDivElement>) => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+
+    // Samsung S Pen side button (barrel eraser): button === 5 or buttons bitmask 32
+    if (event.pointerType === 'pen') {
+      const isEraserButton =
+        event.button === 5 || (event.buttons & 32) === 32;
+      if (isEraserButton) {
+        api.setActiveTool({ type: 'eraser' });
+      } else {
+        restorePreferredDrawTool();
+      }
+      return;
+    }
+
+    // Finger touch on tablet pans the notebook smoothly without needing to tap the Hand tool
+    if (event.pointerType === 'touch') {
+      api.setActiveTool({ type: 'hand' });
     }
   };
 
@@ -244,7 +277,15 @@ export function NotebookCanvas({
         </div>
       </div>
 
-      <div className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}>
+      <div
+        className={`relative w-full min-w-0 overflow-hidden ${heightClass}`}
+        onPointerDownCapture={handlePointerInteraction}
+        onPointerMoveCapture={(e) => {
+          if (e.pointerType === 'pen' && (e.buttons & 32) === 32) {
+            excalidrawApiRef.current?.setActiveTool({ type: 'eraser' });
+          }
+        }}
+      >
         <Excalidraw
           excalidrawAPI={handleApiReady}
           langCode="pt-BR"
