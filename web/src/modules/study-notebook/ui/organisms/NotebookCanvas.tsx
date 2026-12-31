@@ -86,6 +86,7 @@ export function NotebookCanvas({
   const [activeTool, setActiveTool] = useState<NotebookTool>('pen');
   const activeToolRef = useRef<NotebookTool>('pen');
   const isBarrelErasingRef = useRef(false);
+  const hoverEraserArmedRef = useRef(false);
   const excalidrawApiRef = useRef<any>(null);
   const lastSerializedRef = useRef<string>('');
 
@@ -210,7 +211,7 @@ export function NotebookCanvas({
     const api = excalidrawApiRef.current;
     if (!api) return;
 
-    // Samsung S Pen side button (barrel eraser): intercept button 2/5 and re-dispatch as button 0 while holding
+    // Samsung S Pen side button (barrel eraser): either button 2/5 OR armed in hover (pressure===0 && buttons===1)
     if (event.pointerType === 'pen') {
       if (isSPenEraserEvent(event)) {
         event.stopPropagation();
@@ -218,6 +219,8 @@ export function NotebookCanvas({
         isBarrelErasingRef.current = true;
         api.setActiveTool({ type: 'eraser' });
         redispatchAsPrimary('pointerdown', event, 1);
+      } else if (hoverEraserArmedRef.current) {
+        api.setActiveTool({ type: 'eraser' });
       } else {
         isBarrelErasingRef.current = false;
         restorePreferredDrawTool();
@@ -233,6 +236,22 @@ export function NotebookCanvas({
 
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!event.nativeEvent.isTrusted) return;
+
+    // Galaxy Tab S6 Chrome Android reports S Pen side button in hover as: pointerType='pen', pressure=0, buttons=1
+    if (event.pointerType === 'pen' && event.pressure === 0) {
+      if (event.buttons === 1 || isSPenEraserEvent(event)) {
+        if (!hoverEraserArmedRef.current) {
+          hoverEraserArmedRef.current = true;
+          excalidrawApiRef.current?.setActiveTool({ type: 'eraser' });
+        }
+        return;
+      } else if (event.buttons === 0 && hoverEraserArmedRef.current) {
+        hoverEraserArmedRef.current = false;
+        restorePreferredDrawTool();
+        return;
+      }
+    }
+
     if (isBarrelErasingRef.current) {
       event.stopPropagation();
       event.preventDefault();
