@@ -222,7 +222,11 @@ export function NewCoursePage() {
           void coursePreparationGateway
             .startPreparation(
               selectedCourse.code,
-              validConcepts.map((c) => c.title)
+              validConcepts.map((c) => c.title),
+              true,
+              syllabusSource === 'PDF' && syllabusText.trim().length > 0
+                ? syllabusText.trim()
+                : undefined
             )
             .catch(() => undefined);
           navigate({ to: '/' });

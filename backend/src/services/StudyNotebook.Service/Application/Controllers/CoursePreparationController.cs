@@ -60,7 +60,8 @@ public sealed class CoursePreparationController(
                 studentId,
                 normalizedCode,
                 cleanConcepts,
-                authHeader));
+                authHeader,
+                request.SourceText));
         }
 
         var status = tracker.Get(studentId, normalizedCode);

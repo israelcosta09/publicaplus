@@ -75,8 +75,9 @@ public sealed class PrepareCourseContentHandler(
                     var generatedItems = await aiExerciseGenerator.GenerateAsync(
                         command.CourseCode,
                         concept,
-                        maxExercises: 6,
+                        maxExercises: 8,
                         cancellationToken: cancellationToken,
+                        sourceText: command.SourceText,
                         authorizationHeader: command.AuthorizationHeader);
 
                     foreach (var item in generatedItems)

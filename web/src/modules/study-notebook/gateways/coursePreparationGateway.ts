@@ -19,12 +19,23 @@ export const coursePreparationGateway = {
   async startPreparation(
     courseCode: string,
     concepts: string[],
-    replaceExisting = true
+    replaceExisting = true,
+    sourceText?: string
   ): Promise<CoursePreparationStatus> {
     return httpClient.post<
       CoursePreparationStatus,
-      { courseCode: string; concepts: string[]; replaceExisting: boolean }
-    >('/notebook/preparations', { courseCode, concepts, replaceExisting });
+      {
+        courseCode: string;
+        concepts: string[];
+        replaceExisting: boolean;
+        sourceText?: string;
+      }
+    >('/notebook/preparations', {
+      courseCode,
+      concepts,
+      replaceExisting,
+      sourceText,
+    });
   },
 
   async getStatus(courseCode: string): Promise<CoursePreparationStatus> {

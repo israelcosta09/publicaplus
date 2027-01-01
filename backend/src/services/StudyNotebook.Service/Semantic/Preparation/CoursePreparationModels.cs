@@ -4,12 +4,14 @@ public sealed record CoursePreparationRequested(
     Guid StudentId,
     string CourseCode,
     IReadOnlyList<string> Concepts,
-    string? AuthorizationHeader);
+    string? AuthorizationHeader,
+    string? SourceText = null);
 
 public sealed record CoursePreparationRequest(
     string CourseCode,
     IReadOnlyList<string> Concepts,
-    bool ReplaceExisting = false);
+    bool ReplaceExisting = false,
+    string? SourceText = null);
 
 public sealed record DegreePlanPreparationRequest(
     IReadOnlyList<CoursePreparationRequest> Courses);
