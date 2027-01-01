@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { coursePreparationGateway } from '@modules/study-notebook/gateways/coursePreparationGateway';
 import { httpClient } from '@shared/api/httpClient';
 import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
@@ -40,6 +41,7 @@ const AVAILABLE_COURSES: CourseOption[] = [
 
 export function NewCoursePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: degreePlan } = useDegreePlan();
 
   const quarter = degreePlan?.currentQuarter || '2027.1';
@@ -297,33 +299,39 @@ export function NewCoursePage() {
         concepts: validConcepts,
       },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
           const conceptTitles = validConcepts.map((c) => c.title);
           const docFiles = syllabusFiles.filter(
             (f) =>
               f.name.toLowerCase().endsWith('.pdf') ||
               f.name.toLowerCase().endsWith('.txt')
           );
-          if (syllabusSource === 'PDF' && docFiles.length > 0) {
-            void coursePreparationGateway
-              .startPreparationWithFiles(
-                selectedCourse.code,
-                conceptTitles,
-                docFiles
-              )
-              .catch(() => undefined);
-          } else {
-            void coursePreparationGateway
-              .startPreparation(
-                selectedCourse.code,
-                conceptTitles,
-                true,
-                syllabusSource === 'PDF' && syllabusText.trim().length > 0
-                  ? syllabusText.trim()
-                  : undefined
-              )
-              .catch(() => undefined);
+          try {
+            const prepStatus =
+              syllabusSource === 'PDF' && docFiles.length > 0
+                ? await coursePreparationGateway.startPreparationWithFiles(
+                    selectedCourse.code,
+                    conceptTitles,
+                    docFiles
+                  )
+                : await coursePreparationGateway.startPreparation(
+                    selectedCourse.code,
+                    conceptTitles,
+                    true,
+                    syllabusSource === 'PDF' && syllabusText.trim().length > 0
+                      ? syllabusText.trim()
+                      : undefined
+                  );
+            queryClient.setQueryData(
+              ['course-preparation', selectedCourse.code],
+              prepStatus
+            );
+          } catch {
+            // fallback to invalidating cache so Home re-fetches
           }
+          await queryClient.invalidateQueries({
+            queryKey: ['course-preparation', selectedCourse.code],
+          });
           navigate({ to: '/' });
         },
         onError: () => {
