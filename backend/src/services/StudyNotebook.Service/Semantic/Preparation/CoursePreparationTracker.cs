@@ -95,17 +95,17 @@ public sealed class CoursePreparationTracker
 
     public void SetSteps(Guid studentId, string courseCode, IReadOnlyList<string> stepLabels)
     {
+        if (stepLabels.Count == 0) return;
         var key = Key(studentId, courseCode);
-        if (_states.TryGetValue(key, out var state) && stepLabels.Count > 0)
-        {
-            state.TotalTasks = stepLabels.Count;
-            state.CompletedTasks = 0;
-            state.Steps = stepLabels
-                .Select((label, idx) => new CoursePreparationStep(label, idx == 0 ? "IN_PROGRESS" : "PENDING"))
-                .ToList();
-            state.CurrentStep = stepLabels[0];
-            Broadcast(studentId, courseCode);
-        }
+        var state = _states.GetOrAdd(key, _ => new ProgressState { Status = "PREPARING" });
+        state.Status = "PREPARING";
+        state.TotalTasks = stepLabels.Count;
+        state.CompletedTasks = 0;
+        state.Steps = stepLabels
+            .Select((label, idx) => new CoursePreparationStep(label, idx == 0 ? "IN_PROGRESS" : "PENDING"))
+            .ToList();
+        state.CurrentStep = stepLabels[0];
+        Broadcast(studentId, courseCode);
     }
 
     public void Advance(Guid studentId, string courseCode, string currentStep)
