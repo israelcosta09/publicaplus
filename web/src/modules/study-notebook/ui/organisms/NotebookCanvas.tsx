@@ -11,6 +11,7 @@ export type NotebookTool = 'pen' | 'highlighter' | 'eraser' | 'latex';
 
 function formatLatexForCanvas(raw: string): string {
   return raw
+    .replace(/\\n/g, '\n')
     .replace(/\\begin\{[^}]+\}(\{[^}]*\})?/g, '')
     .replace(/\\end\{[^}]+\}/g, '')
     .replace(/\\hline/g, '----------------')
@@ -245,20 +246,29 @@ export function NotebookCanvas({
     if (onInsertLatexReady) {
       onInsertLatexReady((formula: string) => {
         const current = api.getSceneElements?.() ?? [];
-        const appState = api.getAppState?.() ?? {};
-        const existingTextCount = current.filter(
+        const activeTexts = current.filter(
           (el: any) => el.type === 'text' && !el.isDeleted
-        ).length;
-        const pretty = formatLatexForCanvas(formula);
-        const targetX = -(appState.scrollX ?? 0) + 120;
-        const targetY = -(appState.scrollY ?? 0) + 120 + existingTextCount * 48;
+        );
+        const pretty = formatLatexForCanvas(formula).trim();
+
+        // Keep all Tutor formulas neatly stacked in a single left-aligned column
+        const baseX = activeTexts.length > 0 ? activeTexts[0].x : 80;
+        const nextY =
+          activeTexts.length > 0
+            ? Math.max(
+                ...activeTexts.map(
+                  (el: any) => (el.y ?? 80) + (el.height ?? 36)
+                )
+              ) + 24
+            : 80;
+
         const newElements = convertToExcalidrawElements([
           {
             type: 'text',
-            x: targetX,
-            y: targetY,
+            x: baseX,
+            y: nextY,
             text: pretty,
-            fontSize: 24,
+            fontSize: 26,
             fontFamily: 3,
             strokeColor: '#1D4ED8',
           },
