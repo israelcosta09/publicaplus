@@ -21,6 +21,7 @@ public sealed class CoursePreparationController(
     StudentContext studentContext) : ControllerBase
 {
     [HttpPost]
+    [Consumes("application/json")]
     [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -70,7 +71,8 @@ public sealed class CoursePreparationController(
         return Accepted(status);
     }
 
-    [HttpPost("from-files")]
+    [HttpPost]
+    [Consumes("multipart/form-data")]
     [RequestSizeLimit(25 * 1024 * 1024)]
     [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

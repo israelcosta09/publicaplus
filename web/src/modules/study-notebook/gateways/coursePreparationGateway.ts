@@ -52,7 +52,7 @@ export const coursePreparationGateway = {
       form.append('files', file);
     }
     const response = await axiosInstance.post<CoursePreparationStatus>(
-      '/notebook/preparations/from-files',
+      '/notebook/preparations',
       form,
       { headers: { 'Content-Type': 'multipart/form-data' } }
     );
