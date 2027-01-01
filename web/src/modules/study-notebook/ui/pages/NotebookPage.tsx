@@ -141,6 +141,7 @@ export function NotebookPage() {
   const [sceneJson, setSceneJson] = useState<string>('{}');
   const [socraticSession, setSocraticSession] =
     useState<PersistedSocraticSession | null>(null);
+  const socraticSessionRef = useRef<PersistedSocraticSession | null>(null);
   const [latexBlocks, setLatexBlocks] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState<string>('');
   const [videoTitle, setVideoTitle] = useState<string>('');
@@ -307,9 +308,12 @@ export function NotebookPage() {
       sceneJsonRef.current = matched.sceneJson;
       try {
         const parsedScene = JSON.parse(matched.sceneJson);
-        setSocraticSession(parsedScene?.socraticSession ?? null);
+        const restored = parsedScene?.socraticSession ?? null;
+        setSocraticSession(restored);
+        socraticSessionRef.current = restored;
       } catch {
         setSocraticSession(null);
+        socraticSessionRef.current = null;
       }
       setLatexBlocks(matched.latexBlocks);
       setVideoUrl(matched.videoUrl ?? '');
@@ -343,18 +347,19 @@ export function NotebookPage() {
       return;
     }
 
+    const activeSession = socraticSessionRef.current ?? socraticSession;
     let mergedSceneJson = sceneJsonRef.current || sceneJson;
     try {
       const parsed = JSON.parse(mergedSceneJson || '{}');
       mergedSceneJson = JSON.stringify({
         ...parsed,
         elements: Array.isArray(parsed?.elements) ? parsed.elements : [],
-        ...(socraticSession ? { socraticSession } : {}),
+        ...(activeSession ? { socraticSession: activeSession } : {}),
       });
     } catch {
       mergedSceneJson = JSON.stringify({
         elements: [],
-        ...(socraticSession ? { socraticSession } : {}),
+        ...(activeSession ? { socraticSession: activeSession } : {}),
       });
     }
 
@@ -914,8 +919,10 @@ export function NotebookPage() {
                               heightClass="h-full"
                               savedSession={socraticSession}
                               onSessionChange={(nextSession) => {
-                                isDirtyRef.current = true;
+                                socraticSessionRef.current = nextSession;
                                 setSocraticSession(nextSession);
+                                isDirtyRef.current = true;
+                                void handleSaveSheet();
                               }}
                               onInsertLatex={handleInsertLatex}
                               onStartExercise={() => setActiveCycleTab('list')}
