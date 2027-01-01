@@ -286,7 +286,7 @@ public sealed class AiOrchestrator(
             ? """
               Você é um professor universitário da UFABC analisando uma ou mais listas de exercícios enviadas em PDF pelo aluno.
               FILTRE e extraia EXCLUSIVAMENTE as questões do texto-fonte que pertencem ao CONCEITO ESPECÍFICO informado (NÃO inclua questões de outros assuntos/conceitos da lista).
-              Se o texto-fonte contiver várias listas (ex.: Lista 1, Lista 2, Lista 3), selecione somente os exercícios cujo tema corresponda diretamente ao conceito pedido, preservando fielmente o enunciado original em português claro e notação matemática Unicode legível (∫, ∂, ∇, ∪, ∩, ⊆, ∀, ∃, ℝ, ℕ, ≤, ≥).
+              Se o texto-fonte contiver várias listas (ex.: Lista 1, Lista 2, Lista 3), selecione TODAS as questões (incluindo Exercícios Complementares, se houver) cujo tema corresponda diretamente ao conceito pedido, sem pular nenhuma até o limite máximo informado, preservando fielmente o enunciado original em português claro e notação matemática Unicode legível (∫, ∂, ∇, ∪, ∩, ⊆, ∀, ∃, ℝ, ℕ, ≤, ≥).
               Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
               {
                 "exercises": [
