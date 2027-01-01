@@ -12,11 +12,20 @@ export type NotebookTool = 'pen' | 'highlighter' | 'eraser' | 'latex';
 function formatLatexForCanvas(raw: string): string {
   return raw
     .replace(/\\n/g, '\n')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/\\mathbf\{([^}]*)\}/g, '$1')
+    .replace(/\\quad|\\qquad/g, '  ')
+    .replace(/\\[,;:!]/g, ' ')
+    .replace(/\[\d+pt\]/g, '')
     .replace(/\\begin\{[^}]+\}(\{[^}]*\})?/g, '')
     .replace(/\\end\{[^}]+\}/g, '')
     .replace(/\\hline/g, '----------------')
     .replace(/\\\\/g, '\n')
     .replace(/&/g, ' | ')
+    .replace(/\\Leftrightarrow/g, '⇔')
+    .replace(/\\Rightarrow/g, '⇒')
+    .replace(/\\Leftarrow/g, '⇐')
     .replace(/\\leftrightarrow|\\iff/g, '↔')
     .replace(/\\rightarrow|\\to\b|\\implies/g, '→')
     .replace(/\\leftarrow/g, '←')
@@ -251,15 +260,15 @@ export function NotebookCanvas({
         );
         const pretty = formatLatexForCanvas(formula).trim();
 
-        // Keep all Tutor formulas neatly stacked in a single left-aligned column
-        const baseX = activeTexts.length > 0 ? activeTexts[0].x : 80;
+        // Keep all Tutor notes stacked cleanly at fixed left margin x=80 without zooming out
+        const baseX = 80;
         const nextY =
           activeTexts.length > 0
             ? Math.max(
                 ...activeTexts.map(
                   (el: any) => (el.y ?? 80) + (el.height ?? 36)
                 )
-              ) + 24
+              ) + 28
             : 80;
 
         const newElements = convertToExcalidrawElements([
@@ -268,14 +277,13 @@ export function NotebookCanvas({
             x: baseX,
             y: nextY,
             text: pretty,
-            fontSize: 26,
+            fontSize: 22,
             fontFamily: 3,
             strokeColor: '#1D4ED8',
           },
         ]);
         const merged = [...current, ...newElements];
         api.updateScene({ elements: merged });
-        api.scrollToContent?.(newElements, { fitToContent: false, animate: true });
         onSceneChange?.(JSON.stringify({ elements: merged }));
       });
     }
