@@ -8,7 +8,8 @@ public sealed record CoursePreparationRequested(
 
 public sealed record CoursePreparationRequest(
     string CourseCode,
-    IReadOnlyList<string> Concepts);
+    IReadOnlyList<string> Concepts,
+    bool ReplaceExisting = false);
 
 public sealed record DegreePlanPreparationRequest(
     IReadOnlyList<CoursePreparationRequest> Courses);

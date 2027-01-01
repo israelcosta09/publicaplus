@@ -105,22 +105,28 @@ export function NewCoursePage() {
   const handleSyllabusFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = event.target.files?.[0];
-    if (!file) {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) {
       setSyllabusFileName(null);
       setSyllabusFile(null);
       return;
     }
-    setSyllabusFileName(file.name);
-    setSyllabusFile(file);
-    if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setSyllabusText(reader.result);
-        }
-      };
-      reader.readAsText(file);
+    setSyllabusFileName(files.map((f) => f.name).join(', '));
+    setSyllabusFile(files[0]);
+
+    const txtFiles = files.filter(
+      (f) => f.type === 'text/plain' || f.name.toLowerCase().endsWith('.txt')
+    );
+    if (txtFiles.length > 0) {
+      void Promise.all(txtFiles.map((f) => f.text())).then((contents) => {
+        setSyllabusText(contents.join('\n\n---\n\n'));
+      });
+    } else if (files.length > 1) {
+      setSyllabusText((prev) =>
+        prev.trim()
+          ? prev
+          : `Arquivos anexados (${files.length}): ${files.map((f) => f.name).join(', ')}`
+      );
     }
   };
 
@@ -411,18 +417,19 @@ export function NewCoursePage() {
                     htmlFor="syllabus-file-upload"
                     className="block text-xs font-medium text-notebook-ink"
                   >
-                    Arquivo do Plano de Ensino (PDF ou TXT)
+                    Arquivos do Plano de Ensino e Listas de Exercícios (PDF ou TXT — pode selecionar vários)
                   </label>
                   <input
                     id="syllabus-file-upload"
                     type="file"
+                    multiple
                     accept=".pdf,.txt,application/pdf,text/plain"
                     onChange={handleSyllabusFileChange}
                     className="block w-full text-xs text-notebook-graphite file:mr-3 file:rounded-md file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-purple-800 hover:file:bg-purple-200"
                   />
                   {syllabusFileName && (
                     <p className="text-xs text-purple-800">
-                      Arquivo selecionado: <strong>{syllabusFileName}</strong>
+                      Selecionados: <strong>{syllabusFileName}</strong>
                     </p>
                   )}
                 </div>

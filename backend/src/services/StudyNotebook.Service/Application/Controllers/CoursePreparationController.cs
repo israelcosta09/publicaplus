@@ -34,24 +34,36 @@ public sealed class CoursePreparationController(
         }
 
         var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
+        var normalizedCode = request.CourseCode.Trim().ToUpperInvariant();
         var cleanConcepts = request.Concepts
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .Select(c => c.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        if (request.ReplaceExisting)
+        {
+            tracker.ResetCourse(studentId, normalizedCode);
+            await dbContext.NotebookPages
+                .Where(p => p.CourseCode == normalizedCode)
+                .ExecuteDeleteAsync(cancellationToken);
+            await dbContext.GuidedExercises
+                .Where(e => e.CourseCode == normalizedCode)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
         var totalTasks = cleanConcepts.Count * 2;
-        if (tracker.TryStart(studentId, request.CourseCode, totalTasks))
+        if (tracker.TryStart(studentId, normalizedCode, totalTasks))
         {
             var authHeader = Request.Headers.Authorization.FirstOrDefault();
             await messageBus.PublishAsync(new CoursePreparationRequested(
                 studentId,
-                request.CourseCode.Trim().ToUpperInvariant(),
+                normalizedCode,
                 cleanConcepts,
                 authHeader));
         }
 
-        var status = tracker.Get(studentId, request.CourseCode);
+        var status = tracker.Get(studentId, normalizedCode);
         return Accepted(status);
     }
 

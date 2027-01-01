@@ -61,6 +61,12 @@ public sealed class CoursePreparationTracker
         }
     }
 
+    public void ResetCourse(Guid studentId, string courseCode)
+    {
+        var key = Key(studentId, courseCode);
+        _states.TryRemove(key, out _);
+    }
+
     public bool TryStart(Guid studentId, string courseCode, int totalTasks, IReadOnlyList<string>? stepLabels = null)
     {
         var key = Key(studentId, courseCode);

@@ -18,12 +18,13 @@ export interface CoursePreparationStatus {
 export const coursePreparationGateway = {
   async startPreparation(
     courseCode: string,
-    concepts: string[]
+    concepts: string[],
+    replaceExisting = true
   ): Promise<CoursePreparationStatus> {
     return httpClient.post<
       CoursePreparationStatus,
-      { courseCode: string; concepts: string[] }
-    >('/notebook/preparations', { courseCode, concepts });
+      { courseCode: string; concepts: string[]; replaceExisting: boolean }
+    >('/notebook/preparations', { courseCode, concepts, replaceExisting });
   },
 
   async getStatus(courseCode: string): Promise<CoursePreparationStatus> {
