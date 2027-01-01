@@ -78,7 +78,7 @@ public sealed class AiExerciseGenerator(
                         conceptTitle);
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "AiOrchestration exercise generation failed for {Course} / {Concept}.", courseCode, conceptTitle);
             }

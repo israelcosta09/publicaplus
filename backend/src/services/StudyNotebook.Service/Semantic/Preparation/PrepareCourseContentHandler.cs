@@ -112,7 +112,7 @@ public sealed class PrepareCourseContentHandler(
                         req.Headers.TryAddWithoutValidation("X-Student-Id", command.StudentId.ToString());
                         using var res = await client.SendAsync(req, cancellationToken);
                     }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                     {
                         logger.LogWarning(ex, "Async video auto-index failed for {Course} / {Concept}.", command.CourseCode, concept);
                     }
@@ -123,7 +123,7 @@ public sealed class PrepareCourseContentHandler(
 
             tracker.Complete(command.StudentId, command.CourseCode);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Course preparation failed for {Course}.", command.CourseCode);
             tracker.Fail(command.StudentId, command.CourseCode, "Falha parcial na preparação com IA.");

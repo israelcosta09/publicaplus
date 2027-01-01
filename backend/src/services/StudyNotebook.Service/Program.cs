@@ -74,7 +74,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddPublicaPlusServiceToServiceAuth();
 builder.Services.AddHttpClient("AiOrchestration", client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(35);
+    client.Timeout = TimeSpan.FromSeconds(120);
 }).AddHttpMessageHandler<ServiceToServiceAuthHandler>();
 builder.Services.AddSingleton<CoursePreparationTracker>();
 builder.Services.AddScoped<PublicaPlus.StudyNotebook.Service.Semantic.GuidedExercises.AiExerciseGenerator>();
