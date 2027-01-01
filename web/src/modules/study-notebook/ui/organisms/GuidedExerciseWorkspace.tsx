@@ -29,6 +29,66 @@ interface GuidedExerciseWorkspaceProps {
   conceptTitle: string;
 }
 
+type ExerciseKind = 'DISCURSIVE' | 'MULTIPLE_CHOICE' | 'SUB_ITEMS';
+
+interface ParsedExerciseStructure {
+  kind: ExerciseKind;
+  stem: string;
+  items: Array<{ label: string; text: string }>;
+}
+
+function parseExerciseStructure(prompt: string): ParsedExerciseStructure {
+  const clean = prompt.trim();
+
+  // 1. Detect multiple choice: (A) ... (B) ... or A) ... B) ... with multiple-choice cues
+  const mcRegex = /(?:^|\s|\n)(?:\(([A-E])\)|([A-E])\))\s+/g;
+  const mcMatches = Array.from(clean.matchAll(mcRegex));
+  const looksLikeMc =
+    mcMatches.length >= 3 ||
+    (mcMatches.length >= 2 &&
+      /assinale|alternativa|marque a|opção correta/i.test(clean));
+
+  if (looksLikeMc) {
+    const stem = clean.slice(0, mcMatches[0].index).trim();
+    const items = mcMatches.map((m, idx) => {
+      const start = (m.index ?? 0) + m[0].length;
+      const end =
+        idx + 1 < mcMatches.length
+          ? (mcMatches[idx + 1].index ?? clean.length)
+          : clean.length;
+      return {
+        label: (m[1] ?? m[2] ?? '').toUpperCase(),
+        text: clean.slice(start, end).trim().replace(/[,;]\s*$/, ''),
+      };
+    });
+    return { kind: 'MULTIPLE_CHOICE', stem, items };
+  }
+
+  // 2. Detect sub-items: a) ... b) ... c) ...
+  const subRegex = /(?:^|[\s:;,.])([a-z])\)\s+/g;
+  const subMatches = Array.from(clean.matchAll(subRegex));
+  if (subMatches.length >= 2 && subMatches[0][1] === 'a') {
+    const stem = clean
+      .slice(0, subMatches[0].index)
+      .trim()
+      .replace(/[:;,]\s*$/, '');
+    const items = subMatches.map((m, idx) => {
+      const start = (m.index ?? 0) + m[0].length;
+      const end =
+        idx + 1 < subMatches.length
+          ? (subMatches[idx + 1].index ?? clean.length)
+          : clean.length;
+      return {
+        label: m[1],
+        text: clean.slice(start, end).trim().replace(/[,;]\s*$/, ''),
+      };
+    });
+    return { kind: 'SUB_ITEMS', stem, items };
+  }
+
+  return { kind: 'DISCURSIVE', stem: clean, items: [] };
+}
+
 export function GuidedExerciseWorkspace({
   courseCode,
   conceptTitle,
@@ -37,6 +97,10 @@ export function GuidedExerciseWorkspace({
     null
   );
   const [viewMode, setViewMode] = useState<'list' | 'solve'>('list');
+  const [activeSubItemIndex, setActiveSubItemIndex] = useState<number>(0);
+  const [selectedAlternative, setSelectedAlternative] = useState<string | null>(
+    null
+  );
   const [studentAnswerText, setStudentAnswerText] = useState('');
   const [ocrImageBase64, setOcrImageBase64] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
@@ -61,6 +125,8 @@ export function GuidedExerciseWorkspace({
   useEffect(() => {
     if (selectedExercise) {
       setSelectedExerciseId(selectedExercise.id);
+      setActiveSubItemIndex(0);
+      setSelectedAlternative(null);
       setStudentAnswerText(selectedExercise.studentAnswerText);
       setOcrImageBase64(selectedExercise.ocrImageBase64);
       setUploadedFileName(null);
@@ -338,18 +404,103 @@ export function GuidedExerciseWorkspace({
               </button>
             </div>
           </div>
-          {selectedExercise && (
+          {selectedExercise && (() => {
+            const parsed = parseExerciseStructure(selectedExercise.prompt);
+            const activeSubItem = parsed.items[activeSubItemIndex];
+            const kindLabel =
+              parsed.kind === 'MULTIPLE_CHOICE'
+                ? 'Múltipla Escolha'
+                : parsed.kind === 'SUB_ITEMS'
+                  ? `Com ${parsed.items.length} Sub-itens`
+                  : 'Discursiva';
+
+            return (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-notebook-rule pb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Enunciado selecionado
-                  </span>
-                  <p className="mt-1 text-sm font-semibold text-notebook-ink">
-                    {selectedExercise.prompt}
-                  </p>
+              <div className="space-y-3 border-b border-notebook-rule pb-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Enunciado selecionado
+                      </span>
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                        {kindLabel}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-notebook-ink">
+                      {parsed.stem || selectedExercise.prompt}
+                    </p>
+                  </div>
+                  {selectedExercise.renderStatusBadge()}
                 </div>
-                {selectedExercise.renderStatusBadge()}
+
+                {parsed.kind === 'SUB_ITEMS' && parsed.items.length > 0 && (
+                  <div className="space-y-2 rounded-lg border border-notebook-rule bg-notebook-paper/60 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Sub-itens:
+                      </span>
+                      {parsed.items.map((item, idx) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => setActiveSubItemIndex(idx)}
+                          className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                            idx === activeSubItemIndex
+                              ? 'bg-notebook-accent text-white shadow-xs'
+                              : 'border border-notebook-rule bg-white text-notebook-ink hover:bg-sky-50'
+                          }`}
+                        >
+                          {item.label})
+                        </button>
+                      ))}
+                    </div>
+                    {activeSubItem && (
+                      <div className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-semibold text-notebook-ink">
+                        <span className="mr-1.5 text-notebook-accent">
+                          {activeSubItem.label})
+                        </span>
+                        {activeSubItem.text}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {parsed.kind === 'MULTIPLE_CHOICE' && parsed.items.length > 0 && (
+                  <div className="space-y-1.5">
+                    {parsed.items.map((alt) => {
+                      const isChosen = selectedAlternative === alt.label;
+                      return (
+                        <button
+                          key={alt.label}
+                          type="button"
+                          onClick={() => {
+                            setSelectedAlternative(alt.label);
+                            setStudentAnswerText(
+                              `Alternativa ${alt.label}) ${alt.text}`
+                            );
+                          }}
+                          className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                            isChosen
+                              ? 'border-notebook-accent bg-sky-50 font-semibold text-notebook-ink'
+                              : 'border-notebook-rule bg-white text-notebook-ink hover:bg-notebook-paper'
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              isChosen
+                                ? 'bg-notebook-accent text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {alt.label}
+                          </span>
+                          <span className="leading-relaxed">{alt.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Resolução direta no Quadro (S Pen / Excalidraw) */}
@@ -549,7 +700,8 @@ export function GuidedExerciseWorkspace({
                 </div>
               )}
             </>
-          )}
+            );
+          })()}
         </div>
       )}
     </div>
