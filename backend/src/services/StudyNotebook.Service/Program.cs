@@ -22,6 +22,7 @@ var wolverineConnectionString = builder.Configuration.GetConnectionString("wolve
 builder.Host.UseWolverine(opts =>
 {
     opts.ServiceLocationPolicy = JasperFx.CodeGeneration.Model.ServiceLocationPolicy.AlwaysAllowed;
+    opts.DefaultExecutionTimeout = TimeSpan.FromMinutes(10);
 
     if (!string.IsNullOrWhiteSpace(wolverineConnectionString))
     {
