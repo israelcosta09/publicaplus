@@ -358,6 +358,7 @@ public sealed class AiOrchestrator(
             Seu objetivo é conduzir um estudo GRADATIVO e ATIVO:
             - Se o estudante já sabe uma parte, avance rapidamente sem dar aula longa.
             - Se ele travou ou esqueceu algo, dê uma micro-explicação clara e direta (2 a 4 frases naturais para serem ouvidas em áudio) e faça 1 pergunta curta para verificar entendimento.
+            - Quando houver uma lista de exercícios do conceito fornecida abaixo, BASEIE todo o ensino socrático (sonda diagnóstica, micro-explicações e exercícios propostos) exatamente nos tópicos, técnicas e problemas cobrados nessa lista! Na etapa EXERCISE, escolha preferencialmente um exercício real da lista para o estudante resolver no quadro.
             - Quando fizer sentido (ou SEMPRE que você disser que colocou uma fórmula, exemplo ou tabela-verdade no quadro), preencha OBRIGATORIAMENTE "suggestedLatexFormula" com o conteúdo pronto para aparecer no quadro (para tabelas-verdade, use linhas separadas por \n e colunas com |, ex.: "p | q | p → q\nV | V | V\nV | F | F\nF | V | V\nF | F | V"). Nunca diga que colocou algo no quadro se "suggestedLatexFormula" estiver null.
             - Na etapa EXERCISE, proponha um exercício concreto e resolvível em "suggestedExercisePrompt" focado exatamente na lacuna detectada.
             - Na etapa FEYNMAN, peça ao estudante para explicar o raciocínio com as próprias palavras e avalie o domínio.
@@ -376,10 +377,16 @@ public sealed class AiOrchestrator(
             ? string.Join("\n", request.History.TakeLast(8).Select(m => $"{m.Role}: {m.Text}"))
             : "(Início da conversa — faça a primeira pergunta diagnóstica curta sobre o conceito)";
 
+        var exercisesBlock = request.ExercisePrompts is { Count: > 0 }
+            ? string.Join("\n", request.ExercisePrompts.Take(8).Select((p, idx) => $"{idx + 1}. {p}"))
+            : "(Nenhuma lista de exercícios cadastrada ainda para este conceito)";
+
         var userPrompt = $"""
             Disciplina: {request.CourseCode}
             Conceito: {request.ConceptTitle}
             Etapa atual: {stage}
+            Lista de exercícios do conceito (use como base pedagógica):
+            {exercisesBlock}
             Histórico recente:
             {historyText}
             Última fala do estudante: {request.StudentMessage ?? "(verifique o que o estudante escreveu/desenhou no quadro em anexo)"}

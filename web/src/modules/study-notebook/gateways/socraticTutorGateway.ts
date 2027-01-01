@@ -14,6 +14,7 @@ export interface SocraticTutorTurnRequest {
   history: SocraticTutorMessage[];
   studentMessage?: string;
   canvasImageBase64?: string;
+  exercisePrompts?: string[];
 }
 
 export interface SocraticTutorTurnResponse {

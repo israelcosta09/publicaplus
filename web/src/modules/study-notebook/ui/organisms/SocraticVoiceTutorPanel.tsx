@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@shared/ui/atoms/Button';
 import { useVoiceTranscription } from '@modules/active-validation/ui/hooks/useVoiceTranscription';
+import { useGuidedExercises } from '@modules/study-notebook/ui/queries/useGuidedExercises';
 import {
   socraticTutorGateway,
   type SocraticStage,
@@ -68,6 +69,10 @@ export function SocraticVoiceTutorPanel({
   );
   const [masterySignal, setMasterySignal] = useState<string>('PROGRESSING');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { data: guidedExercises = [] } = useGuidedExercises(
+    courseCode,
+    conceptTitle
+  );
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const pauseTimerRef = useRef<number | null>(null);
   const ignoredTranscriptRef = useRef<string>('');
@@ -244,6 +249,11 @@ export function SocraticVoiceTutorPanel({
 
     setIsLoading(true);
     try {
+      const exercisePrompts = guidedExercises
+        .map((e) => e.prompt?.trim())
+        .filter((p): p is string => Boolean(p))
+        .slice(0, 8);
+
       const response = await socraticTutorGateway.runTurn({
         courseCode,
         conceptTitle,
@@ -251,6 +261,7 @@ export function SocraticVoiceTutorPanel({
         history: nextHistory,
         studentMessage: studentText,
         canvasImageBase64,
+        exercisePrompts: exercisePrompts.length > 0 ? exercisePrompts : undefined,
       });
 
       const updated: SocraticTutorMessage[] = [
@@ -356,8 +367,12 @@ export function SocraticVoiceTutorPanel({
           </div>
           <p className="max-w-sm leading-relaxed">
             Já viu <strong>{conceptTitle}</strong> antes? Inicie uma conversa
-            por áudio: a IA testa o que você lembra, lê o que você desenhar no
-            quadro e envia automaticamente após uma pausa de 2,5s.
+            por áudio: a IA testa o que você lembra
+            {guidedExercises.length > 0
+              ? ` com base nos ${guidedExercises.length} exercícios da sua lista`
+              : ''}
+            , lê o que você desenhar no quadro e envia automaticamente após uma
+            pausa de 2,5s.
           </p>
           <Button
             variant="primary"
