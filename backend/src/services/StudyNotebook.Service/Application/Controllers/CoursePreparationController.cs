@@ -5,6 +5,8 @@ using PublicaPlus.SharedKernel.Application.Identity;
 using PublicaPlus.SharedKernel.Domain.Identity;
 using PublicaPlus.StudyNotebook.Service.Semantic.Preparation;
 using PublicaPlus.StudyNotebook.Service.Syntactic.Persistence;
+using System.Text;
+using UglyToad.PdfPig;
 using Wolverine;
 
 namespace PublicaPlus.StudyNotebook.Service.Application.Controllers;
@@ -62,6 +64,81 @@ public sealed class CoursePreparationController(
                 cleanConcepts,
                 authHeader,
                 request.SourceText));
+        }
+
+        var status = tracker.Get(studentId, normalizedCode);
+        return Accepted(status);
+    }
+
+    [HttpPost("from-files")]
+    [RequestSizeLimit(25 * 1024 * 1024)]
+    [ProducesResponseType<CoursePreparationStatus>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CoursePreparationStatus>> StartPreparationFromFilesAsync(
+        [FromForm] string courseCode,
+        [FromForm] List<string> concepts,
+        [FromForm] List<IFormFile> files,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(courseCode) || concepts is null || concepts.Count == 0)
+        {
+            return BadRequest("CourseCode and at least one concept are required.");
+        }
+
+        var studentId = (studentContext.CurrentStudentId ?? StudentId.New()).Value;
+        var normalizedCode = courseCode.Trim().ToUpperInvariant();
+        var cleanConcepts = concepts
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var sb = new StringBuilder();
+        foreach (var file in files ?? [])
+        {
+            if (file.Length == 0) continue;
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (ext == ".pdf")
+            {
+                using var ms = new MemoryStream();
+                await file.CopyToAsync(ms, cancellationToken);
+                ms.Position = 0;
+                using var pdf = PdfDocument.Open(ms);
+                sb.AppendLine($"=== {file.FileName} ===");
+                foreach (var page in pdf.GetPages())
+                {
+                    sb.AppendLine(page.Text);
+                }
+            }
+            else if (ext == ".txt")
+            {
+                using var reader = new StreamReader(file.OpenReadStream());
+                sb.AppendLine($"=== {file.FileName} ===");
+                sb.AppendLine(await reader.ReadToEndAsync(cancellationToken));
+            }
+        }
+
+        var extractedText = sb.ToString().Trim();
+
+        tracker.ResetCourse(studentId, normalizedCode);
+        await dbContext.NotebookPages
+            .Where(p => p.CourseCode == normalizedCode)
+            .ExecuteDeleteAsync(cancellationToken);
+        await dbContext.GuidedExercises
+            .Where(e => e.CourseCode == normalizedCode)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        var totalTasks = cleanConcepts.Count * 2;
+        if (tracker.TryStart(studentId, normalizedCode, totalTasks))
+        {
+            var authHeader = Request.Headers.Authorization.FirstOrDefault();
+            await messageBus.PublishAsync(new CoursePreparationRequested(
+                studentId,
+                normalizedCode,
+                cleanConcepts,
+                authHeader,
+                string.IsNullOrWhiteSpace(extractedText) ? null : extractedText));
         }
 
         var status = tracker.Get(studentId, normalizedCode);

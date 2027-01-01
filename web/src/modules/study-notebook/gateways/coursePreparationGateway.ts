@@ -1,4 +1,4 @@
-import { httpClient } from '@shared/api/httpClient';
+import { axiosInstance, httpClient } from '@shared/api/httpClient';
 
 export interface CoursePreparationStep {
   label: string;
@@ -36,6 +36,27 @@ export const coursePreparationGateway = {
       replaceExisting,
       sourceText,
     });
+  },
+
+  async startPreparationWithFiles(
+    courseCode: string,
+    concepts: string[],
+    files: File[]
+  ): Promise<CoursePreparationStatus> {
+    const form = new FormData();
+    form.append('courseCode', courseCode);
+    for (const concept of concepts) {
+      form.append('concepts', concept);
+    }
+    for (const file of files) {
+      form.append('files', file);
+    }
+    const response = await axiosInstance.post<CoursePreparationStatus>(
+      '/notebook/preparations/from-files',
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    return response.data;
   },
 
   async getStatus(courseCode: string): Promise<CoursePreparationStatus> {

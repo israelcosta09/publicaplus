@@ -85,6 +85,7 @@ export function NewCoursePage() {
     useState<SyllabusSource>('AI');
   const [syllabusFileName, setSyllabusFileName] = useState<string | null>(null);
   const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
+  const [syllabusFiles, setSyllabusFiles] = useState<File[]>([]);
   const [syllabusImageBase64, setSyllabusImageBase64] = useState<string | null>(
     null
   );
@@ -117,11 +118,13 @@ export function NewCoursePage() {
     if (files.length === 0) {
       setSyllabusFileName(null);
       setSyllabusFile(null);
+      setSyllabusFiles([]);
       setSyllabusImageBase64(null);
       setSyllabusImageMime(null);
       return;
     }
     setSyllabusFileName(files.map((f) => f.name).join(', '));
+    setSyllabusFiles(files);
 
     const imageFile = files.find((f) => f.type.startsWith('image/'));
     if (imageFile) {
@@ -294,16 +297,32 @@ export function NewCoursePage() {
       },
       {
         onSuccess: () => {
-          void coursePreparationGateway
-            .startPreparation(
-              selectedCourse.code,
-              validConcepts.map((c) => c.title),
-              true,
-              syllabusSource === 'PDF' && syllabusText.trim().length > 0
-                ? syllabusText.trim()
-                : undefined
-            )
-            .catch(() => undefined);
+          const conceptTitles = validConcepts.map((c) => c.title);
+          const docFiles = syllabusFiles.filter(
+            (f) =>
+              f.name.toLowerCase().endsWith('.pdf') ||
+              f.name.toLowerCase().endsWith('.txt')
+          );
+          if (syllabusSource === 'PDF' && docFiles.length > 0) {
+            void coursePreparationGateway
+              .startPreparationWithFiles(
+                selectedCourse.code,
+                conceptTitles,
+                docFiles
+              )
+              .catch(() => undefined);
+          } else {
+            void coursePreparationGateway
+              .startPreparation(
+                selectedCourse.code,
+                conceptTitles,
+                true,
+                syllabusSource === 'PDF' && syllabusText.trim().length > 0
+                  ? syllabusText.trim()
+                  : undefined
+              )
+              .catch(() => undefined);
+          }
           navigate({ to: '/' });
         },
         onError: () => {
