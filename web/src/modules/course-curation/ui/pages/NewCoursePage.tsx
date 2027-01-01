@@ -393,11 +393,12 @@ export function NewCoursePage() {
                       className="h-4 w-4 text-purple-600"
                       aria-hidden="true"
                     />
-                    <span>Enviar Plano de Ensino em PDF</span>
+                    <span>Enviar Plano de Ensino e/ou Lista de Exercícios (PDF)</span>
                   </div>
                   <p className="text-xs text-notebook-graphite">
-                    Extrai os conceitos a partir do plano de ensino fornecido
-                    pelo docente.
+                    A IA lê o plano de ensino e/ou as listas de exercícios da
+                    matéria e divide os conteúdos exatamente conforme o que será
+                    cobrado, na ordem de aprendizagem.
                   </p>
                 </div>
               </label>

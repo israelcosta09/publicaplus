@@ -140,6 +140,7 @@ public sealed class AiOrchestrator(
         var systemInstruction = """
             Você é um especialista em curadoria acadêmica universitária brasileira (UFABC).
             Extraia os principais conceitos de aprendizagem do texto fornecido em português do Brasil (pt-BR), OBRIGATORIAMENTE ordenados na sequência pedagógica ideal de aprendizagem (do mais fundamental / pré-requisito até o mais avançado, seguindo a ordem cronológica da ementa do curso).
+            Quando o texto-fonte contiver uma lista de exercícios (ou plano de ensino combinado com lista de exercícios), divida e agrupe os conceitos EXATAMENTE de acordo com os temas e habilidades cobrados nas questões da lista, para que o estudante estude exatamente o que será cobrado.
             Responda EXCLUSIVAMENTE com um JSON válido no formato:
             {
               "concepts": [
