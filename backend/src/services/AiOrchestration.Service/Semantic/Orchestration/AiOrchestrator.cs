@@ -284,13 +284,14 @@ public sealed class AiOrchestrator(
         var hasSourceText = !string.IsNullOrWhiteSpace(request.SourceText);
         var systemInstruction = hasSourceText
             ? """
-              Você é um professor universitário da UFABC extraindo TODOS os exercícios de uma lista enviada em PDF pelo aluno.
-              Extraia cada questão fielmente em português claro e legível (use notação matemática Unicode legível como ∫, ∂, ∇, ℝ², ≤, ≥).
+              Você é um professor universitário da UFABC analisando uma ou mais listas de exercícios enviadas em PDF pelo aluno.
+              FILTRE e extraia EXCLUSIVAMENTE as questões do texto-fonte que pertencem ao CONCEITO ESPECÍFICO informado (NÃO inclua questões de outros assuntos/conceitos da lista).
+              Se o texto-fonte contiver várias listas (ex.: Lista 1, Lista 2, Lista 3), selecione somente os exercícios cujo tema corresponda diretamente ao conceito pedido, preservando fielmente o enunciado original em português claro e notação matemática Unicode legível (∫, ∂, ∇, ∪, ∩, ⊆, ∀, ∃, ℝ, ℕ, ≤, ≥).
               Responda EXCLUSIVAMENTE com um JSON válido em pt-BR no formato:
               {
                 "exercises": [
                   {
-                    "prompt": "enunciado completo da questão extraída",
+                    "prompt": "enunciado completo da questão extraída correspondente ao conceito",
                     "expectedKeySteps": "passos-chave esperados na resolução e resposta final"
                   }
                 ]

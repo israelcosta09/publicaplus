@@ -233,9 +233,8 @@ export function NotebookPage() {
 
     const fromApi = savedPages.map((page) => page.conceptTitle);
     const custom = customConcepts[selectedCourse] ?? [];
-    const merged = Array.from(
-      new Set([...curatedConceptTitles, ...fromApi, ...custom])
-    );
+    const baseConcepts = fromApi.length > 0 ? fromApi : curatedConceptTitles;
+    const merged = Array.from(new Set([...baseConcepts, ...custom]));
     return merged;
   }, [selectedCourse, savedPages, customConcepts, curatedCourses]);
 
