@@ -219,6 +219,7 @@ export function NewCoursePage() {
             ? syllabusText
             : undefined,
         syllabusFile: syllabusSource === 'PDF' ? syllabusFile : null,
+        syllabusFiles: syllabusSource === 'PDF' ? syllabusFiles : undefined,
       },
       {
         onSuccess: (suggested) => {

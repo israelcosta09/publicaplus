@@ -4,6 +4,8 @@ using PublicaPlus.CourseCuration.Service.Domain.Courses;
 using PublicaPlus.CourseCuration.Service.Semantic.ConceptExtraction;
 using PublicaPlus.CourseCuration.Service.Semantic.ConceptExtraction.Models;
 using PublicaPlus.CourseCuration.Service.Semantic.Documents;
+using System.Text;
+using UglyToad.PdfPig;
 
 namespace PublicaPlus.CourseCuration.Service.Application.Controllers;
 
@@ -105,37 +107,71 @@ public sealed class CourseCurationController(
 
     [HttpPost("pdf-extractions")]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(25 * 1024 * 1024)]
     [ProducesResponseType<SyllabusExtractionResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<SyllabusExtractionResult>> ExtractConceptsFromPdfAsync(
-        IFormFile file,
+        [FromForm] List<IFormFile>? files,
+        IFormFile? file,
         [FromForm] string? courseName,
         CancellationToken cancellationToken)
     {
-        if (file is null || file.Length == 0)
+        var allFiles = new List<IFormFile>();
+        if (files is { Count: > 0 }) allFiles.AddRange(files);
+        if (file is not null && !allFiles.Contains(file)) allFiles.Add(file);
+
+        if (allFiles.Count == 0 || allFiles.All(f => f.Length == 0))
         {
-            return BadRequest("A non-empty PDF file is required.");
+            return BadRequest("At least one non-empty PDF file is required.");
         }
 
-        using var memoryStream = new MemoryStream();
-        await file.CopyToAsync(memoryStream, cancellationToken);
-        var pdfBytes = memoryStream.ToArray();
-
-        await using (var uploadStream = new MemoryStream(pdfBytes, writable: false))
+        if (allFiles.Count == 1)
         {
-            await documentStorageClient.UploadTemporaryAsync(
-                uploadStream,
-                file.FileName,
-                string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType,
-                "SYLLABUS",
-                ttlMinutes: null,
-                cancellationToken: cancellationToken);
+            var single = allFiles[0];
+            using var memoryStream = new MemoryStream();
+            await single.CopyToAsync(memoryStream, cancellationToken);
+            var pdfBytes = memoryStream.ToArray();
+
+            await using (var uploadStream = new MemoryStream(pdfBytes, writable: false))
+            {
+                await documentStorageClient.UploadTemporaryAsync(
+                    uploadStream,
+                    single.FileName,
+                    string.IsNullOrWhiteSpace(single.ContentType) ? "application/pdf" : single.ContentType,
+                    "SYLLABUS",
+                    ttlMinutes: null,
+                    cancellationToken: cancellationToken);
+            }
+
+            var singleResult = await extractor.ExtractFromPdfBytesAsync(
+                pdfBytes,
+                courseName,
+                cancellationToken);
+            return Ok(singleResult);
         }
 
-        var result = await extractor.ExtractFromPdfBytesAsync(
-            pdfBytes,
-            courseName,
+        var combined = new StringBuilder();
+        foreach (var item in allFiles)
+        {
+            if (item.Length == 0) continue;
+            using var ms = new MemoryStream();
+            await item.CopyToAsync(ms, cancellationToken);
+            ms.Position = 0;
+            using var pdf = PdfDocument.Open(ms);
+            combined.AppendLine($"=== {item.FileName} ===");
+            foreach (var page in pdf.GetPages())
+            {
+                combined.AppendLine(page.Text);
+            }
+        }
+
+        var result = await extractor.ExtractFromRequestAsync(
+            new SyllabusExtractionRequest(
+                CourseName: courseName,
+                SyllabusText: combined.ToString(),
+                FileName: string.Join(", ", allFiles.Select(f => f.FileName)),
+                Base64Pdf: null),
             cancellationToken);
 
         return Ok(result);

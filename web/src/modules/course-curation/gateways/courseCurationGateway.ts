@@ -21,12 +21,22 @@ export const courseCurationGateway = {
     courseCode: string,
     courseName: string,
     syllabusText?: string,
-    syllabusFile?: File | null
+    syllabusFile?: File | null,
+    syllabusFiles?: File[]
   ): Promise<string[]> {
     const fullCourseName = `${courseCode} - ${courseName}`;
-    if (syllabusFile && syllabusFile.name.toLowerCase().endsWith('.pdf')) {
+    const pdfFiles = (syllabusFiles && syllabusFiles.length > 0
+      ? syllabusFiles
+      : syllabusFile
+        ? [syllabusFile]
+        : []
+    ).filter((f) => f.name.toLowerCase().endsWith('.pdf'));
+
+    if (pdfFiles.length > 0) {
       const formData = new FormData();
-      formData.append('file', syllabusFile);
+      for (const pdf of pdfFiles) {
+        formData.append('files', pdf);
+      }
       formData.append('courseName', fullCourseName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const response = await axiosInstance.post<any>(

@@ -18,17 +18,20 @@ export function useSuggestConcepts() {
       courseName,
       syllabusText,
       syllabusFile,
+      syllabusFiles,
     }: {
       courseCode: string;
       courseName: string;
       syllabusText?: string;
       syllabusFile?: File | null;
+      syllabusFiles?: File[];
     }) =>
       courseCurationGateway.suggestConcepts(
         courseCode,
         courseName,
         syllabusText,
-        syllabusFile
+        syllabusFile,
+        syllabusFiles
       ),
   });
 }
