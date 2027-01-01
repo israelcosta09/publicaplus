@@ -158,10 +158,29 @@ public sealed class AiOrchestrator(
             Disciplina / Assunto: {request.SubjectHint ?? "Não informado"}
             Quantidade máxima de conceitos: {maxConcepts}
             Texto-fonte:
-            {request.SourceText}
+            {(string.IsNullOrWhiteSpace(request.SourceText) ? "(Analise a imagem anexada — print da lista de exercícios / plano de ensino — e extraia os conceitos na ordem de aprendizagem)" : request.SourceText)}
             """;
 
-        var rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        string? rawJson;
+        if (!string.IsNullOrWhiteSpace(request.ImageBase64))
+        {
+            var cleanBase64 = request.ImageBase64.Contains(',')
+                ? request.ImageBase64[(request.ImageBase64.IndexOf(',') + 1)..]
+                : request.ImageBase64;
+            var mimeType = string.IsNullOrWhiteSpace(request.ImageMimeType)
+                ? "image/png"
+                : request.ImageMimeType;
+            rawJson = await geminiClient.GenerateJsonWithImageAsync(
+                systemInstruction,
+                userPrompt,
+                cleanBase64,
+                mimeType,
+                cancellationToken);
+        }
+        else
+        {
+            rawJson = await geminiClient.GenerateJsonAsync(systemInstruction, userPrompt, cancellationToken);
+        }
         if (string.IsNullOrWhiteSpace(rawJson))
         {
             return fallbackGenerator.BuildConceptExtractionFallback(request);

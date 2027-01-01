@@ -44,9 +44,10 @@ public sealed class AiOrchestrationController(AiOrchestrator orchestrator) : Con
         [FromBody] ConceptExtractionInferenceRequest request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.SourceText))
+        if (string.IsNullOrWhiteSpace(request.SourceText) &&
+            string.IsNullOrWhiteSpace(request.ImageBase64))
         {
-            return BadRequest("SourceText is required.");
+            return BadRequest("SourceText or ImageBase64 is required.");
         }
 
         var response = await orchestrator.ExtractConceptsAsync(request, cancellationToken);

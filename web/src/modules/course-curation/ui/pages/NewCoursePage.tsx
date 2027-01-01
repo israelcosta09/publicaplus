@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { coursePreparationGateway } from '@modules/study-notebook/gateways/coursePreparationGateway';
+import { httpClient } from '@shared/api/httpClient';
 import { useDegreePlan } from '@modules/degree-planning/ui/queries/useDegreePlan';
 import { useCatalogCourses } from '@modules/curriculum-catalog/ui/queries/useCatalogCourses';
 import type { OfferedQuarter } from '@modules/curriculum-catalog/entities/CatalogCourse';
@@ -84,6 +85,13 @@ export function NewCoursePage() {
     useState<SyllabusSource>('AI');
   const [syllabusFileName, setSyllabusFileName] = useState<string | null>(null);
   const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
+  const [syllabusImageBase64, setSyllabusImageBase64] = useState<string | null>(
+    null
+  );
+  const [syllabusImageMime, setSyllabusImageMime] = useState<string | null>(
+    null
+  );
+  const [isExtractingImage, setIsExtractingImage] = useState(false);
   const [syllabusText, setSyllabusText] = useState('');
   const [concepts, setConcepts] = useState<CuratedConcept[]>([]);
   const [newConceptTitle, setNewConceptTitle] = useState('');
@@ -109,9 +117,28 @@ export function NewCoursePage() {
     if (files.length === 0) {
       setSyllabusFileName(null);
       setSyllabusFile(null);
+      setSyllabusImageBase64(null);
+      setSyllabusImageMime(null);
       return;
     }
     setSyllabusFileName(files.map((f) => f.name).join(', '));
+
+    const imageFile = files.find((f) => f.type.startsWith('image/'));
+    if (imageFile) {
+      setSyllabusFile(null);
+      setSyllabusImageMime(imageFile.type || 'image/png');
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setSyllabusImageBase64(reader.result);
+        }
+      };
+      reader.readAsDataURL(imageFile);
+      return;
+    }
+
+    setSyllabusImageBase64(null);
+    setSyllabusImageMime(null);
     setSyllabusFile(files[0]);
 
     const txtFiles = files.filter(
@@ -130,8 +157,56 @@ export function NewCoursePage() {
     }
   };
 
-  const handleSuggestConcepts = () => {
+  const handleSuggestConcepts = async () => {
     setFeedbackError(null);
+
+    if (syllabusSource === 'PDF' && syllabusImageBase64) {
+      setIsExtractingImage(true);
+      try {
+        const res = await httpClient.post<
+          { concepts: Array<{ title: string }> },
+          {
+            sourceText?: string;
+            subjectHint: string;
+            maxConcepts: number;
+            imageBase64: string;
+            imageMimeType: string;
+          }
+        >('/ai/concepts/extractions', {
+          sourceText: syllabusText.trim() || undefined,
+          subjectHint: `${selectedCourse.code} - ${selectedCourse.name}`,
+          maxConcepts: 8,
+          imageBase64: syllabusImageBase64,
+          imageMimeType: syllabusImageMime ?? 'image/png',
+        });
+
+        const extracted = (res.concepts ?? [])
+          .map((c) => c.title?.trim())
+          .filter((t): t is string => Boolean(t));
+
+        if (extracted.length > 0) {
+          setConcepts(
+            extracted.map((title, index) => ({
+              title,
+              orderIndex: index + 1,
+              confirmed: true,
+            }))
+          );
+        } else {
+          setFeedbackError(
+            'Não foi possível identificar conceitos na imagem enviada.'
+          );
+        }
+      } catch {
+        setFeedbackError(
+          'Não foi possível analisar a imagem da lista com a IA. Tente novamente.'
+        );
+      } finally {
+        setIsExtractingImage(false);
+      }
+      return;
+    }
+
     suggestMutation.mutate(
       {
         courseCode: selectedCourse.code,
@@ -421,13 +496,13 @@ export function NewCoursePage() {
                     htmlFor="syllabus-file-upload"
                     className="block text-xs font-medium text-notebook-ink"
                   >
-                    Arquivos do Plano de Ensino e Listas de Exercícios (PDF ou TXT — pode selecionar vários)
+                    Arquivos do Plano de Ensino, Listas ou Prints do Moodle (PDF, TXT ou Imagens PNG/JPG)
                   </label>
                   <input
                     id="syllabus-file-upload"
                     type="file"
                     multiple
-                    accept=".pdf,.txt,application/pdf,text/plain"
+                    accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*"
                     onChange={handleSyllabusFileChange}
                     className="block w-full text-xs text-notebook-graphite file:mr-3 file:rounded-md file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-purple-800 hover:file:bg-purple-200"
                   />
@@ -460,12 +535,12 @@ export function NewCoursePage() {
             <Button
               variant="primary"
               className="w-full"
-              icon={suggestMutation.isPending ? Loader2 : Sparkles}
-              disabled={suggestMutation.isPending}
-              onClick={handleSuggestConcepts}
+              icon={suggestMutation.isPending || isExtractingImage ? Loader2 : Sparkles}
+              disabled={suggestMutation.isPending || isExtractingImage}
+              onClick={() => void handleSuggestConcepts()}
             >
-              {suggestMutation.isPending
-                ? 'Gerando conceitos...'
+              {suggestMutation.isPending || isExtractingImage
+                ? 'Analisando com IA...'
                 : 'Gerar Conceitos Sugeridos'}
             </Button>
           </div>
